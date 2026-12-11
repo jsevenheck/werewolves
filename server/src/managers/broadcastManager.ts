@@ -145,8 +145,6 @@ function getWinnerReasonMessage(winner: Winner | null): LocalizedMessage | null 
       return localizedMessage('server.winnerReasons.allWerewolvesDead');
     case 'Werewolves have the majority.':
       return localizedMessage('server.winnerReasons.wolvesMajority');
-    case 'Witch can heal and poison to break parity.':
-      return localizedMessage('server.winnerReasons.witchBreakParity');
     case 'Werewolves reached parity.':
       return localizedMessage('server.winnerReasons.wolvesParity');
     case 'No players remain; Werewolves win.':

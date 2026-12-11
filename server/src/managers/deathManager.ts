@@ -144,7 +144,7 @@ function resolveDeaths(
         role: player.role ?? 'villager',
       })
     );
-    if (player.role === 'hunter') {
+    if (player.role === 'hunter' && !room.winner) {
       const alreadyQueued =
         room.awaitingHunterShot === player.id || room.hunterShotQueue.includes(player.id);
       if (!alreadyQueued) {
@@ -158,7 +158,7 @@ function resolveDeaths(
       }
     }
     // Handle mayor succession when mayor dies
-    if (room.mayorId === playerId) {
+    if (room.mayorId === playerId && !room.winner) {
       const alreadyQueued =
         room.awaitingMayorSelection === player.id || room.mayorSelectionQueue.includes(player.id);
       if (!alreadyQueued) {
@@ -278,26 +278,12 @@ function checkWinners(room: Room, options: { finalHunterShotAtWerewolf?: boolean
       clearRoomTimers(room);
       return;
     }
-    // Special case: witch with both potions at parity = guaranteed village win
-    // (Witch heals self + poisons wolf = wolf dies, witch lives)
+    // A Witch with both potions can still break parity (heal + poison), but
+    // with Werewolves alive that is counterplay, not a village win.
     const witchWithBothPotions =
       alive.some((p) => p.role === 'witch') &&
       room.witchState.poisonAvailable &&
       room.witchState.healAvailable;
-
-    if (witchWithBothPotions) {
-      room.finalHunterShotAtWerewolf = false;
-      room.winner = { team: 'village', reason: 'Witch can heal and poison to break parity.' };
-      room.phase = 'ended';
-      room.phaseStep = null;
-      room.nextNightStep = null;
-      room.phaseTransition = null;
-      room.awaitingMayorSelection = null;
-      room.mayorSelectionQueue = [];
-      clearRoomTimers(room);
-      return;
-    }
-
     const hunterAlive = alive.some((p) => p.role === 'hunter');
     const hasPendingMayorSelection =
       room.awaitingMayorSelection || room.mayorSelectionQueue.length > 0;
@@ -307,7 +293,7 @@ function checkWinners(room: Room, options: { finalHunterShotAtWerewolf?: boolean
     const villageMayorAlive = mayor?.alive === true && mayor.team === 'village';
 
     // Only a village-aligned Mayor can provide counterplay for the village.
-    if (hunterAlive || hasPendingMayorSelection || villageMayorAlive) {
+    if (witchWithBothPotions || hunterAlive || hasPendingMayorSelection || villageMayorAlive) {
       return;
     }
 
@@ -323,4 +309,15 @@ function checkWinners(room: Room, options: { finalHunterShotAtWerewolf?: boolean
   }
 }
 
-export { queueDeath, resolveDeaths, startNextHunterShot, checkWinners };
+// Resume the paused phase once every Hunter shot / Mayor succession is done.
+// Day: the host proceeds to night manually. Night: continue to day.
+function resumeAfterPendingActions(room: Room, broadcastRoom: (room: Room) => void) {
+  if (room.winner || room.awaitingHunterShot || room.awaitingMayorSelection) return;
+  if (room.phase === 'day') {
+    room.dayVoteResolved = true;
+  } else if (room.phase === 'night' && room.phaseStep === 'resolve') {
+    schedulePhaseTransition(room, 'nightToDay', broadcastRoom);
+  }
+}
+
+export { queueDeath, resolveDeaths, startNextHunterShot, checkWinners, resumeAfterPendingActions };

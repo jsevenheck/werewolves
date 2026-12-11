@@ -305,7 +305,6 @@ export const de = {
     winnerReasons: {
       allWerewolvesDead: 'Alle Werwölfe sind tot.',
       wolvesMajority: 'Die Werwölfe haben die Mehrheit.',
-      witchBreakParity: 'Die Hexe kann mit Heil- und Gifttrank den Gleichstand brechen.',
       wolvesParity: 'Die Werwölfe haben Gleichstand erreicht.',
       noPlayersRemainWolvesWin: 'Niemand ist mehr übrig; die Werwölfe gewinnen.',
       jokerVotedOut: 'Der Joker wurde herausgewählt und lacht zuletzt!',

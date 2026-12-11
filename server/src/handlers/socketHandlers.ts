@@ -43,6 +43,7 @@ import {
   resolveDeaths,
   startNextHunterShot,
   checkWinners,
+  resumeAfterPendingActions,
 } from '../managers/deathManager';
 import { startNextMayorSelection, tryResolveMayorVote } from '../managers/mayorManager';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
@@ -405,7 +406,10 @@ function setupSocketHandlers(
               name: player.name,
               target: votedPlayer.name,
             })
-          : localizedMessage('server.logs.wolfVoteChanged', { name: player.name })
+          : localizedMessage('server.logs.wolfVoteChanged', { name: player.name }),
+        null,
+        // Night-action narration: a public entry would reveal the Werewolf.
+        true
       );
     }
     if (!tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io)) {
@@ -563,6 +567,7 @@ function setupSocketHandlers(
       return;
 
     if (room.awaitingMayorSelection) {
+      if (room.mayorId === room.awaitingMayorSelection) room.mayorId = null;
       room.awaitingMayorSelection = null;
       if (room.mayorSelectionTimer) {
         clearTimeout(room.mayorSelectionTimer);
@@ -577,18 +582,7 @@ function setupSocketHandlers(
       if (!room.winner) {
         checkWinners(room);
       }
-      if (!room.winner) {
-        const transition =
-          room.phase === 'night' ? 'nightToDay' : room.phase === 'day' ? 'dayToNight' : null;
-        if (transition) {
-          if (transition === 'dayToNight') {
-            holdDayToNightTransition(room, (r) => broadcastRoom(r, io));
-          } else {
-            schedulePhaseTransition(room, transition, (r) => broadcastRoom(r, io));
-          }
-          return;
-        }
-      }
+      resumeAfterPendingActions(room, (r) => broadcastRoom(r, io));
       broadcastRoom(room, io);
       return;
     }
@@ -606,18 +600,7 @@ function setupSocketHandlers(
       if (!room.winner) {
         checkWinners(room);
       }
-      if (!room.winner) {
-        const transition =
-          room.phase === 'night' ? 'nightToDay' : room.phase === 'day' ? 'dayToNight' : null;
-        if (transition) {
-          if (transition === 'dayToNight') {
-            holdDayToNightTransition(room, (r) => broadcastRoom(r, io));
-          } else {
-            schedulePhaseTransition(room, transition, (r) => broadcastRoom(r, io));
-          }
-          return;
-        }
-      }
+      resumeAfterPendingActions(room, (r) => broadcastRoom(r, io));
       broadcastRoom(room, io);
       return;
     }
@@ -847,17 +830,8 @@ function setupSocketHandlers(
     if (startNextMayorSelection(room, (r: Room) => broadcastRoom(r, io), io)) {
       return;
     }
-    if (!room.winner && !room.awaitingHunterShot && !room.awaitingMayorSelection) {
-      const transition =
-        room.phase === 'night' ? 'nightToDay' : room.phase === 'day' ? 'dayToNight' : null;
-      if (transition) {
-        if (transition === 'dayToNight') {
-          holdDayToNightTransition(room, (r) => broadcastRoom(r, io));
-        } else {
-          schedulePhaseTransition(room, transition, (r) => broadcastRoom(r, io));
-        }
-      }
-    }
+    resumeAfterPendingActions(room, (r) => broadcastRoom(r, io));
+    broadcastRoom(room, io);
   });
 
   socket.on('restartGame', ({ roomCode, playerId }) => {

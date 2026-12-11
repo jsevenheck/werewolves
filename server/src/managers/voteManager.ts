@@ -230,11 +230,8 @@ function resolveDayKill(
     localizedMessage('server.logs.votedOut', { name: target.name, role: target.role ?? 'villager' })
   );
   if (target.role === 'joker') {
-    // Process joker's death properly so lover heartbreak triggers
-    queueDeath(room, targetId, 'executed by vote');
-    resolveDeaths(room, 'day', broadcastRoom, io);
-    // After resolving deaths (including potential lover heartbreak),
-    // set joker as winner. The game ends regardless of other deaths.
+    // Decide the game first so lover heartbreak cannot briefly award another
+    // team or open Hunter/Mayor prompts; resolveDeaths still records deaths.
     room.awaitingHunterShot = null;
     room.hunterShotQueue = [];
     room.awaitingMayorSelection = null;
@@ -245,8 +242,6 @@ function resolveDayKill(
     room.nextNightStep = null;
     room.phaseTransition = null;
     clearRoomTimers(room);
-    broadcastRoom(room);
-    return;
   }
   queueDeath(room, targetId, 'executed by vote');
   resolveDeaths(room, 'day', broadcastRoom, io);

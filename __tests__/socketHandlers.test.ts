@@ -73,12 +73,16 @@ vi.mock('../server/src/managers/voteManager', async () => {
   };
 });
 
-vi.mock('../server/src/managers/deathManager', () => ({
-  queueDeath: vi.fn(),
-  resolveDeaths: vi.fn(),
-  startNextHunterShot: vi.fn(),
-  checkWinners: vi.fn(),
-}));
+vi.mock('../server/src/managers/deathManager', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../server/src/managers/deathManager')>();
+  return {
+    queueDeath: vi.fn(),
+    resolveDeaths: vi.fn(),
+    startNextHunterShot: vi.fn(),
+    checkWinners: vi.fn(),
+    resumeAfterPendingActions: actual.resumeAfterPendingActions,
+  };
+});
 
 vi.mock('../server/src/managers/mayorManager', () => ({
   startNextMayorSelection: vi.fn(),
@@ -1007,6 +1011,8 @@ describe('socketHandlers hostSkipStep', () => {
     handlers.submitWolfVote({ roomCode: 'ABCD', playerId: 'w1', targetId: 'v2' });
 
     expect(room.wolfVotes.w1).toBe('v2');
+    // The change log names the Werewolf, so living players must never see it.
+    expect(room.logs[room.logs.length - 1]?.deadOnly).toBe(true);
   });
 
   test('host skips phase transition night to day', () => {
@@ -1198,7 +1204,7 @@ describe('socketHandlers hostSkipStep', () => {
       code: 'ABCD',
       hostId: 'host',
       phase: 'night',
-      phaseStep: null,
+      phaseStep: 'resolve',
       phaseTransition: null,
       awaitingHunterShot: 'hunter',
       hunterShotTimer: 123,
@@ -1281,7 +1287,9 @@ describe('socketHandlers hostSkipStep', () => {
     expect(room.mayorSelectionTimer).toBeNull();
     expect(startNextMayorSelection).toHaveBeenCalledWith(room, expect.any(Function), io);
     expect(checkWinners).toHaveBeenCalledWith(room);
-    expect(holdDayToNightTransition).toHaveBeenCalledWith(room, expect.any(Function));
+    // Day: the host proceeds to night manually once pending actions are done.
+    expect(room.dayVoteResolved).toBe(true);
+    expect(holdDayToNightTransition).not.toHaveBeenCalled();
   });
 
   test('host skips awaiting mayor selection and starts next mayor selection', () => {
@@ -2154,6 +2162,8 @@ describe('socketHandlers hunterShoot', () => {
       finalHunterShotAtWerewolf: false,
     });
     expect(startNextHunterShot).toHaveBeenCalledWith(room, expect.any(Function), io);
-    expect(holdDayToNightTransition).toHaveBeenCalledWith(room, expect.any(Function));
+    // Day: the host proceeds to night manually once pending actions are done.
+    expect(room.dayVoteResolved).toBe(true);
+    expect(holdDayToNightTransition).not.toHaveBeenCalled();
   });
 });

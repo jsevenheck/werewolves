@@ -298,7 +298,6 @@ export const en = {
     winnerReasons: {
       allWerewolvesDead: 'All Werewolves are dead.',
       wolvesMajority: 'Werewolves have the majority.',
-      witchBreakParity: 'Witch can heal and poison to break parity.',
       wolvesParity: 'Werewolves reached parity.',
       noPlayersRemainWolvesWin: 'No players remain; Werewolves win.',
       jokerVotedOut: 'Joker was voted out and laughs last!',

@@ -293,7 +293,7 @@ describe('deathManager', () => {
     expect(room.phase).toBe('ended');
   });
 
-  test('checkWinners declares village win when lone witch has both potions at parity', () => {
+  test('checkWinners keeps the game running (no village win) when a witch with both potions faces parity', () => {
     const room = makeRoom();
     room.players = {
       wolf1: buildPlayer({ id: 'wolf1', role: 'werewolf', team: 'wolves', alive: true }),
@@ -305,10 +305,57 @@ describe('deathManager', () => {
 
     checkWinners(room);
 
-    expect(room.winner).toEqual({
-      team: 'village',
-      reason: 'Witch can heal and poison to break parity.',
-    });
-    expect(room.phase).toBe('ended');
+    expect(room.winner).toBeNull();
+    expect(room.phase).toBe('night');
+  });
+
+  // Invariant over every alive composition: a declared winner must match the
+  // board. Village never wins with a living Werewolf; Werewolves never win
+  // while outnumbered.
+  test('checkWinners never awards the wrong team for any role combination', () => {
+    const roles = [
+      'werewolf',
+      'villager',
+      'seer',
+      'witch',
+      'hunter',
+      'guard',
+      'harlot',
+      'joker',
+    ] as const;
+    for (let wolves = 0; wolves <= 3; wolves += 1) {
+      for (let mask = 0; mask < 1 << (roles.length - 1); mask += 1) {
+        for (const potions of [true, false]) {
+          for (const mayor of ['none', 'wolf', 'village'] as const) {
+            const room = makeRoom();
+            room.witchState = { healAvailable: potions, poisonAvailable: potions };
+            const players: Room['players'] = {};
+            for (let w = 0; w < wolves; w += 1) {
+              players[`w${w}`] = buildPlayer({ id: `w${w}`, role: 'werewolf', team: 'wolves' });
+            }
+            roles.slice(1).forEach((role, idx) => {
+              if (mask & (1 << idx)) {
+                const team = role === 'joker' ? 'neutral' : 'village';
+                players[role] = buildPlayer({ id: role, role, team });
+              }
+            });
+            room.players = players;
+            if (mayor === 'wolf' && players.w0) room.mayorId = 'w0';
+            if (mayor === 'village' && players.villager) room.mayorId = 'villager';
+            const alive = Object.values(players);
+            const others = alive.length - wolves;
+
+            checkWinners(room);
+
+            if (!alive.length) continue;
+            if (room.winner?.team === 'village') expect(wolves).toBe(0);
+            if (room.winner?.team === 'wolves') expect(wolves).toBeGreaterThanOrEqual(others);
+            if (wolves === 0) expect(room.winner?.team).toBe('village');
+            if (wolves > others) expect(room.winner?.team).toBe('wolves');
+            if (wolves > 0 && wolves < others) expect(room.winner).toBeNull();
+          }
+        }
+      }
+    }
   });
 });

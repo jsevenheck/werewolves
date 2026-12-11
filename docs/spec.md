@@ -198,9 +198,10 @@ loop:
       elimination, no revote).
       once winner target established:
         if role(target)=='joker':
-          queue joker death and resolveDeaths() first (so lover heartbreak is processed)
-          then set winner='joker' and end game
-          clear pending hunter/mayor prompts and timers
+          set winner='joker' and end game first (clear pending hunter/mayor
+          prompts and timers), then queue the joker death and resolveDeaths()
+          so lover heartbreak is still recorded; no Hunter/Mayor prompt opens
+          and no other team is ever announced
         else:
           kill target, resolveDeaths()
           after all actions complete (hunter shots, mayor successions):
@@ -229,9 +230,9 @@ resolveDeaths():
       endGame('wolves', 'Werewolves have the majority')
     else if wolves == others (parity):
       if exactly one wolf and one other player remain -> endGame('wolves', 'Werewolves reached parity')
-      special case:
-        - if a witch is alive AND has both potions available -> endGame('village', 'Witch can heal and poison to break parity')
       otherwise check if village still has counterplay:
+        - a living Witch with both potions available (counterplay only; the
+          village never wins while a Werewolf is alive)
         - hunter alive (can shoot)
         - pending mayor succession
         - a living village-aligned Mayor (a Werewolf or Joker Mayor is not village counterplay)
