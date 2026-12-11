@@ -186,6 +186,13 @@ describe('computeNarrationKey', () => {
     ];
     expect(sequence.map(computeNarrationKey)).toEqual(['day', 'hunter', 'mayorSuccession', null]);
 
+    // The host then proceeds to night: "close your eyes" must still play.
+    expect(
+      computeNarrationKey(
+        buildRoom({ phase: 'day', dayVoteResolved: true, phaseTransition: 'dayToNight' })
+      )
+    ).toBe('dayToNight');
+
     const night = [
       buildRoom({ phase: 'night', phaseStep: 'resolve' }),
       buildRoom({ phase: 'night', phaseStep: 'resolve', hunterShotPending: true }),

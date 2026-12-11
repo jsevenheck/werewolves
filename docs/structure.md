@@ -86,8 +86,8 @@ assets via `express.static`.
 Business logic separated by concern:
 
 - `roleManager.ts`: Role configuration, validation, and assignment
-- `phaseManager.ts`: Phase transitions and scheduling
-- `nightManager.ts`: Night phase actions (wolf votes, seer, witch)
+- `phaseManager.ts`: Phase transitions and scheduling (incl. role popup and Lovers popup confirmation/timeout)
+- `nightManager.ts`: Night phase actions (wolf votes, seer, witch, guard/harlot resolution)
 - `voteManager.ts`: Day voting and elimination (includes mayor tie-breaking)
 - `mayorManager.ts`: Mayor election and succession
 - `deathManager.ts`: Death queue, resolution, hunter shots, win checking

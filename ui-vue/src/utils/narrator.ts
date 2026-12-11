@@ -79,10 +79,6 @@ function computeNarrationKey(room: RoomView): NarrationKey {
   // A Hunter shot / Mayor succession interrupts day or night for everyone.
   if (room.hunterShotPending) return 'hunter';
   if (room.mayorSelectionPending) return 'mayorSuccession';
-  if (room.phase === 'day' && room.dayVoteResolved) {
-    // Vote (and any Hunter/Mayor follow-up) is over: do not replay "day begins".
-    return null;
-  }
   if (room.phaseTransition) {
     // The postReveal transition leads to the Mayor election when the Mayor is
     // enabled, not to night. Suppress the "village falls asleep" clip for the
@@ -115,6 +111,11 @@ function computeNarrationKey(room: RoomView): NarrationKey {
       return null;
     }
     return `night_${room.phaseStep}`;
+  }
+  if (room.phase === 'day' && room.dayVoteResolved) {
+    // Vote (and any Hunter/Mayor follow-up) is over: do not replay "day begins".
+    // Checked after transitions so "dayToNight" (close your eyes) still plays.
+    return null;
   }
   return room.phase;
 }

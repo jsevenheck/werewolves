@@ -399,19 +399,35 @@ drops its Howl cache so the next clip resolves from the new locale; the
 currently-playing clip is left to finish (no abrupt cut), while an old-locale
 clip that is still loading is cancelled before it can start.
 
-The narrator intentionally stays silent during internal pacing-only states:
+Which clip plays is derived from the room state alone
+(`computeNarrationKey` in `ui-vue/src/utils/narrator.ts`), checked in this
+order; the same key twice in a row plays only once:
 
-- night `transition` and `resolve` steps
-- `nightToDay`
+| Room state                                                     | Clip                                                                          | What it says (gist)                                                              |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `phase='ended'`                                                | `ended_<team>` (`village`, `wolves`, `lovers`, `joker`, `draw`), else `ended` | who won                                                                          |
+| a Hunter shot is pending (day or night)                        | `hunter`                                                                      | Hunter fell, everyone open eyes, Hunter chooses                                  |
+| a Mayor succession is pending                                  | `mayorSuccession`                                                             | Mayor died and picks a successor                                                 |
+| `postReveal` with Mayor enabled                                | silent                                                                        | the Mayor clip follows                                                           |
+| `postReveal` without Mayor                                     | `postReveal`                                                                  | close your eyes                                                                  |
+| `postMayor`                                                    | `night`                                                                       | everyone close your eyes (the election was eyes-open; Amor/Werewolves come next) |
+| `postArmor` with Lovers                                        | `postArmor`                                                                   | everyone open eyes, check the Lovers popup, close again                          |
+| `postArmor` without Lovers (Amor skipped)                      | `night`                                                                       | everyone keep your eyes closed                                                   |
+| `dayToNight`                                                   | `dayToNight`                                                                  | night falls, close your eyes                                                     |
+| `nightToDay`                                                   | silent                                                                        | the `day` clip follows                                                           |
+| night step `wolves`/`seer`/`witch`/`guard`/`harlot`            | `night_<step>`                                                                | that role wakes up                                                               |
+| night `transition` / `resolve`                                 | silent                                                                        | pacing only                                                                      |
+| `day` before the vote is resolved                              | `day`                                                                         | discuss, then vote                                                               |
+| `day` after the vote (and any Hunter/Mayor follow-up) resolved | silent                                                                        | so `day` is not replayed                                                         |
+| `lobby`, `roleReveal`, `mayor`, `armor`                        | same-named clip                                                               |                                                                                  |
 
-`postMayor` plays the `night` clip ("everyone close your eyes"): the Mayor
-election happens with eyes open, so Amor or the Werewolves must not be woken
-before the village has been told to sleep.
-
-The next actionable role or completed `day` phase supplies the single useful
-cue. `dayToNight` remains audible because it is the actual instruction to close
-eyes. Async audio loads are request-ordered, so a clip from an older room state
+Async audio loads are request-ordered, so a clip from an older room state
 cannot start after a newer cue.
+
+All bundled clips (EN and DE) are MP3, 44.1 kHz, mono, 128 kbit/s and
+loudness-normalized (`loudnorm=I=-18:LRA=7:TP=-1.5`). The newer English clips
+were synthesized to approximate the original English voice, so they can sound
+slightly different from the older ones.
 
 Bundled clips live in:
 

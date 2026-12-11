@@ -13,7 +13,7 @@ clip for an active narration cue, drop an MP3 with the same filename as the Engl
 
 The bundled German set is generated as one consistent batch with the
 `de-DE-SeraphinaMultilingualNeural` voice. Reviewed source text and voice
-settings live in `ui-vue/src/assets/audio/scripts.de.json`. Rebuild all 15
+settings live in `ui-vue/src/assets/audio/scripts.de.json`. Rebuild all 22
 active clips with `uv run tools/generate-german-narrator.py`; `ffmpeg` is
 required for 44.1 kHz, mono, 128 kbit/s encoding and loudness normalization.
 
@@ -48,7 +48,7 @@ Where `locale` is `'en'` or `'de'`, matching the active UI language.
 
 ---
 
-Place MP3 narrator clips in this folder using the exact filenames expected by the narrator. A cue is triggered only for a semantic phase change or actionable role. Internal pacing states (`transition`, `resolve`, `postMayor`, and `nightToDay`) are intentionally silent so the destination phase is not announced twice.
+Place MP3 narrator clips in this folder using the exact filenames expected by the narrator. A cue is triggered only for a semantic phase change or actionable role. Internal pacing states (`transition`, `resolve`, and `nightToDay`) are intentionally silent so the destination phase is not announced twice. The full state → clip table is in `docs/spec.md` (Narrator Audio).
 
 ## Audio Variants
 
@@ -131,7 +131,7 @@ Lobby phase; also used for the initial audio unlock. Max length: no fixed limit.
 
 ### roleReveal.mp3
 
-Role reveal phase while players privately view their roles. Max length: no fixed limit.
+Role reveal phase: everyone looks at their role popup and presses "Got it" (max 30s). Max length: no fixed limit.
 
 ### postReveal.mp3
 
@@ -150,13 +150,15 @@ Armor phase while the Armor chooses Lovers. Max length: no fixed limit.
 
 ### postArmor.mp3
 
-Transition after Armor selection (time to check Lovers). The following internal
-night transition is silent; `night_wolves.mp3` plays when the wolves can act.
-Max length: 10s.
+Transition after Armor selection: everyone opens their eyes and checks the Lovers
+popup, then closes them again. Lasts until everyone confirmed (max 30s). The
+following internal night transition is silent; `night_wolves.mp3` plays when the
+wolves can act. Max length: ~10s.
 
 ### night.mp3
 
-Night phase fallback (usually unused because night steps play their own clips). Max length: no fixed limit.
+"Everyone close your eyes": played after the Mayor election (`postMayor`) and
+instead of `postArmor` when Amor was skipped. Max length: no fixed limit.
 
 ### night_wolves.mp3
 
@@ -176,11 +178,19 @@ Night step: guard protects a player. Max length: no fixed limit.
 
 ### night_harlot.mp3
 
-Night step: harlot chooses a player to visit. Max length: no fixed limit.
+Night step: harlot chooses a player to visit or stays home. Max length: no fixed limit.
 
 ### day.mp3
 
-Day phase while discussion and voting happen. Max length: no fixed limit.
+Day phase while discussion and voting happen (not replayed once the vote is resolved). Max length: no fixed limit.
+
+### hunter.mp3
+
+A Hunter died (day or night): everyone opens their eyes, the Hunter chooses a target. Max length: no fixed limit.
+
+### mayorSuccession.mp3
+
+The Mayor died and chooses a successor. Max length: no fixed limit.
 
 ### dayToNight.mp3
 
@@ -188,7 +198,12 @@ Transition from day to night (e.g. "night falls"). Max length: 6s.
 
 ### ended.mp3
 
-Game over announcement. Max length: no fixed limit.
+Generic game over announcement (fallback). Max length: no fixed limit.
+
+### ended_village.mp3, ended_wolves.mp3, ended_lovers.mp3, ended_joker.mp3, ended_draw.mp3
+
+Game over with the winning side (village, werewolves, mixed Lovers couple,
+Joker voted out, draw when nobody is left). Max length: no fixed limit.
 
 ---
 
