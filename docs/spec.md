@@ -46,6 +46,7 @@ Werewolves is a social deduction game where:
 - `awaitingMayorSelection`: playerId awaiting a mayor succession pick, or null.
 - `mayorSelectionQueue`: queue of mayor succession prompts.
 - `mayorSelectionTimer`: timeout for mayor succession (60 seconds; auto-selects random alive player on timeout).
+- `mayorSelectionEndsAt`: timestamp for the succession countdown (sent only to the dying Mayor), or null.
 - `lovers`: `{aId, bId}` or null.
 - `witchState`: `{healAvailable: boolean, poisonAvailable: boolean}`.
 - `guardedTarget`: player protected by guard this night, or null.
@@ -226,7 +227,8 @@ loop:
           and no other team is ever announced
         else:
           kill target, resolveDeaths()
-          after all actions complete (hunter shots, mayor successions):
+          after all actions complete (hunter shots, then mayor successions
+          unless the game is already decided):
             set dayVoteResolved=true
             host must click 'Proceed to Night' button to continue
             button only appears after all pending actions are resolved
@@ -241,6 +243,8 @@ resolveDeaths():
     if role is hunter -> add to hunterShotQueue and start hunter shot prompt (60s timeout)
     if player is mayorId -> add to mayorSelectionQueue and start mayor succession prompt (60s timeout)
     if player is lover -> enqueue other lover death reason='died of heartbreak'
+  if nobody is alive after the chain -> endGame('draw') at once (no Hunter shot
+    or Mayor succession prompt without possible targets)
   after queue empty check win conditions (skipped while a Hunter shot is
   pending; checked again once it finishes). Before a Mayor succession starts the
   win conditions are checked first: if the game is already decided (e.g. all
@@ -267,8 +271,8 @@ resolveDeaths():
             still take the Werewolf with her; both dying is a draw)
         otherwise -> endGame('wolves', 'Werewolves reached parity')
       otherwise check if village still has counterplay:
-        - a living Witch with both potions available (counterplay only; the
-          village never wins while a Werewolf is alive)
+        - a living Witch with both potions available (counterplay only, never
+          a village win at parity with 2+ Werewolves)
         - hunter alive (can shoot)
         - pending mayor succession
         - a living village-aligned Mayor (a Werewolf or Joker Mayor is not village counterplay)
