@@ -252,6 +252,25 @@ describe('deathManager', () => {
     expect(room.winner?.team).toBe('draw');
   });
 
+  test('resolveDeaths: a Hunter dying with the last players is a draw, not a 60s prompt', () => {
+    const room = makeRoom();
+    room.phase = 'night';
+    room.phaseStep = 'resolve';
+    room.players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      hunter: buildPlayer({ id: 'hunter', role: 'hunter', team: 'village' }),
+    };
+    room.lovers = { aId: 'wolf', bId: 'hunter' };
+    room.pendingDeaths = [{ playerId: 'hunter', reason: 'poisoned by Witch' }];
+
+    resolveDeaths(room, 'night', vi.fn());
+
+    expect(room.players.wolf.alive).toBe(false);
+    expect(room.winner?.team).toBe('draw');
+    expect(room.awaitingHunterShot).toBeNull();
+    expect(room.hunterShotTimer).toBeNull();
+  });
+
   test('checkWinners: mixed Lovers (Werewolf + Villager) win as the last two', () => {
     const room = makeRoom();
     room.players = {
@@ -403,6 +422,68 @@ describe('deathManager', () => {
             if (wolves === 0) expect(room.winner?.team).toBe('village');
             if (wolves > others) expect(room.winner?.team).toBe('wolves');
             if (wolves > 0 && wolves < others) expect(room.winner).toBeNull();
+          }
+        }
+      }
+    }
+  });
+
+  // Same invariant with every possible Lovers pair and both phases. The only
+  // village win with a Werewolf alive is the Witch (both potions) against one
+  // Werewolf before a night; a Werewolf in a mixed couple is not in the pack.
+  test('checkWinners stays consistent with Lovers in every combination', () => {
+    const roles = ['villager', 'seer', 'witch', 'hunter', 'harlot', 'joker'] as const;
+    for (let wolves = 0; wolves <= 2; wolves += 1) {
+      for (let mask = 0; mask < 1 << roles.length; mask += 1) {
+        const players: Room['players'] = {};
+        for (let w = 0; w < wolves; w += 1) {
+          players[`w${w}`] = buildPlayer({ id: `w${w}`, role: 'werewolf', team: 'wolves' });
+        }
+        roles.forEach((role, idx) => {
+          if (mask & (1 << idx)) {
+            const team = role === 'joker' ? 'neutral' : 'village';
+            players[role] = buildPlayer({ id: role, role, team });
+          }
+        });
+        const ids = Object.keys(players);
+        const pairs: (Room['lovers'] | null)[] = [null];
+        ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => pairs.push({ aId: a, bId: b })));
+        for (const lovers of pairs) {
+          for (const potions of [true, false]) {
+            for (const phase of ['night', 'day'] as const) {
+              const room = makeRoom();
+              room.phase = phase;
+              room.witchState = { healAvailable: potions, poisonAvailable: potions };
+              room.players = Object.fromEntries(
+                Object.entries(players).map(([id, p]) => [id, { ...p }])
+              );
+              room.lovers = lovers;
+              const alive = Object.values(room.players);
+              if (!alive.length) continue;
+              const a = lovers ? room.players[lovers.aId] : undefined;
+              const b = lovers ? room.players[lovers.bId] : undefined;
+              const mixed = !!a && !!b && a.team !== b.team;
+              const pack = alive.filter(
+                (p) => p.role === 'werewolf' && !(mixed && (p === a || p === b))
+              ).length;
+              const others = alive.length - pack;
+              const witchSave =
+                pack === 1 && others === 1 && potions && phase === 'day' && !!room.players.witch;
+
+              checkWinners(room);
+              const team = room.winner?.team ?? null;
+
+              if (mixed && alive.length === 2) {
+                expect(team).toBe('lovers');
+                continue;
+              }
+              expect(team).not.toBe('lovers');
+              if (team === 'village') expect(wolves === 0 || witchSave).toBe(true);
+              if (team === 'wolves') expect(pack).toBeGreaterThanOrEqual(others);
+              if (wolves === 0) expect(team).toBe('village');
+              if (pack > others) expect(team).toBe('wolves');
+              if (wolves > 0 && pack < others) expect(team).toBeNull();
+            }
           }
         }
       }

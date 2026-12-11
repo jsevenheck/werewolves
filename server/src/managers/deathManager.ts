@@ -183,6 +183,11 @@ function resolveDeaths(
       room.lastDayMessageI18n = null;
     }
   }
+  // Nobody is left to shoot or to appoint: end in a draw now instead of
+  // waiting for a Hunter shot / Mayor succession without targets.
+  if (!Object.values(room.players).some((p) => p.alive)) {
+    checkWinners(room);
+  }
   if (!room.awaitingHunterShot && room.hunterShotQueue.length === 0) {
     const hasMoreMayorSelections = startNextMayorSelection(room, broadcastRoom, io);
     // Check winners if no new mayor selections were started

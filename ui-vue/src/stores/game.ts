@@ -19,7 +19,6 @@ interface GameState {
   pendingMayorVote: string | undefined;
   pendingWolfVote: string | undefined;
   updateConfigTimeoutId: number | null;
-  readyButtonTimeoutId: number | null;
 }
 
 export const useGameStore = defineStore('werewolves-game', {
@@ -45,7 +44,6 @@ export const useGameStore = defineStore('werewolves-game', {
     pendingMayorVote: undefined,
     pendingWolfVote: undefined,
     updateConfigTimeoutId: null,
-    readyButtonTimeoutId: null,
   }),
 
   getters: {
@@ -102,10 +100,6 @@ export const useGameStore = defineStore('werewolves-game', {
       if (this.updateConfigTimeoutId) {
         clearTimeout(this.updateConfigTimeoutId);
         this.updateConfigTimeoutId = null;
-      }
-      if (this.readyButtonTimeoutId) {
-        clearTimeout(this.readyButtonTimeoutId);
-        this.readyButtonTimeoutId = null;
       }
     },
 

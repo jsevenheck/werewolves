@@ -284,13 +284,11 @@ export const de = {
       mayorDisabled: 'Bürgermeisterrolle deaktiviert. Wahl wird übersprungen.',
       voteSkipped: 'Abstimmung übersprungen. Niemand wurde eliminiert.',
       majorityAbstained: 'Mehrheit hat sich enthalten. Niemand wurde eliminiert.',
-      voteTieMayor: 'Abstimmung unentschieden. Die Stimme des Bürgermeisters entscheidet.',
       voteTieMayorDouble:
         'Abstimmung unentschieden. Die Bürgermeister-Stimme zählte doppelt und entschied.',
       voteStillTiedAfterMayorDouble:
         'Abstimmung weiterhin unentschieden nach doppelter Bürgermeister-Stimme.',
       voteTiedRevote: 'Abstimmung unentschieden. Stichwahl zwischen markierten Spielern.',
-      revoteTieMayor: 'Stichwahl unentschieden. Die Stimme des Bürgermeisters entscheidet.',
       voteTiedRandom: 'Erneut unentschieden. {name} wurde zufällig ausgewählt.',
       voteTiedRandomFallback: 'Erneut unentschieden. Ein Spieler wurde zufällig ausgewählt.',
       votedOut: '{name} wurde herausgewählt. Rolle: {role}.',
