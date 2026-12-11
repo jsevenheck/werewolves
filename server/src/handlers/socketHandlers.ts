@@ -31,6 +31,8 @@ import {
   holdDayToNightTransition,
   beginDay,
   tryFinishLoversReveal,
+  startRoleRevealTimer,
+  tryFinishRoleReveal,
 } from '../managers/phaseManager';
 import {
   tryFinalizeWolfVote,
@@ -130,6 +132,7 @@ function detachSocketFromRoom(
     tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
   }
   if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
+  if (tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) return;
   broadcastRoom(room, io);
 }
 
@@ -252,6 +255,8 @@ function setupSocketHandlers(
       null,
       localizedMessage('server.logs.rolesAssigned')
     );
+    // Everyone sees a role popup; "Got it" marks them ready (max 30s).
+    startRoleRevealTimer(room, (r) => broadcastRoom(r, io));
     broadcastRoom(room, io);
   });
 
@@ -267,20 +272,10 @@ function setupSocketHandlers(
       return cb?.(errorResponse('Socket mismatch', 'server.errors.socketMismatch'));
     }
     player.ready = true;
-    broadcastRoom(room, io);
+    if (!tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) {
+      broadcastRoom(room, io);
+    }
     cb?.({ ok: true });
-  });
-
-  socket.on('continueAfterReveal', ({ roomCode, playerId }) => {
-    const room = getRoom(roomCode);
-    if (!room || room.hostId !== playerId) return;
-    if (!getPlayerForSocket(room, playerId, socket.id)) return;
-    if (room.phase !== 'roleReveal') return;
-    // Only count connected players - disconnected players should not block game start
-    const connectedPlayers = Object.values(room.players).filter((p) => p.connected);
-    const allConnectedReady = connectedPlayers.every((p) => p.ready);
-    if (!allConnectedReady || connectedPlayers.length === 0) return;
-    schedulePhaseTransition(room, 'postReveal', (r) => broadcastRoom(r, io));
   });
 
   socket.on('selectMayor', ({ roomCode, playerId, targetId }) => {
@@ -887,6 +882,7 @@ function setupSocketHandlers(
     room.hunterShotQueue = [];
     room.loversAcknowledged = [];
     room.loversRevealEndsAt = null;
+    room.roleRevealEndsAt = null;
     Object.values(room.players).forEach((player) => {
       player.role = null;
       player.team = null;
@@ -1097,8 +1093,11 @@ function setupSocketHandlers(
       }
     }
 
-    // The departed player no longer blocks the Lovers popup.
-    if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) {
+    // The departed player no longer blocks the Lovers or role popup.
+    if (
+      tryFinishLoversReveal(room, (r) => broadcastRoom(r, io)) ||
+      tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))
+    ) {
       cb?.({ ok: true });
       return;
     }
@@ -1195,6 +1194,7 @@ function setupSocketHandlers(
         return;
       }
       if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
+      if (tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) return;
       broadcastRoom(room, io);
     }, RECONNECT_GRACE_MS);
     pendingDisconnects.set(playerId, timer);

@@ -327,7 +327,7 @@ onBeforeUnmount(() => {
 
       <!-- Overlays -->
       <Teleport to="body">
-        <RoleRevealOverlay v-if="roleRevealPrompt" />
+        <RoleRevealOverlay v-if="roleRevealPrompt" :socket="socket" />
         <LoversRevealOverlay v-if="loversRevealPrompt" :socket="socket" />
         <HunterOverlay v-if="hunterPrompt" :socket="socket" />
         <MayorSelectionOverlay v-if="mayorPrompt" :socket="socket" />

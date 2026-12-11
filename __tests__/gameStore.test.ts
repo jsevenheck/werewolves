@@ -47,6 +47,21 @@ describe('game store Lovers popup', () => {
     expect(store.loversRevealPrompt).toBe(false);
   });
 
+  test('role popup opens at game start and not again for a player who is already ready', () => {
+    const fresh = useGameStore(createPinia());
+    fresh.updateRoom(view({ phase: 'roleReveal' }));
+    expect(fresh.roleRevealPrompt).toBe(true);
+
+    const reconnected = useGameStore(createPinia());
+    reconnected.updateRoom(
+      view({
+        phase: 'roleReveal',
+        self: { id: 'p', role: 'seer', team: 'village', alive: true, ready: true },
+      })
+    );
+    expect(reconnected.roleRevealPrompt).toBe(false);
+  });
+
   test('stays closed when Amor was skipped', () => {
     const store = useGameStore(createPinia());
     store.updateRoom(view({ phase: 'armor', phaseTransition: 'postArmor', loversAssigned: false }));

@@ -254,6 +254,7 @@ function joinAsObserver(roomCode: string) {
       awaitingHunterShot: false,
       hunterShotPending: false,
       hunterShotEndsAt: null,
+      roleRevealEndsAt: null,
       loversReveal: null,
       dayVoteResolved: false,
       winner: null,

@@ -53,6 +53,7 @@ const makeRoom = (players: Record<string, Player>): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  roleRevealEndsAt: null,
   loversAcknowledged: [],
   loversRevealEndsAt: null,
   lastNightDeaths: [],

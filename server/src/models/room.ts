@@ -70,6 +70,7 @@ function createRoom(
     phaseTimer: null,
     hunterShotTimer: null,
     hunterShotEndsAt: null,
+    roleRevealEndsAt: null,
     loversAcknowledged: [],
     loversRevealEndsAt: null,
     hunterShotQueue: [],

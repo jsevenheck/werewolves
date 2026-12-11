@@ -158,6 +158,8 @@ export interface Room {
   hunterShotTimer: NodeJS.Timeout | null;
   hunterShotEndsAt: number | null;
   hunterShotQueue: string[];
+  /** When the role popup at game start times out (ms), or null. */
+  roleRevealEndsAt: number | null;
   /** Players who confirmed the Lovers popup during postArmor. */
   loversAcknowledged: string[];
   /** When the postArmor Lovers popup times out (ms), or null. */
@@ -243,6 +245,8 @@ export interface RoomView {
   awaitingHunterShot: boolean;
   hunterShotPending: boolean;
   hunterShotEndsAt: number | null;
+  /** When the role popup at game start times out (ms), or null. */
+  roleRevealEndsAt: number | null;
   /** Lovers popup progress while postArmor waits for confirmations. */
   loversReveal: {
     endsAt: number | null;

@@ -45,7 +45,6 @@ export const en = {
     lover:
       'Lover: {name}. If one of you dies, so does the other. From different teams, you win together as the last two alive.',
     player: 'Player: {name}',
-    ready: "I'm Ready",
     selectPlayer: 'Select player',
     selectTarget: 'Select target',
     submitVote: 'Submit vote',
@@ -100,11 +99,10 @@ export const en = {
   },
   roleReveal: {
     title: 'Your Role',
-    hint: 'Tap "Reveal Role" to view your role.',
-    waitingAssignment: 'Waiting for assignment...',
+    hint: 'Look at your role and press "Got it". The game starts once everyone is ready.',
     readyStatus: 'You are ready. Waiting for others...',
     playersReady: 'Players ready: {ready} / {total}',
-    markReadyFailed: 'Failed to mark you as ready. Please try again.',
+    startsIn: 'The game starts in {seconds}s at the latest.',
   },
   mayor: {
     title: 'Mayor Election',

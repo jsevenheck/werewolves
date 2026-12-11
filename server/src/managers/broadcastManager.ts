@@ -96,6 +96,7 @@ function buildAdminRoomView(room: Room): RoomView {
     awaitingHunterShot: false,
     hunterShotPending: !!room.awaitingHunterShot,
     hunterShotEndsAt: null,
+    roleRevealEndsAt: room.roleRevealEndsAt,
     loversReveal: null,
     dayVoteResolved: room.dayVoteResolved,
     winner: localizeWinner(room.winner),
@@ -269,6 +270,7 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     awaitingHunterShot: room.awaitingHunterShot === viewerId,
     hunterShotPending: !!room.awaitingHunterShot,
     hunterShotEndsAt: room.awaitingHunterShot === viewerId ? room.hunterShotEndsAt : null,
+    roleRevealEndsAt: room.roleRevealEndsAt,
     loversReveal:
       room.phaseTransition === 'postArmor' && room.lovers
         ? {

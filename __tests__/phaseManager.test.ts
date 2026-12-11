@@ -4,6 +4,8 @@ import {
   schedulePhaseTransition,
   advanceFromReveal,
   tryFinishLoversReveal,
+  startRoleRevealTimer,
+  tryFinishRoleReveal,
 } from '../server/src/managers/phaseManager';
 import type { Player, Room, RoleConfig } from '../core/src/types';
 
@@ -22,6 +24,7 @@ const makeRoom = (): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  roleRevealEndsAt: null,
   loversAcknowledged: [],
   loversRevealEndsAt: null,
   wolfVotes: { stale: 'x' },
@@ -272,6 +275,52 @@ describe('phaseManager', () => {
       expect(room.loversRevealEndsAt).toBeNull();
       expect(tryFinishLoversReveal(room, vi.fn())).toBe(false);
       clearTimeout(room.phaseTimer ?? undefined);
+    });
+  });
+
+  describe('role popup at game start', () => {
+    const revealRoom = () => {
+      const room = makeRoom();
+      room.phase = 'roleReveal';
+      room.passiveRoleConfig = { mayor: true };
+      room.players = {
+        a: buildPlayer({ id: 'a', connected: true, ready: false }),
+        b: buildPlayer({ id: 'b', connected: true, ready: false }),
+        off: buildPlayer({ id: 'off', connected: false, ready: false }),
+      };
+      return room;
+    };
+
+    test('continues once every connected player confirmed', () => {
+      vi.useFakeTimers();
+      const room = revealRoom();
+      startRoleRevealTimer(room, vi.fn());
+      expect(room.roleRevealEndsAt).not.toBeNull();
+
+      room.players.a.ready = true;
+      expect(tryFinishRoleReveal(room, vi.fn())).toBe(false);
+      room.players.b.ready = true;
+      expect(tryFinishRoleReveal(room, vi.fn())).toBe(true);
+      expect(room.phaseTransition).toBe('postReveal');
+      expect(room.roleRevealEndsAt).toBeNull();
+
+      // The 30s timeout was cleared and cannot schedule a second transition.
+      vi.advanceTimersByTime(30_000);
+      expect(room.phase).toBe('mayor');
+      vi.useRealTimers();
+    });
+
+    test('continues after 30 seconds even if someone never confirmed', () => {
+      vi.useFakeTimers();
+      const room = revealRoom();
+      startRoleRevealTimer(room, vi.fn());
+      vi.advanceTimersByTime(29_000);
+      expect(room.phaseTransition).toBeNull();
+      vi.advanceTimersByTime(1_000);
+      expect(room.phaseTransition).toBe('postReveal');
+      vi.advanceTimersByTime(10_000);
+      expect(room.phase).toBe('mayor');
+      vi.useRealTimers();
     });
   });
 });

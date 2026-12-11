@@ -45,7 +45,6 @@ export const de = {
     lover:
       'Liebespartner: {name}. Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, gewinnt ihr gemeinsam als die letzten zwei Überlebenden.',
     player: 'Spieler: {name}',
-    ready: 'Ich bin bereit',
     selectPlayer: 'Spieler auswählen',
     selectTarget: 'Ziel auswählen',
     submitVote: 'Stimme abgeben',
@@ -100,11 +99,10 @@ export const de = {
   },
   roleReveal: {
     title: 'Deine Rolle',
-    hint: 'Tippe auf „Rolle anzeigen“, um deine Rolle anzusehen.',
-    waitingAssignment: 'Warte auf Rollenzuweisung...',
+    hint: 'Sieh dir deine Rolle an und drücke „Verstanden“. Das Spiel startet, sobald alle bereit sind.',
     readyStatus: 'Du bist bereit. Warte auf die anderen...',
     playersReady: 'Bereite Spieler: {ready} / {total}',
-    markReadyFailed: 'Bereit-Markierung fehlgeschlagen. Bitte versuche es erneut.',
+    startsIn: 'Das Spiel startet spätestens in {seconds}s.',
   },
   mayor: {
     title: 'Bürgermeisterwahl',

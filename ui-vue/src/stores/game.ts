@@ -112,7 +112,8 @@ export const useGameStore = defineStore('werewolves-game', {
     updateRoom(room: RoomView) {
       // Detect transition into roleReveal phase to trigger the popup
       const wasNotRoleReveal = this.room?.phase !== 'roleReveal';
-      if (wasNotRoleReveal && room.phase === 'roleReveal') {
+      // Also reopens after a reconnect for a player who has not confirmed yet.
+      if (wasNotRoleReveal && room.phase === 'roleReveal' && !room.self?.ready) {
         this.roleRevealPrompt = true;
       }
 

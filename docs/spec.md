@@ -75,6 +75,7 @@ Werewolves is a social deduction game where:
 - `hunterShotEndsAt`: timestamp for hunter shot timeout UI, or null.
 - `hunterShotTimer`: timeout for hunter shot (60 seconds; auto-skips if no target selected).
 - `hunterShotQueue`: queue of hunter death events awaiting shot prompts.
+- `roleRevealEndsAt`: timestamp when the role popup at game start times out, or null.
 - `loversAcknowledged`: players who confirmed the Lovers popup during `postArmor`.
 - `loversRevealEndsAt`: timestamp when the Lovers popup times out, or null.
 - `phaseTransition`: pending phase transition kind (`postReveal`, `postMayor`, `postArmor`, `nightToDay`, `dayToNight`) or null.
@@ -99,8 +100,12 @@ loop:
       assign roles randomly; set phase=roleReveal
     roleReveal:
       send each player role; wolves get list of other wolves (private UI fields)
-      require each player to mark ready
-      host continues once all connected players are ready
+      every player gets a role popup right away; its "Got it" sends markReady
+      (there is no separate Ready/Continue screen any more)
+      the game continues (postReveal) as soon as every CONNECTED player is
+        ready, or after 30 seconds (ROLE_REVEAL_TIMEOUT_MS) at the latest;
+        disconnecting/leaving players never block it
+      after a reconnect the popup reopens only for players not ready yet
       note: player role tags are shown on the cards for the viewer's own role,
         for players who are already dead, and for everyone once the game ends
         (phase='ended'). Living players' roles remain hidden during the game.

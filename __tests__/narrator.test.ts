@@ -56,6 +56,7 @@ const baseRoom = (): RoomView => ({
   awaitingHunterShot: false,
   hunterShotPending: false,
   hunterShotEndsAt: null,
+  roleRevealEndsAt: null,
   loversReveal: null,
   winner: null,
   logs: [],

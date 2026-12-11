@@ -5,6 +5,7 @@ import {
   DAY_TO_NIGHT_DELAY_MS,
   POST_ARMOR_DELAY_MS,
   LOVERS_REVEAL_TIMEOUT_MS,
+  ROLE_REVEAL_TIMEOUT_MS,
   POST_MAYOR_DELAY_MS,
   POST_REVEAL_DELAY_MS,
 } from '../config/constants';
@@ -103,6 +104,7 @@ function schedulePhaseTransition(
   clearRoomTimers(room);
   room.phaseTransition = kind;
   room.nextNightStep = null;
+  room.roleRevealEndsAt = null;
   if (kind === 'postArmor') {
     room.loversAcknowledged = [];
     room.loversRevealEndsAt = room.lovers ? Date.now() + LOVERS_REVEAL_TIMEOUT_MS : null;
@@ -195,6 +197,26 @@ function tryFinishLoversReveal(room: Room, broadcastRoom: (room: Room) => void):
   clearRoomTimers(room);
   room.phaseTransition = null;
   beginFirstNight(room, broadcastRoom);
+  return true;
+}
+
+/** Role popup at game start: continue after every connected player confirmed, at most 30s. */
+function startRoleRevealTimer(room: Room, broadcastRoom: (room: Room) => void) {
+  clearRoomTimers(room);
+  room.roleRevealEndsAt = Date.now() + ROLE_REVEAL_TIMEOUT_MS;
+  room.phaseTimer = setTimeout(() => {
+    room.phaseTimer = null;
+    if (room.phase !== 'roleReveal' || room.phaseTransition) return;
+    schedulePhaseTransition(room, 'postReveal', broadcastRoom);
+  }, ROLE_REVEAL_TIMEOUT_MS);
+  room.phaseTimer.unref?.();
+}
+
+function tryFinishRoleReveal(room: Room, broadcastRoom: (room: Room) => void): boolean {
+  if (room.phase !== 'roleReveal' || room.phaseTransition) return false;
+  const connected = Object.values(room.players).filter((p) => p.connected);
+  if (!connected.length || connected.some((p) => !p.ready)) return false;
+  schedulePhaseTransition(room, 'postReveal', broadcastRoom);
   return true;
 }
 
@@ -303,4 +325,6 @@ export {
   beginFirstNight,
   loversRevealProgress,
   tryFinishLoversReveal,
+  startRoleRevealTimer,
+  tryFinishRoleReveal,
 };
