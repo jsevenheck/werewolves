@@ -55,14 +55,34 @@ const ACTIVE_NARRATION_KEYS = [
   'mayor',
   'armor',
   'postArmor',
+  'hunter',
+  'mayorSuccession',
   'ended',
+  'ended_village',
+  'ended_wolves',
+  'ended_lovers',
+  'ended_joker',
+  'ended_draw',
 ] as const;
+
+const WINNER_NARRATION_TEAMS = new Set(['village', 'wolves', 'lovers', 'joker', 'draw']);
 
 function toBaseAudioKey(audioKey: string): string {
   return audioKey.replace(/_\d+$/, '');
 }
 
 function computeNarrationKey(room: RoomView): NarrationKey {
+  if (room.phase === 'ended') {
+    const team = room.winner?.team;
+    return team && WINNER_NARRATION_TEAMS.has(team) ? `ended_${team}` : 'ended';
+  }
+  // A Hunter shot / Mayor succession interrupts day or night for everyone.
+  if (room.hunterShotPending) return 'hunter';
+  if (room.mayorSelectionPending) return 'mayorSuccession';
+  if (room.phase === 'day' && room.dayVoteResolved) {
+    // Vote (and any Hunter/Mayor follow-up) is over: do not replay "day begins".
+    return null;
+  }
   if (room.phaseTransition) {
     // The postReveal transition leads to the Mayor election when the Mayor is
     // enabled, not to night. Suppress the "village falls asleep" clip for the

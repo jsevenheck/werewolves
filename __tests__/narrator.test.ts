@@ -161,6 +161,40 @@ describe('computeNarrationKey', () => {
     expect(sequence.map(computeNarrationKey).filter(Boolean)).toEqual(['night', 'armor']);
   });
 
+  test('announces the winning side at the end, with the generic clip as fallback', () => {
+    const ended = (team: string | null) =>
+      computeNarrationKey(
+        buildRoom({
+          phase: 'ended',
+          winner: team ? ({ team, reason: 'x' } as never) : null,
+        })
+      );
+    expect(ended('village')).toBe('ended_village');
+    expect(ended('wolves')).toBe('ended_wolves');
+    expect(ended('lovers')).toBe('ended_lovers');
+    expect(ended('joker')).toBe('ended_joker');
+    expect(ended('draw')).toBe('ended_draw');
+    expect(ended(null)).toBe('ended');
+  });
+
+  test('Hunter shot and Mayor succession interrupt, without replaying the day afterwards', () => {
+    const sequence = [
+      buildRoom({ phase: 'day' }),
+      buildRoom({ phase: 'day', hunterShotPending: true }),
+      buildRoom({ phase: 'day', mayorSelectionPending: true }),
+      buildRoom({ phase: 'day', dayVoteResolved: true }),
+    ];
+    expect(sequence.map(computeNarrationKey)).toEqual(['day', 'hunter', 'mayorSuccession', null]);
+
+    const night = [
+      buildRoom({ phase: 'night', phaseStep: 'resolve' }),
+      buildRoom({ phase: 'night', phaseStep: 'resolve', hunterShotPending: true }),
+      buildRoom({ phase: 'night', phaseStep: 'transition', phaseTransition: 'nightToDay' }),
+      buildRoom({ phase: 'day' }),
+    ];
+    expect(night.map(computeNarrationKey).filter(Boolean)).toEqual(['hunter', 'day']);
+  });
+
   test('does not wake the Lovers when Amor was skipped', () => {
     expect(
       computeNarrationKey(buildRoom({ phaseTransition: 'postArmor', loversAssigned: true }))
