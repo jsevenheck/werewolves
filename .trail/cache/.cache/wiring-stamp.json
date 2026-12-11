@@ -1,0 +1,15 @@
+{
+  "version": "0.30.5",
+  "hosts": [
+    "agents",
+    "claude",
+    "pi"
+  ],
+  "opts": {
+    "global": false,
+    "mcp": true,
+    "hooks": true,
+    "statusline": true
+  },
+  "at": "2026-12-11T14:27:05.195Z"
+}

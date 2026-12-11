@@ -12,6 +12,7 @@ pnpm-lock.yaml
 # Agent tooling and generated repo context (not application code)
 .claude/
 .pi/
+.trail/
 graft/
 .mcp.json
 AGENTS.md
