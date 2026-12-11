@@ -6,7 +6,8 @@ export const de = {
       postReveal: 'Das Dorf schläft ein.',
       postMayor: 'Bürgermeister gewählt. Die nächste Phase wird vorbereitet...',
       postMayorWithName: 'Bürgermeister gewählt: {name}. Die nächste Phase wird vorbereitet...',
-      postArmor: 'Die erste Nacht beginnt...',
+      postArmor:
+        'Alle öffnen kurz die Augen und schauen auf ihr Gerät: Bist du verliebt? Danach wieder die Augen schließen.',
       nightToDay: 'Die Morgendämmerung bricht an. Die Tagphase beginnt gleich...',
       dayToNight: 'Die Nacht bricht herein. Schließt eure Augen...',
       fallback: 'Die nächste Phase beginnt in wenigen Sekunden. Schließt bei Bedarf eure Augen.',
@@ -152,7 +153,8 @@ export const de = {
     protectPlayer: 'Spieler beschützen',
     protect: 'Beschützen',
     harlotPrompt:
-      'Wähle eine Person, die du heute Nacht besuchst. Greifen die Wölfe sie an, stirbst du auch.',
+      'Wähle eine Person, die du heute Nacht besuchst, oder bleib zu Hause. Unterwegs finden dich die Wölfe nicht; töten sie aber deinen Gastgeber, stirbst du mit.',
+    stayHome: 'Zu Hause bleiben ({name})',
     visitPlayer: 'Spieler besuchen',
     visit: 'Besuchen',
     sleepPeacefully: 'Du schläfst friedlich.',
@@ -201,6 +203,12 @@ export const de = {
     mayorAppoint: 'Bürgermeister ernennen',
     roleRevealGreeting: 'Du bist...',
     seerGreeting: 'Deine Vision...',
+    loversTitle: 'Amor hat gewählt',
+    loversInLove: 'Du hast dich in {name} verliebt!',
+    loversRule:
+      'Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, gewinnt ihr gemeinsam als die letzten zwei Überlebenden.',
+    loversNotInLove: 'Amor hat dich nicht gewählt. Du bist nicht verliebt.',
+    loversHint: 'Schließe danach wieder die Augen.',
   },
   notifications: {
     unableSubmitMissing: 'Stimme kann nicht abgegeben werden: Spielerdaten fehlen.',
@@ -227,7 +235,6 @@ export const de = {
       invalidTarget: 'Ungültiges Ziel',
       cannotProtectSelf: 'Du kannst dich nicht selbst beschützen',
       cannotProtectSame: 'Du kannst dieselbe Person nicht zwei Nächte hintereinander beschützen',
-      cannotVisitSelf: 'Du kannst dich nicht selbst besuchen',
       needPlayers: 'Mindestens {count} Spieler erforderlich',
       playersDisconnected:
         '{count} Spieler sind nicht verbunden. Warte auf die Rückverbindung oder entferne sie vor dem Start.',
@@ -293,6 +300,7 @@ export const de = {
       witchPoisoned: 'Die Hexe hat {target} vergiftet.',
       guardProtected: 'Der Wächter hat {target} beschützt.',
       harlotVisited: 'Die Hure hat {target} besucht.',
+      harlotStayedHome: 'Die Hure ist zu Hause geblieben.',
       seerInspected: 'Die Seherin hat {target} geprüft ({result}).',
     },
     deathReasons: {
@@ -348,7 +356,7 @@ export const de = {
     harlot: {
       name: 'Hure',
       description:
-        'Besuche jede Nacht eine Person. Wenn die Wölfe dein besuchtes Ziel töten, stirbst du ebenfalls.',
+        'Besuche jede Nacht eine Person oder bleib zu Hause. Bist du unterwegs, verfehlen dich die Wölfe; töten sie aber deinen Gastgeber, stirbst du mit.',
     },
     villager: {
       name: 'Dorfbewohner',

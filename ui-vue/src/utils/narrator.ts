@@ -73,8 +73,13 @@ function computeNarrationKey(room: RoomView): NarrationKey {
     // These server-side transition states do not represent a separate player
     // action. Announcing them as well as the destination phase causes the same
     // logical phase change to be narrated two or three times.
-    if (room.phaseTransition === 'postMayor' || room.phaseTransition === 'nightToDay') {
+    if (room.phaseTransition === 'nightToDay') {
       return null;
+    }
+    // After the (eyes-open) Mayor election everyone must close their eyes
+    // before Amor or the Werewolves are woken.
+    if (room.phaseTransition === 'postMayor') {
+      return 'night';
     }
     return room.phaseTransition;
   }

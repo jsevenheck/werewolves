@@ -337,7 +337,7 @@ describe('nightManager', () => {
       expect(queueDeath).not.toHaveBeenCalledWith(room, 'h1', expect.any(String));
     });
 
-    test('harlot dies when attacked directly by wolves', () => {
+    test('harlot survives a direct wolf attack while away visiting someone', () => {
       const room = makeRoom();
       room.phaseStep = 'resolve';
       room.wolfTarget = 'h1';
@@ -349,9 +349,40 @@ describe('nightManager', () => {
 
       resolveNight(room, vi.fn(), undefined as never);
 
+      // Not at home: the Werewolves find an empty house and nobody dies.
+      expect(queueDeath).not.toHaveBeenCalled();
+    });
+
+    test('harlot who stays home dies when attacked by wolves', () => {
+      const room = makeRoom();
+      room.phaseStep = 'resolve';
+      room.wolfTarget = 'h1';
+      room.harlotVisitedTarget = 'h1';
+      room.players = {
+        h1: buildPlayer({ id: 'h1', role: 'harlot', team: 'village', alive: true }),
+      };
+
+      resolveNight(room, vi.fn(), undefined as never);
+
       expect(queueDeath).toHaveBeenCalledWith(room, 'h1', 'eaten by Werewolves');
-      // Should not trigger "caught visiting" because harlot didn't visit the wolf victim
       expect(queueDeath).not.toHaveBeenCalledWith(room, 'h1', 'caught visiting the victim');
+    });
+
+    test('harlot away from home can still be poisoned by the Witch', () => {
+      const room = makeRoom();
+      room.phaseStep = 'resolve';
+      room.wolfTarget = 'v1';
+      room.poisonTarget = 'h1';
+      room.harlotVisitedTarget = 'v2';
+      room.players = {
+        v1: buildPlayer({ id: 'v1', role: 'villager', team: 'village', alive: true }),
+        v2: buildPlayer({ id: 'v2', role: 'villager', team: 'village', alive: true }),
+        h1: buildPlayer({ id: 'h1', role: 'harlot', team: 'village', alive: true }),
+      };
+
+      resolveNight(room, vi.fn(), undefined as never);
+
+      expect(queueDeath).toHaveBeenCalledWith(room, 'h1', 'poisoned by Witch');
     });
 
     test('harlot survives when wolf kill is prevented by guard', () => {

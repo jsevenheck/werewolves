@@ -26,6 +26,7 @@ import GameOver from './components/GameOver.vue';
 import HunterOverlay from './components/overlays/HunterOverlay.vue';
 import MayorSelectionOverlay from './components/overlays/MayorSelectionOverlay.vue';
 import RoleRevealOverlay from './components/overlays/RoleRevealOverlay.vue';
+import LoversRevealOverlay from './components/overlays/LoversRevealOverlay.vue';
 import HeaderPanel from './components/panels/Header.vue';
 import PlayersPanel from './components/panels/PlayersPanel.vue';
 import LogsPanel from './components/panels/LogsPanel.vue';
@@ -92,6 +93,9 @@ const hunterPrompt = computed(() => store.hunterPrompt && store.room?.awaitingHu
 const mayorPrompt = computed(() => store.mayorPrompt && store.room?.awaitingMayorSelection);
 const roleRevealPrompt = computed(
   () => store.roleRevealPrompt && store.room?.phase === 'roleReveal'
+);
+const loversRevealPrompt = computed(
+  () => store.loversRevealPrompt && !!store.room && store.room.phase !== 'ended'
 );
 const phaseTransition = computed(() => store.room?.phaseTransition || null);
 const winner = computed(() => store.room?.winner || null);
@@ -322,6 +326,7 @@ onBeforeUnmount(() => {
       <!-- Overlays -->
       <Teleport to="body">
         <RoleRevealOverlay v-if="roleRevealPrompt" />
+        <LoversRevealOverlay v-if="loversRevealPrompt" />
         <HunterOverlay v-if="hunterPrompt" :socket="socket" />
         <MayorSelectionOverlay v-if="mayorPrompt" :socket="socket" />
       </Teleport>

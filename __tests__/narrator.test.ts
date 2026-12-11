@@ -150,13 +150,13 @@ describe('computeNarrationKey', () => {
     expect(sequence.map(computeNarrationKey).filter(Boolean)).toEqual(['day']);
   });
 
-  test('skips generic post-mayor narration and announces the next actionable phase', () => {
+  test('tells everyone to close their eyes after the Mayor election before Amor wakes', () => {
     const sequence = [
       buildRoom({ phase: 'mayor', phaseTransition: 'postMayor' }),
       buildRoom({ phase: 'armor', phaseStep: null, phaseTransition: null }),
     ];
 
-    expect(sequence.map(computeNarrationKey).filter(Boolean)).toEqual(['armor']);
+    expect(sequence.map(computeNarrationKey).filter(Boolean)).toEqual(['night', 'armor']);
   });
 
   test('bundles every active narration cue in both supported locales', () => {

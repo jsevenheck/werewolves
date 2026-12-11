@@ -528,10 +528,7 @@ function setupSocketHandlers(
       return cb?.(errorResponse('Invalid player', 'server.errors.invalidPlayer'));
     }
 
-    if (targetId === playerId) {
-      return cb?.(errorResponse('Cannot visit yourself', 'server.errors.cannotVisitSelf'));
-    }
-
+    // Choosing herself means the Harlot stays at home tonight.
     const target = room.players[targetId];
     if (!target || !target.alive) {
       return cb?.(errorResponse('Invalid target', 'server.errors.invalidTarget'));
@@ -540,11 +537,14 @@ function setupSocketHandlers(
     room.harlotVisitedTarget = targetId;
     room.harlotActed = true;
     cb?.({ ok: true });
+    const stayedHome = targetId === playerId;
     addLog(
       room,
-      `Harlot visited ${target.name}.`,
+      stayedHome ? 'Harlot stayed home.' : `Harlot visited ${target.name}.`,
       null,
-      localizedMessage('server.logs.harlotVisited', { target: target.name }),
+      stayedHome
+        ? localizedMessage('server.logs.harlotStayedHome')
+        : localizedMessage('server.logs.harlotVisited', { target: target.name }),
       null,
       true
     );

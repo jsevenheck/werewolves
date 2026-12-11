@@ -113,7 +113,12 @@ loop:
       wait for armor player to choose two targets
       set lovers; notify both
       host may skip armor if the player is offline or unresponsive
-      schedule transition to night
+      schedule transition to night (postArmor)
+      postArmor: if Lovers were chosen, EVERY player gets a popup (so nobody
+        can tell from the table who was chosen): Lovers see their partner's
+        name and the shared-fate / mixed-couple rule, everyone else sees
+        "you are not in love". The popup closes on "Got it" or when the
+        Werewolves are woken; the partner also stays on the role card.
     night (step machine):
       if step='wolves':
         collect werewolf votes until all submitted
@@ -145,8 +150,10 @@ loop:
         advance step='harlot'
       if step='harlot':
         if harlot alive:
-          wait for harlot to select a player to visit
-          harlot cannot visit themselves
+          wait for harlot to select a player to visit, or herself to stay home
+          away from home (visited someone else): a wolf attack on the harlot
+            finds an empty house and fails (the Witch's poison still hits her)
+          at home: a wolf attack kills her as usual
           harlot death: if wolves successfully kill the player the harlot visited
             (i.e. the kill was not blocked by heal or guard), the harlot also dies
           note: visiting a werewolf directly does NOT cause harlot death
@@ -162,7 +169,7 @@ loop:
       (E2E mode sets these delays to 0)
       host may skip current step if a player is offline or unresponsive
       if step='resolve':
-        apply wolf target unless healed or guarded -> queue death
+        apply wolf target unless healed, guarded, or the harlot away from home -> queue death
         if wolf kill succeeds and harlot visited the wolf target, queue harlot death
         apply poison death (if any) unless guarded -> queue death
         NOTE: Guard protection intentionally blocks BOTH wolf kills AND poison.
@@ -381,8 +388,11 @@ clip that is still loading is cancelled before it can start.
 The narrator intentionally stays silent during internal pacing-only states:
 
 - night `transition` and `resolve` steps
-- `postMayor`
 - `nightToDay`
+
+`postMayor` plays the `night` clip ("everyone close your eyes"): the Mayor
+election happens with eyes open, so Amor or the Werewolves must not be woken
+before the village has been told to sleep.
 
 The next actionable role or completed `day` phase supplies the single useful
 cue. `dayToNight` remains audible because it is the actual instruction to close

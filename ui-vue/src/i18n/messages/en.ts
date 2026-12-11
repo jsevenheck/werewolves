@@ -6,7 +6,8 @@ export const en = {
       postReveal: 'The village falls asleep.',
       postMayor: 'Mayor elected. Preparing the next phase...',
       postMayorWithName: 'Mayor elected: {name}. Preparing the next phase...',
-      postArmor: 'Starting the first night...',
+      postArmor:
+        'Everyone, open your eyes and check your screen: are you in love? Then close your eyes again.',
       nightToDay: 'Dawn is breaking. Day phase begins soon...',
       dayToNight: 'Night falls. Close your eyes...',
       fallback: 'Next phase in a few seconds. Close your eyes if needed.',
@@ -149,7 +150,9 @@ export const en = {
     lastProtected: 'Last night you protected {name}. You cannot protect them again tonight.',
     protectPlayer: 'Protect a player',
     protect: 'Protect',
-    harlotPrompt: 'Choose a player to visit tonight. If wolves attack them, you will die too.',
+    harlotPrompt:
+      'Choose a player to visit tonight, or stay home. Away from home the wolves cannot find you, but if they kill your host, you die too.',
+    stayHome: 'Stay home ({name})',
     visitPlayer: 'Visit a player',
     visit: 'Visit',
     sleepPeacefully: 'You sleep peacefully.',
@@ -197,6 +200,12 @@ export const en = {
     mayorAppoint: 'Appoint Mayor',
     roleRevealGreeting: 'You are...',
     seerGreeting: 'Your vision...',
+    loversTitle: 'Amor has chosen',
+    loversInLove: 'You fell in love with {name}!',
+    loversRule:
+      'If one of you dies, so does the other. If you are on different teams, you win together as the last two alive.',
+    loversNotInLove: 'You were not chosen. You are not in love.',
+    loversHint: 'Close your eyes again after reading.',
   },
   notifications: {
     unableSubmitMissing: 'Unable to submit vote: missing player state.',
@@ -223,7 +232,6 @@ export const en = {
       invalidTarget: 'Invalid target',
       cannotProtectSelf: 'Cannot protect yourself',
       cannotProtectSame: 'Cannot protect the same player two nights in a row',
-      cannotVisitSelf: 'Cannot visit yourself',
       needPlayers: 'Need at least {count} players',
       playersDisconnected:
         '{count} player(s) are disconnected. Wait for them to reconnect or remove them before starting.',
@@ -286,6 +294,7 @@ export const en = {
       witchPoisoned: 'Witch poisoned {target}.',
       guardProtected: 'Guard protected {target}.',
       harlotVisited: 'Harlot visited {target}.',
+      harlotStayedHome: 'Harlot stayed home.',
       seerInspected: 'Seer inspected {target} ({result}).',
     },
     deathReasons: {
@@ -341,7 +350,7 @@ export const en = {
     harlot: {
       name: 'Harlot',
       description:
-        'Visit a player each night. If wolves successfully kill your visited target, you die too.',
+        'Visit a player or stay home each night. Away from home the wolves miss you, but if they successfully kill your host, you die too.',
     },
     villager: {
       name: 'Villager',

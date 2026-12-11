@@ -4,7 +4,7 @@ describe('roleDetails', () => {
   test('exposes details for all playable roles', () => {
     expect(ROLE_DETAILS.werewolf.name).toBe('Werewolf');
     expect(ROLE_DETAILS.villager.name).toBe('Villager');
-    expect(ROLE_DETAILS.harlot.description).toContain('successfully kill');
+    expect(ROLE_DETAILS.harlot.description).toContain('stay home');
   });
 
   test('exposes passive role names', () => {

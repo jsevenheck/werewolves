@@ -78,7 +78,7 @@ const ROLE_INFO: RoleInfo = {
     label: 'Harlot',
     team: 'village',
     description:
-      'Each night you must visit another player. If wolves attack that player, you die along with them.',
+      'Each night visit a player or stay home. While you are away, the Werewolves cannot kill you; but if they kill the player you visit, you die too.',
   },
   villager: {
     label: 'Villager',
