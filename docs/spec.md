@@ -284,8 +284,9 @@ HunterShot(targetId):
   wake the village with a public event before showing the hunter prompt
   enqueue death for target
   resolveDeaths()
-  if no response within 60 seconds (30 seconds in E2E mode):
-    auto-skip hunter shot and resume game flow
+  if no response within 60 seconds (30 seconds in E2E mode), or the host skips it:
+    no shot; continue with the next queued Hunter, then a queued Mayor
+    succession, then resume game flow
 
 MayorSuccession(newMayorId):
   the dying Mayor's popup shows a countdown until the timeout

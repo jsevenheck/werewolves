@@ -606,6 +606,10 @@ function setupSocketHandlers(
       if (startNextHunterShot(room, (r) => broadcastRoom(r, io), io)) {
         return;
       }
+      // A Mayor who died with the Hunter still picks a successor.
+      if (startNextMayorSelection(room, (r) => broadcastRoom(r, io), io)) {
+        return;
+      }
       if (!room.winner) {
         checkWinners(room);
       }

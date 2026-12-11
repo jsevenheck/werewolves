@@ -1228,6 +1228,34 @@ describe('socketHandlers hostSkipStep', () => {
     expect(schedulePhaseTransition).toHaveBeenCalledWith(room, 'nightToDay', expect.any(Function));
   });
 
+  test('host skips the hunter shot and the queued Mayor succession starts', () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'host',
+      phase: 'night',
+      phaseStep: 'resolve',
+      phaseTransition: null,
+      awaitingHunterShot: 'hunter',
+      hunterShotTimer: 789,
+      hunterShotQueue: [],
+      mayorSelectionQueue: ['mayor'],
+      players: {
+        host: { id: 'host', role: 'villager', alive: true, socketId: 'socket-1' },
+      },
+      winner: null,
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    (startNextHunterShot as Mock).mockReturnValue(false);
+    (startNextMayorSelection as Mock).mockReturnValueOnce(true);
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    handlers.hostSkipStep({ roomCode: 'ABCD', playerId: 'host' });
+
+    expect(startNextMayorSelection).toHaveBeenCalledWith(room, expect.any(Function), io);
+    expect(schedulePhaseTransition).not.toHaveBeenCalled();
+  });
+
   test('host skips awaiting hunter shot and starts next hunter shot', () => {
     const room = {
       code: 'ABCD',
