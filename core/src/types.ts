@@ -157,6 +157,8 @@ export interface Room {
   phaseTimer: NodeJS.Timeout | null;
   hunterShotTimer: NodeJS.Timeout | null;
   hunterShotEndsAt: number | null;
+  /** When the dying Mayor's succession times out (ms), or null. */
+  mayorSelectionEndsAt?: number | null;
   hunterShotQueue: string[];
   /** When the role popup at game start times out (ms), or null. */
   roleRevealEndsAt: number | null;
@@ -245,6 +247,8 @@ export interface RoomView {
   awaitingHunterShot: boolean;
   hunterShotPending: boolean;
   hunterShotEndsAt: number | null;
+  /** Only sent to the dying Mayor who must pick a successor. */
+  mayorSelectionEndsAt?: number | null;
   /** When the role popup at game start times out (ms), or null. */
   roleRevealEndsAt: number | null;
   /** Lovers popup progress while postArmor waits for confirmations. */

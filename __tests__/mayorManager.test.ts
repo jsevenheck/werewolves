@@ -60,6 +60,9 @@ describe('mayorManager', () => {
         players: {
           p1: { id: 'p1', name: 'Player 1', alive: false, socketId: 'socket1' },
           p2: { id: 'p2', name: 'Player 2', alive: true, socketId: 'socket2' },
+          // A living Werewolf outnumbered by the village: the game is still open.
+          w: { id: 'w', name: 'Wolf', role: 'werewolf', team: 'wolves', alive: true },
+          v: { id: 'v', name: 'Villager', alive: true },
         },
         logs: [],
       } as unknown as Room;
@@ -84,6 +87,8 @@ describe('mayorManager', () => {
           p1: { id: 'p1', name: 'Player 1', alive: false, socketId: 'socket1' },
           p2: { id: 'p2', name: 'Player 2', alive: true, socketId: 'socket2' },
           p3: { id: 'p3', name: 'Player 3', alive: false, socketId: 'socket3' },
+          w: { id: 'w', name: 'Wolf', role: 'werewolf', team: 'wolves', alive: true },
+          v: { id: 'v', name: 'Villager', alive: true },
         },
         logs: [],
       } as unknown as Room;
@@ -97,6 +102,58 @@ describe('mayorManager', () => {
       expect(result).toBe(true);
       expect(room.awaitingMayorSelection).toBe('p3');
       expect(room.mayorSelectionQueue).toEqual([]);
+    });
+
+    test('decides the game instead of a succession when all Werewolves are dead', () => {
+      const room = {
+        mayorId: 'p1',
+        awaitingMayorSelection: null,
+        mayorSelectionQueue: ['p1'],
+        mayorSelectionTimer: null,
+        players: {
+          p1: { id: 'p1', role: 'werewolf', team: 'wolves', alive: false },
+          p2: { id: 'p2', role: 'villager', team: 'village', alive: true },
+          p3: { id: 'p3', role: 'villager', team: 'village', alive: true },
+        },
+        lovers: null,
+        logs: [],
+      } as unknown as Room;
+      const broadcastRoom = vi.fn();
+
+      const result = startNextMayorSelection(room, broadcastRoom);
+
+      expect(result).toBe(false);
+      expect(room.winner?.team).toBe('village');
+      expect(room.awaitingMayorSelection).toBeNull();
+      expect(room.mayorSelectionTimer).toBeNull();
+    });
+
+    test('still asks for a successor at Werewolf parity, where the new Mayor matters', () => {
+      const room = {
+        mayorId: 'p1',
+        awaitingMayorSelection: null,
+        mayorSelectionQueue: ['p1'],
+        mayorSelectionTimer: null,
+        players: {
+          p1: { id: 'p1', role: 'villager', team: 'village', alive: false },
+          w1: { id: 'w1', role: 'werewolf', team: 'wolves', alive: true },
+          w2: { id: 'w2', role: 'werewolf', team: 'wolves', alive: true },
+          v1: { id: 'v1', role: 'villager', team: 'village', alive: true },
+          v2: { id: 'v2', role: 'villager', team: 'village', alive: true },
+        },
+        lovers: null,
+        witchState: { healAvailable: false, poisonAvailable: false },
+        logs: [],
+      } as unknown as Room;
+      const broadcastRoom = vi.fn();
+
+      const result = startNextMayorSelection(room, broadcastRoom);
+
+      expect(result).toBe(true);
+      expect(room.winner ?? null).toBeNull();
+      expect(room.awaitingMayorSelection).toBe('p1');
+      expect(room.mayorSelectionEndsAt).toBeGreaterThan(Date.now());
+      if (room.mayorSelectionTimer) clearTimeout(room.mayorSelectionTimer);
     });
 
     test('handles undefined mayorSelectionQueue gracefully', () => {

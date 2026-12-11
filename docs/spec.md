@@ -241,8 +241,11 @@ resolveDeaths():
     if role is hunter -> add to hunterShotQueue and start hunter shot prompt (60s timeout)
     if player is mayorId -> add to mayorSelectionQueue and start mayor succession prompt (60s timeout)
     if player is lover -> enqueue other lover death reason='died of heartbreak'
-  after queue empty check win conditions (skipped while a Hunter shot or
-  Mayor succession is pending; checked again once they finish):
+  after queue empty check win conditions (skipped while a Hunter shot is
+  pending; checked again once it finishes). Before a Mayor succession starts the
+  win conditions are checked first: if the game is already decided (e.g. all
+  Werewolves dead) it ends without the succession prompt; a pending succession
+  counts as village counterplay, so a parity the new Mayor could break goes on:
     if no players remain -> endGame('draw', 'No players remain; the game is a draw')
     mixedCouple = both Lovers alive and on different teams (e.g. Werewolf + Villager,
       or Joker + anyone)
@@ -281,6 +284,7 @@ HunterShot(targetId):
     auto-skip hunter shot and resume game flow
 
 MayorSuccession(newMayorId):
+  the dying Mayor's popup shows a countdown until the timeout
   set mayorId to newMayorId
   resume game flow
   if no response within 60 seconds (30 seconds in E2E mode):

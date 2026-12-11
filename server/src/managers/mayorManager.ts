@@ -30,6 +30,7 @@ function startMayorSelection(
     clearTimeout(room.mayorSelectionTimer);
     room.mayorSelectionTimer = null;
   }
+  room.mayorSelectionEndsAt = Date.now() + MAYOR_SELECTION_TIMEOUT_MS;
 
   const dyingMayor = room.players[dyingMayorId];
   const socket = io && dyingMayor?.socketId && io.sockets?.get(dyingMayor.socketId);
@@ -101,6 +102,11 @@ function startNextMayorSelection(
   ) {
     return false;
   }
+  // Decide the game first when the new Mayor cannot change the outcome (e.g. all
+  // Werewolves are dead). checkWinners treats a pending succession as village
+  // counterplay, so a parity the Mayor could still break keeps the game going.
+  checkWinners(room);
+  if (room.winner) return false;
   const nextId = shiftNextValidMayorSelector(room);
   if (!nextId) {
     return false;
