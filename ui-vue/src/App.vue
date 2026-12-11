@@ -32,6 +32,7 @@ import HeaderPanel from './components/panels/Header.vue';
 import PlayersPanel from './components/panels/PlayersPanel.vue';
 import LogsPanel from './components/panels/LogsPanel.vue';
 import HostControlPanel from './components/panels/HostControlPanel.vue';
+import RulesPanel from './components/panels/RulesPanel.vue';
 import AdminPage from './components/AdminPage.vue';
 
 // Injected config from app.provide('werewolvesConfig', { ... })
@@ -324,6 +325,7 @@ onBeforeUnmount(() => {
       <PlayersPanel :socket="socket" />
       <LogsPanel :socket="socket" />
       <HostControlPanel :socket="socket" />
+      <RulesPanel v-if="phase === 'lobby'" />
 
       <!-- Overlays -->
       <Teleport to="body">

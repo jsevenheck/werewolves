@@ -10,6 +10,9 @@ Roles can be **active** (with night/day actions like Seer, Witch) or **passive**
 - Add localized role name/description keys in `ui-vue/src/i18n/messages/en.ts` and
   `ui-vue/src/i18n/messages/de.ts` under `roles.<roleId>`.
   Keep purely presentational metadata (e.g., color) in `ui-vue/src/utils/roleDetails.ts` if needed.
+- Explain the role for players in the lobby rules: add `rules.roles.<roleId>` (EN + DE) and
+  the role id to `ACTIVE_ROLES` in `ui-vue/src/components/panels/RulesPanel.vue` (a passive
+  role gets its own entry there). `__tests__/i18nContract.test.ts` fails if a role is missing.
 - Update server flow (managers + handlers) for actions, win/lose, and validation.
 - Update client UI + interaction for the role's actions.
 - Ensure role-specific data is only broadcast to allowed players in `server/src/managers/broadcastManager.ts`.

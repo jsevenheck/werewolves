@@ -132,6 +132,9 @@ Phase-specific screens in `ui-vue/src/components/*Phase.vue`. Shared UI in
   Pinia store; never touches player game state.
 - `panels/HostControlPanel.vue`: Collapsible host side panel for mid-game kicks
   (lobby kicks still use `PlayersPanel.vue`).
+- `panels/RulesPanel.vue`: Collapsible rules section shown in the lobby (flow,
+  every active role, the Mayor, win conditions); texts are `rules.*` in the
+  i18n catalogs, covered by `__tests__/i18nContract.test.ts`.
 - `settings/LanguageSwitcher.vue`: Locale dropdown (EN/DE), used in the Header,
   Landing, and Admin page.
 

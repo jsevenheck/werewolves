@@ -5,6 +5,7 @@ Run a multiplayer Werewolf/Mafia party game in the browser with no human moderat
 ## Features
 
 - Lobby with join code and host role configuration.
+- Collapsible rules section in the lobby (EN/DE): game flow, every role incl. the Mayor, and all win conditions.
 - Private roles per device, werewolf team awareness, and lover linking.
 - Day/night phases with voting and role actions.
 - Joker instant win on day vote; Hunter shot on death; Harlot can stay home and survives wolf attacks while away.
