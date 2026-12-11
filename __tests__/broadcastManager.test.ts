@@ -52,6 +52,9 @@ const makeRoom = (): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  roleRevealEndsAt: null,
+  loversAcknowledged: [],
+  loversRevealEndsAt: null,
   harlotVisitedTarget: null,
   harlotActed: false,
   dayVoteResolved: false,
@@ -95,6 +98,20 @@ describe('broadcastManager', () => {
     const endedView = sanitizeRoom(room, 'p1');
     const endedOther = endedView.players.find((p) => p.id === 'p2');
     expect(endedOther?.role).toBe('werewolf');
+  });
+
+  test('sanitizeRoom sends the succession countdown only to the dying Mayor', () => {
+    const room = makeRoom();
+    room.phase = 'day';
+    room.players = {
+      mayor: buildPlayer({ id: 'mayor', alive: false }),
+      other: buildPlayer({ id: 'other' }),
+    };
+    room.awaitingMayorSelection = 'mayor';
+    room.mayorSelectionEndsAt = 12345;
+
+    expect(sanitizeRoom(room, 'mayor').mayorSelectionEndsAt).toBe(12345);
+    expect(sanitizeRoom(room, 'other').mayorSelectionEndsAt).toBeNull();
   });
 
   test('sanitizeRoom restores a pending Seer result only for the acting Seer', () => {

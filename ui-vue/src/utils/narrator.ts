@@ -55,14 +55,30 @@ const ACTIVE_NARRATION_KEYS = [
   'mayor',
   'armor',
   'postArmor',
+  'hunter',
+  'mayorSuccession',
   'ended',
+  'ended_village',
+  'ended_wolves',
+  'ended_lovers',
+  'ended_joker',
+  'ended_draw',
 ] as const;
+
+const WINNER_NARRATION_TEAMS = new Set(['village', 'wolves', 'lovers', 'joker', 'draw']);
 
 function toBaseAudioKey(audioKey: string): string {
   return audioKey.replace(/_\d+$/, '');
 }
 
 function computeNarrationKey(room: RoomView): NarrationKey {
+  if (room.phase === 'ended') {
+    const team = room.winner?.team;
+    return team && WINNER_NARRATION_TEAMS.has(team) ? `ended_${team}` : 'ended';
+  }
+  // A Hunter shot / Mayor succession interrupts day or night for everyone.
+  if (room.hunterShotPending) return 'hunter';
+  if (room.mayorSelectionPending) return 'mayorSuccession';
   if (room.phaseTransition) {
     // The postReveal transition leads to the Mayor election when the Mayor is
     // enabled, not to night. Suppress the "village falls asleep" clip for the
@@ -73,8 +89,17 @@ function computeNarrationKey(room: RoomView): NarrationKey {
     // These server-side transition states do not represent a separate player
     // action. Announcing them as well as the destination phase causes the same
     // logical phase change to be narrated two or three times.
-    if (room.phaseTransition === 'postMayor' || room.phaseTransition === 'nightToDay') {
+    if (room.phaseTransition === 'nightToDay') {
       return null;
+    }
+    // After the (eyes-open) Mayor election everyone must close their eyes
+    // before Amor or the Werewolves are woken.
+    if (room.phaseTransition === 'postMayor') {
+      return 'night';
+    }
+    // Amor was skipped: there are no Lovers to wake, just keep everyone asleep.
+    if (room.phaseTransition === 'postArmor' && !room.loversAssigned) {
+      return 'night';
     }
     return room.phaseTransition;
   }
@@ -86,6 +111,11 @@ function computeNarrationKey(room: RoomView): NarrationKey {
       return null;
     }
     return `night_${room.phaseStep}`;
+  }
+  if (room.phase === 'day' && room.dayVoteResolved) {
+    // Vote (and any Hunter/Mayor follow-up) is over: do not replay "day begins".
+    // Checked after transitions so "dayToNight" (close your eyes) still plays.
+    return null;
   }
   return room.phase;
 }

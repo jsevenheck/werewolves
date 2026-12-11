@@ -86,8 +86,8 @@ assets via `express.static`.
 Business logic separated by concern:
 
 - `roleManager.ts`: Role configuration, validation, and assignment
-- `phaseManager.ts`: Phase transitions and scheduling
-- `nightManager.ts`: Night phase actions (wolf votes, seer, witch)
+- `phaseManager.ts`: Phase transitions and scheduling (incl. role popup and Lovers popup confirmation/timeout)
+- `nightManager.ts`: Night phase actions (wolf votes, seer, witch, guard/harlot resolution)
 - `voteManager.ts`: Day voting and elimination (includes mayor tie-breaking)
 - `mayorManager.ts`: Mayor election and succession
 - `deathManager.ts`: Death queue, resolution, hunter shots, win checking
@@ -132,6 +132,9 @@ Phase-specific screens in `ui-vue/src/components/*Phase.vue`. Shared UI in
   Pinia store; never touches player game state.
 - `panels/HostControlPanel.vue`: Collapsible host side panel for mid-game kicks
   (lobby kicks still use `PlayersPanel.vue`).
+- `panels/RulesPanel.vue`: Collapsible rules section shown in the lobby (flow,
+  every active role, the Mayor, win conditions); texts are `rules.*` in the
+  i18n catalogs, covered by `__tests__/i18nContract.test.ts`.
 - `settings/LanguageSwitcher.vue`: Locale dropdown (EN/DE), used in the Header,
   Landing, and Admin page.
 

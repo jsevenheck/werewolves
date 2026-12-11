@@ -73,12 +73,16 @@ vi.mock('../server/src/managers/voteManager', async () => {
   };
 });
 
-vi.mock('../server/src/managers/deathManager', () => ({
-  queueDeath: vi.fn(),
-  resolveDeaths: vi.fn(),
-  startNextHunterShot: vi.fn(),
-  checkWinners: vi.fn(),
-}));
+vi.mock('../server/src/managers/deathManager', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../server/src/managers/deathManager')>();
+  return {
+    queueDeath: vi.fn(),
+    resolveDeaths: vi.fn(),
+    startNextHunterShot: vi.fn(),
+    checkWinners: vi.fn(),
+    resumeAfterPendingActions: actual.resumeAfterPendingActions,
+  };
+});
 
 vi.mock('../server/src/managers/mayorManager', () => ({
   startNextMayorSelection: vi.fn(),
@@ -1007,6 +1011,8 @@ describe('socketHandlers hostSkipStep', () => {
     handlers.submitWolfVote({ roomCode: 'ABCD', playerId: 'w1', targetId: 'v2' });
 
     expect(room.wolfVotes.w1).toBe('v2');
+    // The change log names the Werewolf, so living players must never see it.
+    expect(room.logs[room.logs.length - 1]?.deadOnly).toBe(true);
   });
 
   test('host skips phase transition night to day', () => {
@@ -1198,7 +1204,7 @@ describe('socketHandlers hostSkipStep', () => {
       code: 'ABCD',
       hostId: 'host',
       phase: 'night',
-      phaseStep: null,
+      phaseStep: 'resolve',
       phaseTransition: null,
       awaitingHunterShot: 'hunter',
       hunterShotTimer: 123,
@@ -1220,6 +1226,34 @@ describe('socketHandlers hostSkipStep', () => {
     expect(startNextHunterShot).toHaveBeenCalledWith(room, expect.any(Function), io);
     expect(checkWinners).toHaveBeenCalledWith(room);
     expect(schedulePhaseTransition).toHaveBeenCalledWith(room, 'nightToDay', expect.any(Function));
+  });
+
+  test('host skips the hunter shot and the queued Mayor succession starts', () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'host',
+      phase: 'night',
+      phaseStep: 'resolve',
+      phaseTransition: null,
+      awaitingHunterShot: 'hunter',
+      hunterShotTimer: 789,
+      hunterShotQueue: [],
+      mayorSelectionQueue: ['mayor'],
+      players: {
+        host: { id: 'host', role: 'villager', alive: true, socketId: 'socket-1' },
+      },
+      winner: null,
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    (startNextHunterShot as Mock).mockReturnValue(false);
+    (startNextMayorSelection as Mock).mockReturnValueOnce(true);
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    handlers.hostSkipStep({ roomCode: 'ABCD', playerId: 'host' });
+
+    expect(startNextMayorSelection).toHaveBeenCalledWith(room, expect.any(Function), io);
+    expect(schedulePhaseTransition).not.toHaveBeenCalled();
   });
 
   test('host skips awaiting hunter shot and starts next hunter shot', () => {
@@ -1281,7 +1315,9 @@ describe('socketHandlers hostSkipStep', () => {
     expect(room.mayorSelectionTimer).toBeNull();
     expect(startNextMayorSelection).toHaveBeenCalledWith(room, expect.any(Function), io);
     expect(checkWinners).toHaveBeenCalledWith(room);
-    expect(holdDayToNightTransition).toHaveBeenCalledWith(room, expect.any(Function));
+    // Day: the host proceeds to night manually once pending actions are done.
+    expect(room.dayVoteResolved).toBe(true);
+    expect(holdDayToNightTransition).not.toHaveBeenCalled();
   });
 
   test('host skips awaiting mayor selection and starts next mayor selection', () => {
@@ -2030,7 +2066,6 @@ describe('socketHandlers restartGame', () => {
       transitionTimer: 2,
       hunterShotTimer: 3,
       hunterShotQueue: ['hunter'],
-      finalHunterShotAtWerewolf: true,
     } as unknown as Room;
     (getRoom as Mock).mockReturnValue(room);
     const { handlers, socket } = makeSocket();
@@ -2065,7 +2100,6 @@ describe('socketHandlers restartGame', () => {
     expect(room.transitionTimer).toBeNull();
     expect(room.hunterShotTimer).toBeNull();
     expect(room.hunterShotQueue).toEqual([]);
-    expect(room.finalHunterShotAtWerewolf).toBe(false);
     expect(room.logs[room.logs.length - 1].text).toBe('Game reset. Back to lobby.');
     Object.values(room.players).forEach((player) => {
       expect(player.role).toBeNull();
@@ -2123,6 +2157,63 @@ describe('socketHandlers restartGame', () => {
   });
 });
 
+describe('socketHandlers acknowledgeLovers', () => {
+  const io = { sockets: { sockets: new Map() } } as unknown as any;
+  const makeRoom = () =>
+    ({
+      code: 'ABCD',
+      hostId: 'p1',
+      phase: 'armor',
+      phaseStep: null,
+      phaseTransition: 'postArmor',
+      lovers: { aId: 'p1', bId: 'p2' },
+      loversAcknowledged: [],
+      loversRevealEndsAt: Date.now() + 30_000,
+      players: {
+        p1: { id: 'p1', alive: true, connected: true, socketId: 'socket-1' },
+        p2: { id: 'p2', alive: true, connected: true, socketId: 'socket-2' },
+        p3: { id: 'p3', alive: true, connected: false, socketId: null },
+      },
+    }) as unknown as Room;
+
+  test('starts the first night once every connected player confirmed', () => {
+    const room = makeRoom();
+    (getRoom as Mock).mockReturnValue(room);
+    const first = makeSocket();
+    first.socket.id = 'socket-1';
+    setupSocketHandlers(io, first.socket as any);
+    const second = makeSocket();
+    second.socket.id = 'socket-2';
+    setupSocketHandlers(io, second.socket as any);
+
+    first.handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p1' });
+    first.handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p1' });
+    expect(room.loversAcknowledged).toEqual(['p1']);
+    expect(room.phaseTransition).toBe('postArmor');
+
+    second.handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p2' });
+    expect(room.phaseTransition).toBeNull();
+    expect(room.phase).toBe('night');
+    clearTimeout(room.transitionTimer ?? undefined);
+  });
+
+  test('ignores confirmations outside the Lovers popup and from other sockets', () => {
+    const room = makeRoom();
+    room.phaseTransition = 'dayToNight';
+    (getRoom as Mock).mockReturnValue(room);
+    const { handlers, socket } = makeSocket();
+    socket.id = 'socket-1';
+    setupSocketHandlers(io, socket as any);
+
+    handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p1' });
+    expect(room.loversAcknowledged).toEqual([]);
+
+    room.phaseTransition = 'postArmor';
+    handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p2' });
+    expect(room.loversAcknowledged).toEqual([]);
+  });
+});
+
 describe('socketHandlers hunterShoot', () => {
   const io = { sockets: { sockets: new Map() } } as unknown as any;
 
@@ -2150,10 +2241,10 @@ describe('socketHandlers hunterShoot', () => {
 
     expect(queueDeath).toHaveBeenCalledWith(room, 'v1', 'shot by Hunter');
     expect(room.awaitingHunterShot).toBeNull();
-    expect(resolveDeaths).toHaveBeenCalledWith(room, 'day', expect.any(Function), io, {
-      finalHunterShotAtWerewolf: false,
-    });
+    expect(resolveDeaths).toHaveBeenCalledWith(room, 'day', expect.any(Function), io);
     expect(startNextHunterShot).toHaveBeenCalledWith(room, expect.any(Function), io);
-    expect(holdDayToNightTransition).toHaveBeenCalledWith(room, expect.any(Function));
+    // Day: the host proceeds to night manually once pending actions are done.
+    expect(room.dayVoteResolved).toBe(true);
+    expect(holdDayToNightTransition).not.toHaveBeenCalled();
   });
 });

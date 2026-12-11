@@ -3,6 +3,7 @@ import { localizedMessage } from '../utils/helpers';
 import { updateRoomActivity } from '../models/room';
 import { MAX_VISIBLE_LOGS } from '../config/constants';
 import { getAdminObserversForRoom, removeAdminObserver } from '../managers/adminManager';
+import { loversRevealProgress } from './phaseManager';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
 import type { LocalizedMessage, Room, RoomView, Player, Winner } from '../../../core/src/types';
 
@@ -95,6 +96,8 @@ function buildAdminRoomView(room: Room): RoomView {
     awaitingHunterShot: false,
     hunterShotPending: !!room.awaitingHunterShot,
     hunterShotEndsAt: null,
+    roleRevealEndsAt: room.roleRevealEndsAt,
+    loversReveal: null,
     dayVoteResolved: room.dayVoteResolved,
     winner: localizeWinner(room.winner),
     logs: room.logs.slice(-MAX_VISIBLE_LOGS).map((log) => ({
@@ -145,12 +148,14 @@ function getWinnerReasonMessage(winner: Winner | null): LocalizedMessage | null 
       return localizedMessage('server.winnerReasons.allWerewolvesDead');
     case 'Werewolves have the majority.':
       return localizedMessage('server.winnerReasons.wolvesMajority');
-    case 'Witch can heal and poison to break parity.':
-      return localizedMessage('server.winnerReasons.witchBreakParity');
     case 'Werewolves reached parity.':
       return localizedMessage('server.winnerReasons.wolvesParity');
-    case 'No players remain; Werewolves win.':
-      return localizedMessage('server.winnerReasons.noPlayersRemainWolvesWin');
+    case 'No players remain; the game is a draw.':
+      return localizedMessage('server.winnerReasons.noPlayersRemainDraw');
+    case 'The Lovers are the last ones standing.':
+      return localizedMessage('server.winnerReasons.loversLastStanding');
+    case 'The Witch saves herself and poisons the last Werewolf.':
+      return localizedMessage('server.winnerReasons.witchSavesHerself');
     case 'Joker was voted out and laughs last!':
       return localizedMessage('server.winnerReasons.jokerVotedOut');
     default:
@@ -265,6 +270,17 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     awaitingHunterShot: room.awaitingHunterShot === viewerId,
     hunterShotPending: !!room.awaitingHunterShot,
     hunterShotEndsAt: room.awaitingHunterShot === viewerId ? room.hunterShotEndsAt : null,
+    mayorSelectionEndsAt:
+      room.awaitingMayorSelection === viewerId ? (room.mayorSelectionEndsAt ?? null) : null,
+    roleRevealEndsAt: room.roleRevealEndsAt,
+    loversReveal:
+      room.phaseTransition === 'postArmor' && room.lovers
+        ? {
+            endsAt: room.loversRevealEndsAt,
+            ...loversRevealProgress(room),
+            youAcknowledged: room.loversAcknowledged.includes(viewerId),
+          }
+        : null,
     dayVoteResolved: room.dayVoteResolved,
     winner: localizeWinner(room.winner),
     logs,

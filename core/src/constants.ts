@@ -4,6 +4,10 @@ const DAY_TO_NIGHT_DELAY_MS = 6000;
 const POST_REVEAL_DELAY_MS = 6000;
 const POST_MAYOR_DELAY_MS = 5000;
 const POST_ARMOR_DELAY_MS = 10000;
+// Max wait for every player to confirm their role popup after the game starts.
+const ROLE_REVEAL_TIMEOUT_MS = 30000;
+// Max wait for every player to confirm the Lovers popup after Amor chose.
+const LOVERS_REVEAL_TIMEOUT_MS = 30000;
 const NIGHT_RESOLVE_DELAY_MS = 6000;
 const HUNTER_SHOT_TIMEOUT_MS = 60000;
 const MAYOR_SELECTION_TIMEOUT_MS = 60000;
@@ -18,6 +22,8 @@ export {
   POST_REVEAL_DELAY_MS,
   POST_MAYOR_DELAY_MS,
   POST_ARMOR_DELAY_MS,
+  LOVERS_REVEAL_TIMEOUT_MS,
+  ROLE_REVEAL_TIMEOUT_MS,
   NIGHT_RESOLVE_DELAY_MS,
   HUNTER_SHOT_TIMEOUT_MS,
   MAYOR_SELECTION_TIMEOUT_MS,

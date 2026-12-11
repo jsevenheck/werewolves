@@ -30,6 +30,9 @@ import {
   notifyLovers,
   holdDayToNightTransition,
   beginDay,
+  tryFinishLoversReveal,
+  startRoleRevealTimer,
+  tryFinishRoleReveal,
 } from '../managers/phaseManager';
 import {
   tryFinalizeWolfVote,
@@ -43,6 +46,7 @@ import {
   resolveDeaths,
   startNextHunterShot,
   checkWinners,
+  resumeAfterPendingActions,
 } from '../managers/deathManager';
 import { startNextMayorSelection, tryResolveMayorVote } from '../managers/mayorManager';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
@@ -127,6 +131,8 @@ function detachSocketFromRoom(
   if (room.phase === 'mayor' && player.alive) {
     tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
   }
+  if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
+  if (tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) return;
   broadcastRoom(room, io);
 }
 
@@ -249,6 +255,8 @@ function setupSocketHandlers(
       null,
       localizedMessage('server.logs.rolesAssigned')
     );
+    // Everyone sees a role popup; "Got it" marks them ready (max 30s).
+    startRoleRevealTimer(room, (r) => broadcastRoom(r, io));
     broadcastRoom(room, io);
   });
 
@@ -264,20 +272,10 @@ function setupSocketHandlers(
       return cb?.(errorResponse('Socket mismatch', 'server.errors.socketMismatch'));
     }
     player.ready = true;
-    broadcastRoom(room, io);
+    if (!tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) {
+      broadcastRoom(room, io);
+    }
     cb?.({ ok: true });
-  });
-
-  socket.on('continueAfterReveal', ({ roomCode, playerId }) => {
-    const room = getRoom(roomCode);
-    if (!room || room.hostId !== playerId) return;
-    if (!getPlayerForSocket(room, playerId, socket.id)) return;
-    if (room.phase !== 'roleReveal') return;
-    // Only count connected players - disconnected players should not block game start
-    const connectedPlayers = Object.values(room.players).filter((p) => p.connected);
-    const allConnectedReady = connectedPlayers.every((p) => p.ready);
-    if (!allConnectedReady || connectedPlayers.length === 0) return;
-    schedulePhaseTransition(room, 'postReveal', (r) => broadcastRoom(r, io));
   });
 
   socket.on('selectMayor', ({ roomCode, playerId, targetId }) => {
@@ -382,6 +380,18 @@ function setupSocketHandlers(
     schedulePhaseTransition(room, 'postArmor', (r) => broadcastRoom(r, io));
   });
 
+  socket.on('acknowledgeLovers', ({ roomCode, playerId }) => {
+    const room = getRoom(roomCode);
+    if (!room || room.phaseTransition !== 'postArmor' || !room.lovers) return;
+    if (!getPlayerForSocket(room, playerId, socket.id)) return;
+    if (!room.loversAcknowledged.includes(playerId)) {
+      room.loversAcknowledged.push(playerId);
+    }
+    if (!tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) {
+      broadcastRoom(room, io);
+    }
+  });
+
   socket.on('submitWolfVote', ({ roomCode, playerId, targetId }) => {
     const room = getRoom(roomCode);
     if (!room || room.phase !== 'night' || room.phaseStep !== 'wolves') return;
@@ -405,7 +415,10 @@ function setupSocketHandlers(
               name: player.name,
               target: votedPlayer.name,
             })
-          : localizedMessage('server.logs.wolfVoteChanged', { name: player.name })
+          : localizedMessage('server.logs.wolfVoteChanged', { name: player.name }),
+        null,
+        // Night-action narration: a public entry would reveal the Werewolf.
+        true
       );
     }
     if (!tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io)) {
@@ -524,10 +537,7 @@ function setupSocketHandlers(
       return cb?.(errorResponse('Invalid player', 'server.errors.invalidPlayer'));
     }
 
-    if (targetId === playerId) {
-      return cb?.(errorResponse('Cannot visit yourself', 'server.errors.cannotVisitSelf'));
-    }
-
+    // Choosing herself means the Harlot stays at home tonight.
     const target = room.players[targetId];
     if (!target || !target.alive) {
       return cb?.(errorResponse('Invalid target', 'server.errors.invalidTarget'));
@@ -536,11 +546,14 @@ function setupSocketHandlers(
     room.harlotVisitedTarget = targetId;
     room.harlotActed = true;
     cb?.({ ok: true });
+    const stayedHome = targetId === playerId;
     addLog(
       room,
-      `Harlot visited ${target.name}.`,
+      stayedHome ? 'Harlot stayed home.' : `Harlot visited ${target.name}.`,
       null,
-      localizedMessage('server.logs.harlotVisited', { target: target.name }),
+      stayedHome
+        ? localizedMessage('server.logs.harlotStayedHome')
+        : localizedMessage('server.logs.harlotVisited', { target: target.name }),
       null,
       true
     );
@@ -563,6 +576,7 @@ function setupSocketHandlers(
       return;
 
     if (room.awaitingMayorSelection) {
+      if (room.mayorId === room.awaitingMayorSelection) room.mayorId = null;
       room.awaitingMayorSelection = null;
       if (room.mayorSelectionTimer) {
         clearTimeout(room.mayorSelectionTimer);
@@ -577,18 +591,7 @@ function setupSocketHandlers(
       if (!room.winner) {
         checkWinners(room);
       }
-      if (!room.winner) {
-        const transition =
-          room.phase === 'night' ? 'nightToDay' : room.phase === 'day' ? 'dayToNight' : null;
-        if (transition) {
-          if (transition === 'dayToNight') {
-            holdDayToNightTransition(room, (r) => broadcastRoom(r, io));
-          } else {
-            schedulePhaseTransition(room, transition, (r) => broadcastRoom(r, io));
-          }
-          return;
-        }
-      }
+      resumeAfterPendingActions(room, (r) => broadcastRoom(r, io));
       broadcastRoom(room, io);
       return;
     }
@@ -603,21 +606,14 @@ function setupSocketHandlers(
       if (startNextHunterShot(room, (r) => broadcastRoom(r, io), io)) {
         return;
       }
+      // A Mayor who died with the Hunter still picks a successor.
+      if (startNextMayorSelection(room, (r) => broadcastRoom(r, io), io)) {
+        return;
+      }
       if (!room.winner) {
         checkWinners(room);
       }
-      if (!room.winner) {
-        const transition =
-          room.phase === 'night' ? 'nightToDay' : room.phase === 'day' ? 'dayToNight' : null;
-        if (transition) {
-          if (transition === 'dayToNight') {
-            holdDayToNightTransition(room, (r) => broadcastRoom(r, io));
-          } else {
-            schedulePhaseTransition(room, transition, (r) => broadcastRoom(r, io));
-          }
-          return;
-        }
-      }
+      resumeAfterPendingActions(room, (r) => broadcastRoom(r, io));
       broadcastRoom(room, io);
       return;
     }
@@ -831,15 +827,8 @@ function setupSocketHandlers(
     room.hunterShotEndsAt = null;
     queueDeath(room, targetId, 'shot by Hunter');
     room.awaitingHunterShot = null;
-    // Record the shot causality on the room so a deferred winner check
-    // (e.g. mayor succession for a Werewolf mayor) still awards the
-    // simultaneous final death to the Werewolf team.
-    room.finalHunterShotAtWerewolf =
-      room.finalHunterShotAtWerewolf === true || target.role === 'werewolf';
     const context = room.phase === 'night' ? 'night' : room.phase === 'day' ? 'day' : 'general';
-    resolveDeaths(room, context, (r) => broadcastRoom(r, io), io, {
-      finalHunterShotAtWerewolf: target.role === 'werewolf',
-    });
+    resolveDeaths(room, context, (r) => broadcastRoom(r, io), io);
     if (startNextHunterShot(room, (r) => broadcastRoom(r, io), io)) {
       return;
     }
@@ -847,17 +836,8 @@ function setupSocketHandlers(
     if (startNextMayorSelection(room, (r: Room) => broadcastRoom(r, io), io)) {
       return;
     }
-    if (!room.winner && !room.awaitingHunterShot && !room.awaitingMayorSelection) {
-      const transition =
-        room.phase === 'night' ? 'nightToDay' : room.phase === 'day' ? 'dayToNight' : null;
-      if (transition) {
-        if (transition === 'dayToNight') {
-          holdDayToNightTransition(room, (r) => broadcastRoom(r, io));
-        } else {
-          schedulePhaseTransition(room, transition, (r) => broadcastRoom(r, io));
-        }
-      }
-    }
+    resumeAfterPendingActions(room, (r) => broadcastRoom(r, io));
+    broadcastRoom(room, io);
   });
 
   socket.on('restartGame', ({ roomCode, playerId }) => {
@@ -904,7 +884,9 @@ function setupSocketHandlers(
     room.hunterShotTimer = null;
     room.hunterShotEndsAt = null;
     room.hunterShotQueue = [];
-    room.finalHunterShotAtWerewolf = false;
+    room.loversAcknowledged = [];
+    room.loversRevealEndsAt = null;
+    room.roleRevealEndsAt = null;
     Object.values(room.players).forEach((player) => {
       player.role = null;
       player.team = null;
@@ -1115,6 +1097,14 @@ function setupSocketHandlers(
       }
     }
 
+    // The departed player no longer blocks the Lovers or role popup.
+    if (
+      tryFinishLoversReveal(room, (r) => broadcastRoom(r, io)) ||
+      tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))
+    ) {
+      cb?.({ ok: true });
+      return;
+    }
     broadcastRoom(room, io);
     cb?.({ ok: true });
   });
@@ -1207,6 +1197,8 @@ function setupSocketHandlers(
         advanceNightStep(room, (r) => broadcastRoom(r, io), io);
         return;
       }
+      if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
+      if (tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) return;
       broadcastRoom(room, io);
     }, RECONNECT_GRACE_MS);
     pendingDisconnects.set(playerId, timer);

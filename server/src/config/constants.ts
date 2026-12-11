@@ -7,6 +7,8 @@ import {
   POST_REVEAL_DELAY_MS as BASE_POST_REVEAL_DELAY_MS,
   POST_MAYOR_DELAY_MS as BASE_POST_MAYOR_DELAY_MS,
   POST_ARMOR_DELAY_MS as BASE_POST_ARMOR_DELAY_MS,
+  LOVERS_REVEAL_TIMEOUT_MS as BASE_LOVERS_REVEAL_TIMEOUT_MS,
+  ROLE_REVEAL_TIMEOUT_MS,
   NIGHT_RESOLVE_DELAY_MS as BASE_NIGHT_RESOLVE_DELAY_MS,
   HUNTER_SHOT_TIMEOUT_MS as BASE_HUNTER_SHOT_TIMEOUT_MS,
   MAYOR_SELECTION_TIMEOUT_MS as BASE_MAYOR_SELECTION_TIMEOUT_MS,
@@ -23,6 +25,7 @@ const DAY_TO_NIGHT_DELAY_MS = IS_E2E ? 0 : BASE_DAY_TO_NIGHT_DELAY_MS;
 const POST_REVEAL_DELAY_MS = IS_E2E ? 0 : BASE_POST_REVEAL_DELAY_MS;
 const POST_MAYOR_DELAY_MS = IS_E2E ? 0 : BASE_POST_MAYOR_DELAY_MS;
 const POST_ARMOR_DELAY_MS = IS_E2E ? 0 : BASE_POST_ARMOR_DELAY_MS;
+const LOVERS_REVEAL_TIMEOUT_MS = IS_E2E ? 0 : BASE_LOVERS_REVEAL_TIMEOUT_MS;
 const NIGHT_RESOLVE_DELAY_MS = IS_E2E ? 0 : BASE_NIGHT_RESOLVE_DELAY_MS;
 const HUNTER_SHOT_TIMEOUT_MS = IS_E2E ? 30 * 1000 : BASE_HUNTER_SHOT_TIMEOUT_MS;
 const MAYOR_SELECTION_TIMEOUT_MS = IS_E2E ? 30 * 1000 : BASE_MAYOR_SELECTION_TIMEOUT_MS;
@@ -72,13 +75,13 @@ const ROLE_INFO: RoleInfo = {
     label: 'Guard',
     team: 'village',
     description:
-      'Each night protect one player from all attacks. Cannot protect the same player two nights in a row.',
+      'Each night protect another player from all attacks. Cannot protect the same player two nights in a row.',
   },
   harlot: {
     label: 'Harlot',
     team: 'village',
     description:
-      'Each night you must visit another player. If wolves attack that player, you die along with them.',
+      'Each night visit a player or stay home. While you are away, the Werewolves cannot kill you; but if they kill the player you visit, you die too.',
   },
   villager: {
     label: 'Villager',
@@ -110,6 +113,8 @@ export {
   POST_REVEAL_DELAY_MS,
   POST_MAYOR_DELAY_MS,
   POST_ARMOR_DELAY_MS,
+  LOVERS_REVEAL_TIMEOUT_MS,
+  ROLE_REVEAL_TIMEOUT_MS,
   NIGHT_RESOLVE_DELAY_MS,
   HUNTER_SHOT_TIMEOUT_MS,
   MAYOR_SELECTION_TIMEOUT_MS,

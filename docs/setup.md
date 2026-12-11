@@ -56,9 +56,11 @@ pnpm run test:e2e
 ## Basic Flow
 
 - Host configures role counts and starts the game.
-- Everyone sees their private role in the role card.
-- Players mark ready; host continues once everyone is ready.
-- Armor links Lovers once, then night/day cycles begin.
+- Everyone sees their private role in a popup (and later in the role card) and
+  presses "Got it"; the game continues once everyone confirmed (at most 30s).
+- Armor links Lovers once; every player gets a Lovers popup, then the first
+  night starts once everyone confirmed (at most 30s).
+- Night/day cycles follow until a side wins (rules: `docs/spec.md`).
 - Host can skip the armor step or a night action step if a player is offline or unresponsive.
 - If the host disconnects, another connected player becomes the acting host until the original host reconnects.
 - Players can switch between English and German via the language switcher in

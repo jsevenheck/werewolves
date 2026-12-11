@@ -1,6 +1,7 @@
 export type Role =
   'werewolf' | 'seer' | 'hunter' | 'witch' | 'armor' | 'joker' | 'guard' | 'harlot' | 'villager';
-export type Team = 'wolves' | 'village' | 'neutral' | 'joker';
+// 'joker', 'lovers' and 'draw' only appear as a game result (Winner.team).
+export type Team = 'wolves' | 'village' | 'neutral' | 'joker' | 'lovers' | 'draw';
 export type Phase = 'lobby' | 'roleReveal' | 'mayor' | 'armor' | 'night' | 'day' | 'ended';
 export type NightStep =
   'wolves' | 'seer' | 'witch' | 'guard' | 'harlot' | 'resolve' | 'transition' | null;
@@ -156,12 +157,15 @@ export interface Room {
   phaseTimer: NodeJS.Timeout | null;
   hunterShotTimer: NodeJS.Timeout | null;
   hunterShotEndsAt: number | null;
+  /** When the dying Mayor's succession times out (ms), or null. */
+  mayorSelectionEndsAt?: number | null;
   hunterShotQueue: string[];
-  /**
-   * Tracks a Werewolf hit during the current unresolved Hunter/death chain.
-   * It is cleared once that chain finishes or a new game/night begins.
-   */
-  finalHunterShotAtWerewolf?: boolean;
+  /** When the role popup at game start times out (ms), or null. */
+  roleRevealEndsAt: number | null;
+  /** Players who confirmed the Lovers popup during postArmor. */
+  loversAcknowledged: string[];
+  /** When the postArmor Lovers popup times out (ms), or null. */
+  loversRevealEndsAt: number | null;
   createdAt: number;
   lastActivityAt: number;
 }
@@ -243,6 +247,17 @@ export interface RoomView {
   awaitingHunterShot: boolean;
   hunterShotPending: boolean;
   hunterShotEndsAt: number | null;
+  /** Only sent to the dying Mayor who must pick a successor. */
+  mayorSelectionEndsAt?: number | null;
+  /** When the role popup at game start times out (ms), or null. */
+  roleRevealEndsAt: number | null;
+  /** Lovers popup progress while postArmor waits for confirmations. */
+  loversReveal: {
+    endsAt: number | null;
+    acknowledged: number;
+    required: number;
+    youAcknowledged: boolean;
+  } | null;
   dayVoteResolved: boolean;
   winner: Winner | null;
   logs: RoomViewLog[];

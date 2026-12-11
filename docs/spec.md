@@ -21,7 +21,8 @@ Werewolves is a social deduction game where:
 - `name`: display name shown to others.
 - `role`: enum (`werewolf`, `seer`, `hunter`, `witch`, `armor`, `joker`, `guard`, `harlot`, `villager`).
 - `team`: derived team id for win logic (`wolves`, `village`, `neutral`). Joker players are
-  `neutral`; the `winner.team` can be `joker` when the Joker is voted out.
+  `neutral`; the `winner.team` can also be `joker` (Joker voted out), `lovers`
+  (a mixed couple is the last two alive) or `draw` (nobody is left).
 - `alive`: boolean.
 - `connected`: boolean for reconnect tracking.
 - `ready`: boolean for role-reveal readiness.
@@ -45,6 +46,7 @@ Werewolves is a social deduction game where:
 - `awaitingMayorSelection`: playerId awaiting a mayor succession pick, or null.
 - `mayorSelectionQueue`: queue of mayor succession prompts.
 - `mayorSelectionTimer`: timeout for mayor succession (60 seconds; auto-selects random alive player on timeout).
+- `mayorSelectionEndsAt`: timestamp for the succession countdown (sent only to the dying Mayor), or null.
 - `lovers`: `{aId, bId}` or null.
 - `witchState`: `{healAvailable: boolean, poisonAvailable: boolean}`.
 - `guardedTarget`: player protected by guard this night, or null.
@@ -74,12 +76,15 @@ Werewolves is a social deduction game where:
 - `hunterShotEndsAt`: timestamp for hunter shot timeout UI, or null.
 - `hunterShotTimer`: timeout for hunter shot (60 seconds; auto-skips if no target selected).
 - `hunterShotQueue`: queue of hunter death events awaiting shot prompts.
+- `roleRevealEndsAt`: timestamp when the role popup at game start times out, or null.
+- `loversAcknowledged`: players who confirmed the Lovers popup during `postArmor`.
+- `loversRevealEndsAt`: timestamp when the Lovers popup times out, or null.
 - `phaseTransition`: pending phase transition kind (`postReveal`, `postMayor`, `postArmor`, `nightToDay`, `dayToNight`) or null.
 - `nextNightStep`: when `phaseStep` is `transition`, the next step to enter.
 - `transitionTimer`: timeout for night-step transitions.
 - `phaseTimer`: timeout for phase transitions (postReveal/postMayor/postArmor/nightToDay/dayToNight).
 - `dayVoteResolved`: boolean, true after day vote resolves and all pending actions are done.
-- `winner`: `{team: 'village' | 'wolves' | 'joker', reason, reasonMessage?}` when ended.
+- `winner`: `{team: 'village' | 'wolves' | 'joker' | 'lovers' | 'draw', reason, reasonMessage?}` when ended.
   `reasonMessage` is an optional localization key + params for the winner reason.
 - `createdAt`: timestamp when room was created.
 - `lastActivityAt`: timestamp of last room activity (updated on each broadcast; used for automatic cleanup).
@@ -96,8 +101,12 @@ loop:
       assign roles randomly; set phase=roleReveal
     roleReveal:
       send each player role; wolves get list of other wolves (private UI fields)
-      require each player to mark ready
-      host continues once all connected players are ready
+      every player gets a role popup right away; its "Got it" sends markReady
+      (there is no separate Ready/Continue screen any more)
+      the game continues (postReveal) as soon as every CONNECTED player is
+        ready, or after 30 seconds (ROLE_REVEAL_TIMEOUT_MS) at the latest;
+        disconnecting/leaving players never block it
+      after a reconnect the popup reopens only for players not ready yet
       note: player role tags are shown on the cards for the viewer's own role,
         for players who are already dead, and for everyone once the game ends
         (phase='ended'). Living players' roles remain hidden during the game.
@@ -112,7 +121,19 @@ loop:
       wait for armor player to choose two targets
       set lovers; notify both
       host may skip armor if the player is offline or unresponsive
-      schedule transition to night
+      schedule transition to night (postArmor)
+      postArmor: if Lovers were chosen, EVERY player gets a popup (so nobody
+        can tell from the table who was chosen): Lovers see their partner's
+        name and the shared-fate / mixed-couple rule, everyone else sees
+        "you are not in love". "Got it" sends `acknowledgeLovers`; the first
+        night starts as soon as every CONNECTED player confirmed, or after
+        30 seconds (LOVERS_REVEAL_TIMEOUT_MS; 0 in E2E), whichever is first.
+        Disconnected/leaving players never block it; the host can still skip.
+        A player who already confirmed does not get the popup again after a
+        reconnect. The popup closes on "Got it" or when the Werewolves are
+        woken; the partner also stays on the role card.
+        Without Lovers (Amor skipped) postArmor keeps its ~10s delay and the
+        narrator plays the "everyone close your eyes" clip instead.
     night (step machine):
       if step='wolves':
         collect werewolf votes until all submitted
@@ -144,8 +165,10 @@ loop:
         advance step='harlot'
       if step='harlot':
         if harlot alive:
-          wait for harlot to select a player to visit
-          harlot cannot visit themselves
+          wait for harlot to select a player to visit, or herself to stay home
+          away from home (visited someone else): a wolf attack on the harlot
+            finds an empty house and fails (the Witch's poison still hits her)
+          at home: a wolf attack kills her as usual
           harlot death: if wolves successfully kill the player the harlot visited
             (i.e. the kill was not blocked by heal or guard), the harlot also dies
           note: visiting a werewolf directly does NOT cause harlot death
@@ -154,14 +177,14 @@ loop:
         - night step transitions: ~3s
         - postReveal: ~6s
         - postMayor: ~5s
-        - postArmor: ~10s
+        - postArmor: ~10s, or up to 30s waiting for the Lovers popup
         - night_resolve: ~6s
         - nightToDay: ~3s
         - dayToNight: ~6s
       (E2E mode sets these delays to 0)
       host may skip current step if a player is offline or unresponsive
       if step='resolve':
-        apply wolf target unless healed or guarded -> queue death
+        apply wolf target unless healed, guarded, or the harlot away from home -> queue death
         if wolf kill succeeds and harlot visited the wolf target, queue harlot death
         apply poison death (if any) unless guarded -> queue death
         NOTE: Guard protection intentionally blocks BOTH wolf kills AND poison.
@@ -198,12 +221,14 @@ loop:
       elimination, no revote).
       once winner target established:
         if role(target)=='joker':
-          queue joker death and resolveDeaths() first (so lover heartbreak is processed)
-          then set winner='joker' and end game
-          clear pending hunter/mayor prompts and timers
+          set winner='joker' and end game first (clear pending hunter/mayor
+          prompts and timers), then queue the joker death and resolveDeaths()
+          so lover heartbreak is still recorded; no Hunter/Mayor prompt opens
+          and no other team is ever announced
         else:
           kill target, resolveDeaths()
-          after all actions complete (hunter shots, mayor successions):
+          after all actions complete (hunter shots, then mayor successions
+          unless the game is already decided):
             set dayVoteResolved=true
             host must click 'Proceed to Night' button to continue
             button only appears after all pending actions are resolved
@@ -218,34 +243,53 @@ resolveDeaths():
     if role is hunter -> add to hunterShotQueue and start hunter shot prompt (60s timeout)
     if player is mayorId -> add to mayorSelectionQueue and start mayor succession prompt (60s timeout)
     if player is lover -> enqueue other lover death reason='died of heartbreak'
-  after queue empty check win conditions:
-    if no players remain:
-      if the final Hunter shot killed the last Werewolf (shot causality
-        recorded on the room, survives a deferred check e.g. mayor
-        succession) -> endGame('wolves', 'No players remain; Werewolves win')
-      else -> endGame('village', 'All wolves dead')
-    else if all wolves dead -> endGame('village', 'All wolves dead')
-    else if wolves > others (strict majority):
-      endGame('wolves', 'Werewolves have the majority')
-    else if wolves == others (parity):
-      if exactly one wolf and one other player remain -> endGame('wolves', 'Werewolves reached parity')
-      special case:
-        - if a witch is alive AND has both potions available -> endGame('village', 'Witch can heal and poison to break parity')
+  if nobody is alive after the chain -> endGame('draw') at once (no Hunter shot
+    or Mayor succession prompt without possible targets)
+  after queue empty check win conditions (skipped while a Hunter shot is
+  pending; checked again once it finishes). Before a Mayor succession starts the
+  win conditions are checked first: if the game is already decided (e.g. all
+  Werewolves dead) it ends without the succession prompt; a pending succession
+  counts as village counterplay, so a parity the new Mayor could break goes on:
+    if no players remain -> endGame('draw', 'No players remain; the game is a draw')
+    mixedCouple = both Lovers alive and on different teams (e.g. Werewolf + Villager,
+      or Joker + anyone)
+    if mixedCouple and the Lovers are the only players alive
+      -> endGame('lovers', 'The Lovers are the last ones standing')
+    if all wolves dead (including a Werewolf Lover) -> endGame('village', 'All wolves dead')
+    pack = living Werewolves, excluding a Werewolf in a mixed couple (it plays
+      for the couple, not the pack); others = all other living players
+    if pack is empty -> game continues (the village still has to find the Werewolf Lover)
+    if pack > others (strict majority) -> endGame('wolves', 'Werewolves have the majority')
+    if pack == others (parity):
+      if one Werewolf versus one player:
+        if that player is the Witch:
+          with both potions and a night coming next (checked outside the night
+            phase) -> endGame('village', 'The Witch saves herself and poisons
+            the last Werewolf'): the Werewolf must attack her, she heals
+            herself and poisons it
+          else if the poison is still available -> game continues (she can
+            still take the Werewolf with her; both dying is a draw)
+        otherwise -> endGame('wolves', 'Werewolves reached parity')
       otherwise check if village still has counterplay:
+        - a living Witch with both potions available (counterplay only, never
+          a village win at parity with 2+ Werewolves)
         - hunter alive (can shoot)
         - pending mayor succession
         - a living village-aligned Mayor (a Werewolf or Joker Mayor is not village counterplay)
       if any of above true -> game continues
       else -> endGame('wolves', 'Werewolves reached parity')
+  endGame clears every pending Hunter/Mayor prompt and timer.
 
 HunterShot(targetId):
   wake the village with a public event before showing the hunter prompt
   enqueue death for target
   resolveDeaths()
-  if no response within 60 seconds (30 seconds in E2E mode):
-    auto-skip hunter shot and resume game flow
+  if no response within 60 seconds (30 seconds in E2E mode), or the host skips it:
+    no shot; continue with the next queued Hunter, then a queued Mayor
+    succession, then resume game flow
 
 MayorSuccession(newMayorId):
+  the dying Mayor's popup shows a countdown until the timeout
   set mayorId to newMayorId
   resume game flow
   if no response within 60 seconds (30 seconds in E2E mode):
@@ -364,16 +408,35 @@ drops its Howl cache so the next clip resolves from the new locale; the
 currently-playing clip is left to finish (no abrupt cut), while an old-locale
 clip that is still loading is cancelled before it can start.
 
-The narrator intentionally stays silent during internal pacing-only states:
+Which clip plays is derived from the room state alone
+(`computeNarrationKey` in `ui-vue/src/utils/narrator.ts`), checked in this
+order; the same key twice in a row plays only once:
 
-- night `transition` and `resolve` steps
-- `postMayor`
-- `nightToDay`
+| Room state                                                     | Clip                                                                          | What it says (gist)                                                              |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `phase='ended'`                                                | `ended_<team>` (`village`, `wolves`, `lovers`, `joker`, `draw`), else `ended` | who won                                                                          |
+| a Hunter shot is pending (day or night)                        | `hunter`                                                                      | Hunter fell, everyone open eyes, Hunter chooses                                  |
+| a Mayor succession is pending                                  | `mayorSuccession`                                                             | Mayor died and picks a successor                                                 |
+| `postReveal` with Mayor enabled                                | silent                                                                        | the Mayor clip follows                                                           |
+| `postReveal` without Mayor                                     | `postReveal`                                                                  | close your eyes                                                                  |
+| `postMayor`                                                    | `night`                                                                       | everyone close your eyes (the election was eyes-open; Amor/Werewolves come next) |
+| `postArmor` with Lovers                                        | `postArmor`                                                                   | everyone open eyes, check the Lovers popup, close again                          |
+| `postArmor` without Lovers (Amor skipped)                      | `night`                                                                       | everyone keep your eyes closed                                                   |
+| `dayToNight`                                                   | `dayToNight`                                                                  | night falls, close your eyes                                                     |
+| `nightToDay`                                                   | silent                                                                        | the `day` clip follows                                                           |
+| night step `wolves`/`seer`/`witch`/`guard`/`harlot`            | `night_<step>`                                                                | that role wakes up                                                               |
+| night `transition` / `resolve`                                 | silent                                                                        | pacing only                                                                      |
+| `day` before the vote is resolved                              | `day`                                                                         | discuss, then vote                                                               |
+| `day` after the vote (and any Hunter/Mayor follow-up) resolved | silent                                                                        | so `day` is not replayed                                                         |
+| `lobby`, `roleReveal`, `mayor`, `armor`                        | same-named clip                                                               |                                                                                  |
 
-The next actionable role or completed `day` phase supplies the single useful
-cue. `dayToNight` remains audible because it is the actual instruction to close
-eyes. Async audio loads are request-ordered, so a clip from an older room state
+Async audio loads are request-ordered, so a clip from an older room state
 cannot start after a newer cue.
+
+All bundled clips (EN and DE) are MP3, 44.1 kHz, mono, 128 kbit/s and
+loudness-normalized (`loudnorm=I=-18:LRA=7:TP=-1.5`). The newer English clips
+were synthesized to approximate the original English voice, so they can sound
+slightly different from the older ones.
 
 Bundled clips live in:
 

@@ -43,7 +43,6 @@ export interface ClientToServerEvents {
     payload: { roomCode: string; playerId: string },
     cb?: (response: OkResponse | ErrorResponse) => void
   ) => void;
-  continueAfterReveal: (payload: { roomCode: string; playerId: string }) => void;
   submitMayorVote: (payload: { roomCode: string; playerId: string; targetId: string }) => void;
   hostFinalizeMayorVote: (payload: { roomCode: string; playerId: string }) => void;
   selectMayor: (payload: { roomCode: string; playerId: string; targetId: string }) => void;
@@ -58,6 +57,7 @@ export interface ClientToServerEvents {
     cb?: (response: { ok?: true; name?: string; result?: string } | ErrorResponse) => void
   ) => void;
   seerContinue: (payload: { roomCode: string; playerId: string }) => void;
+  acknowledgeLovers: (payload: { roomCode: string; playerId: string }) => void;
   submitWitchDecision: (payload: {
     roomCode: string;
     playerId: string;

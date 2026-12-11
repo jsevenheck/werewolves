@@ -39,13 +39,14 @@ export const ROLE_DETAILS: Record<Role, RoleDetail> & Record<string, RoleDetail 
   },
   guard: {
     name: 'Guard',
-    description: 'Each night protect one player from all attacks.',
+    description:
+      'Each night protect another player from all attacks, never the same one two nights in a row.',
     color: '#10b981',
   },
   harlot: {
     name: 'Harlot',
     description:
-      'Visit a player each night. If wolves successfully kill your visited target, you die too.',
+      'Visit a player or stay home each night. Away from home the wolves miss you, but if they successfully kill your host, you die too.',
     color: '#ec4899',
   },
   villager: {

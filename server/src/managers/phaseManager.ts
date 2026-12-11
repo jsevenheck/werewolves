@@ -4,6 +4,8 @@ import {
   NIGHT_TO_DAY_DELAY_MS,
   DAY_TO_NIGHT_DELAY_MS,
   POST_ARMOR_DELAY_MS,
+  LOVERS_REVEAL_TIMEOUT_MS,
+  ROLE_REVEAL_TIMEOUT_MS,
   POST_MAYOR_DELAY_MS,
   POST_REVEAL_DELAY_MS,
 } from '../config/constants';
@@ -20,7 +22,6 @@ function startNight(room: Room) {
   clearRoomTimers(room);
   room.hunterShotQueue = [];
   room.mayorSelectionQueue = [];
-  room.finalHunterShotAtWerewolf = false;
   room.wolfVotes = {};
   // Don't pre-initialize wolf votes - leave them undefined until wolves actually vote
   room.wolfTarget = null;
@@ -41,6 +42,8 @@ function startNight(room: Room) {
   room.awaitingMayorSelection = null;
   room.dayVoteResolved = false;
   room.discussionEndsAt = null;
+  room.loversAcknowledged = [];
+  room.loversRevealEndsAt = null;
 }
 
 function scheduleNightStep(
@@ -101,17 +104,27 @@ function schedulePhaseTransition(
   clearRoomTimers(room);
   room.phaseTransition = kind;
   room.nextNightStep = null;
+  room.roleRevealEndsAt = null;
+  if (kind === 'postArmor') {
+    room.loversAcknowledged = [];
+    room.loversRevealEndsAt = room.lovers ? Date.now() + LOVERS_REVEAL_TIMEOUT_MS : null;
+  }
   if (room.phase === 'night') {
     room.phaseStep = 'transition';
   }
   broadcastRoom(room);
+  // With Lovers chosen, postArmor waits for every player to confirm the
+  // Lovers popup (see tryFinishLoversReveal), at most LOVERS_REVEAL_TIMEOUT_MS.
+  const waitForLovers = kind === 'postArmor' && !!room.lovers;
   const delayMs =
     kind === 'postReveal'
       ? POST_REVEAL_DELAY_MS
       : kind === 'postMayor'
         ? POST_MAYOR_DELAY_MS
         : kind === 'postArmor'
-          ? POST_ARMOR_DELAY_MS
+          ? waitForLovers
+            ? LOVERS_REVEAL_TIMEOUT_MS
+            : POST_ARMOR_DELAY_MS
           : kind === 'nightToDay'
             ? NIGHT_TO_DAY_DELAY_MS
             : kind === 'dayToNight'
@@ -130,17 +143,7 @@ function schedulePhaseTransition(
       return;
     }
     if (kind === 'postArmor') {
-      startNight(room);
-      room.phaseStep = 'transition';
-      room.nextNightStep = 'wolves';
-      broadcastRoom(room);
-      room.transitionTimer = setTimeout(() => {
-        room.transitionTimer = null;
-        if (room.phase !== 'night' || room.phaseStep !== 'transition') return;
-        room.phaseStep = 'wolves';
-        room.nextNightStep = null;
-        broadcastRoom(room);
-      }, NIGHT_DELAY_MS);
+      beginFirstNight(room, broadcastRoom);
       return;
     }
     if (kind === 'nightToDay') {
@@ -163,6 +166,58 @@ function schedulePhaseTransition(
       return;
     }
   }, delayMs);
+}
+
+function beginFirstNight(room: Room, broadcastRoom: (room: Room) => void) {
+  startNight(room);
+  room.phaseStep = 'transition';
+  room.nextNightStep = 'wolves';
+  broadcastRoom(room);
+  room.transitionTimer = setTimeout(() => {
+    room.transitionTimer = null;
+    if (room.phase !== 'night' || room.phaseStep !== 'transition') return;
+    room.phaseStep = 'wolves';
+    room.nextNightStep = null;
+    broadcastRoom(room);
+  }, NIGHT_DELAY_MS);
+}
+
+// Connected players gate the Lovers popup; a disconnected one never blocks it.
+function loversRevealProgress(room: Room) {
+  const connected = Object.values(room.players).filter((p) => p.connected);
+  const acknowledged = connected.filter((p) => room.loversAcknowledged.includes(p.id)).length;
+  return { acknowledged, required: connected.length };
+}
+
+/** Starts the first night early once every connected player confirmed the Lovers popup. */
+function tryFinishLoversReveal(room: Room, broadcastRoom: (room: Room) => void): boolean {
+  if (room.phaseTransition !== 'postArmor' || !room.lovers) return false;
+  const { acknowledged, required } = loversRevealProgress(room);
+  if (acknowledged < required) return false;
+  clearRoomTimers(room);
+  room.phaseTransition = null;
+  beginFirstNight(room, broadcastRoom);
+  return true;
+}
+
+/** Role popup at game start: continue after every connected player confirmed, at most 30s. */
+function startRoleRevealTimer(room: Room, broadcastRoom: (room: Room) => void) {
+  clearRoomTimers(room);
+  room.roleRevealEndsAt = Date.now() + ROLE_REVEAL_TIMEOUT_MS;
+  room.phaseTimer = setTimeout(() => {
+    room.phaseTimer = null;
+    if (room.phase !== 'roleReveal' || room.phaseTransition) return;
+    schedulePhaseTransition(room, 'postReveal', broadcastRoom);
+  }, ROLE_REVEAL_TIMEOUT_MS);
+  room.phaseTimer.unref?.();
+}
+
+function tryFinishRoleReveal(room: Room, broadcastRoom: (room: Room) => void): boolean {
+  if (room.phase !== 'roleReveal' || room.phaseTransition) return false;
+  const connected = Object.values(room.players).filter((p) => p.connected);
+  if (!connected.length || connected.some((p) => !p.ready)) return false;
+  schedulePhaseTransition(room, 'postReveal', broadcastRoom);
+  return true;
 }
 
 function holdDayToNightTransition(room: Room, broadcastRoom: (room: Room) => void) {
@@ -267,4 +322,9 @@ export {
   advanceFromMayor,
   notifyLovers,
   beginDay,
+  beginFirstNight,
+  loversRevealProgress,
+  tryFinishLoversReveal,
+  startRoleRevealTimer,
+  tryFinishRoleReveal,
 };

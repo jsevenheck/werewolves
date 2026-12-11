@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../../stores/game';
 import { ROLE_DETAILS } from '../../utils/roleDetails';
+import { notify } from '../../utils/helpers';
 import { useGameI18n } from '../../composables/useGameI18n';
+import type { TypedSocket } from '../../composables/useSocket';
 
+const props = defineProps<{ socket: TypedSocket }>();
 const store = useGameStore();
-const { t, roleName, roleDescription } = useGameI18n();
+const { t, roleName, roleDescription, localizeError } = useGameI18n();
 const { room } = storeToRefs(store);
 
 const self = computed(() => {
@@ -16,15 +19,47 @@ const self = computed(() => {
 
 const selfRole = computed(() => room.value?.self?.role ?? null);
 const info = computed(() => (selfRole.value ? ROLE_DETAILS[selfRole.value] : null));
+const readyCount = computed(
+  () => (room.value?.players ?? []).filter((p) => p.connected && p.ready).length
+);
+const totalCount = computed(() => (room.value?.players ?? []).filter((p) => p.connected).length);
 
-function dismiss() {
+const now = ref(Date.now());
+let timer: ReturnType<typeof setInterval> | null = null;
+const remainingSeconds = computed(() => {
+  const endsAt = room.value?.roleRevealEndsAt;
+  if (!endsAt) return null;
+  return Math.max(0, Math.ceil((endsAt - now.value) / 1000));
+});
+
+// "Got it" marks the player ready; the game starts once everyone is ready
+// (or when the server's 30s timeout runs out).
+function confirm() {
   store.roleRevealPrompt = false;
+  if (!room.value || !store.playerId) return;
+  props.socket.emit('markReady', { roomCode: room.value.code, playerId: store.playerId }, (res) => {
+    if (res && 'error' in res && res.error) {
+      notify(localizeError(res));
+      store.roleRevealPrompt = room.value?.phase === 'roleReveal';
+    }
+  });
 }
+
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer);
+});
 </script>
 
 <template>
-  <div class="role-reveal-overlay" @click.self="dismiss">
+  <div class="role-reveal-overlay">
     <div class="panel role-reveal-panel">
+      <div v-if="remainingSeconds !== null" class="overlay-timer">{{ remainingSeconds }}s</div>
       <p class="role-reveal-greeting">{{ t('overlays.roleRevealGreeting') }}</p>
       <h2 class="role-reveal-name" :style="{ color: info?.color ?? '#f8fafc' }">
         {{ roleName(selfRole) }}
@@ -33,7 +68,10 @@ function dismiss() {
       <p v-if="self" class="role-reveal-player-name">
         {{ t('common.player', { name: self.name }) }}
       </p>
-      <button type="button" class="role-reveal-btn" @click="dismiss">
+      <p class="role-reveal-player-name">
+        {{ t('roleReveal.playersReady', { ready: readyCount, total: totalCount }) }}
+      </p>
+      <button type="button" class="role-reveal-btn" @click="confirm">
         {{ t('common.gotIt') }}
       </button>
     </div>

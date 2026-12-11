@@ -3,8 +3,13 @@ import {
   scheduleNightStep,
   schedulePhaseTransition,
   advanceFromReveal,
+  tryFinishLoversReveal,
+  startRoleRevealTimer,
+  tryFinishRoleReveal,
 } from '../server/src/managers/phaseManager';
 import type { Player, Room, RoleConfig } from '../core/src/types';
+
+const NIGHT_AND_TIMEOUT_MS = 60_000;
 
 const makeRoom = (): Room => ({
   code: 'ABCD',
@@ -19,6 +24,9 @@ const makeRoom = (): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  roleRevealEndsAt: null,
+  loversAcknowledged: [],
+  loversRevealEndsAt: null,
   wolfVotes: { stale: 'x' },
   wolfTarget: 'old',
   healedTarget: null,
@@ -82,7 +90,6 @@ const buildPlayer = (overrides: Partial<Player>): Player => ({
 describe('phaseManager', () => {
   test('startNight resets night state and wolf votes', () => {
     const room = makeRoom();
-    room.finalHunterShotAtWerewolf = true;
     room.players = {
       w1: buildPlayer({ id: 'w1', role: 'werewolf', team: 'wolves', alive: true }),
       w2: buildPlayer({ id: 'w2', role: 'werewolf', team: 'wolves', alive: false }),
@@ -96,7 +103,6 @@ describe('phaseManager', () => {
     expect(room.wolfVotes).toEqual({});
     expect(room.wolfTarget).toBeNull();
     expect(room.seerActed).toBe(false);
-    expect(room.finalHunterShotAtWerewolf).toBe(false);
     expect(room.pendingDeaths).toEqual([]);
     expect(room.lastNightDeaths).toEqual([]);
     expect(room.voteState).toEqual({ votes: {}, revoteFromTie: null });
@@ -208,5 +214,113 @@ describe('phaseManager', () => {
     expect(room.phase).toBe('night');
     expect(room.phaseStep).toBe('wolves');
     expect(broadcastRoom).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Lovers popup after Amor (postArmor)', () => {
+    const withLovers = () => {
+      const room = makeRoom();
+      room.phase = 'armor';
+      room.players = {
+        a: buildPlayer({ id: 'a', connected: true }),
+        b: buildPlayer({ id: 'b', connected: true }),
+        c: buildPlayer({ id: 'c', connected: true }),
+        off: buildPlayer({ id: 'off', connected: false }),
+      };
+      room.lovers = { aId: 'a', bId: 'b' };
+      return room;
+    };
+
+    test('waits up to 30 seconds, then starts the first night', () => {
+      vi.useFakeTimers();
+      const room = withLovers();
+      const broadcastRoom = vi.fn();
+
+      schedulePhaseTransition(room, 'postArmor', broadcastRoom);
+      expect(room.loversRevealEndsAt).not.toBeNull();
+
+      vi.advanceTimersByTime(29_000);
+      expect(room.phase).toBe('armor');
+      vi.advanceTimersByTime(1_000);
+      expect(room.phase).toBe('night');
+      expect(room.loversRevealEndsAt).toBeNull();
+      vi.useRealTimers();
+    });
+
+    test('starts the night early once every connected player confirmed', () => {
+      vi.useFakeTimers();
+      const room = withLovers();
+      const broadcastRoom = vi.fn();
+      schedulePhaseTransition(room, 'postArmor', broadcastRoom);
+
+      room.loversAcknowledged = ['a', 'b'];
+      expect(tryFinishLoversReveal(room, broadcastRoom)).toBe(false);
+      expect(room.phaseTransition).toBe('postArmor');
+
+      // The disconnected player does not block.
+      room.loversAcknowledged.push('c');
+      expect(tryFinishLoversReveal(room, broadcastRoom)).toBe(true);
+      expect(room.phase).toBe('night');
+      expect(room.phaseTransition).toBeNull();
+
+      // The pending 30s timeout must not start a second night.
+      vi.advanceTimersByTime(NIGHT_AND_TIMEOUT_MS);
+      expect(room.phaseStep).toBe('wolves');
+      vi.useRealTimers();
+    });
+
+    test('without Lovers (Amor skipped) nothing waits for confirmations', () => {
+      const room = withLovers();
+      room.lovers = null;
+      schedulePhaseTransition(room, 'postArmor', vi.fn());
+      expect(room.loversRevealEndsAt).toBeNull();
+      expect(tryFinishLoversReveal(room, vi.fn())).toBe(false);
+      clearTimeout(room.phaseTimer ?? undefined);
+    });
+  });
+
+  describe('role popup at game start', () => {
+    const revealRoom = () => {
+      const room = makeRoom();
+      room.phase = 'roleReveal';
+      room.passiveRoleConfig = { mayor: true };
+      room.players = {
+        a: buildPlayer({ id: 'a', connected: true, ready: false }),
+        b: buildPlayer({ id: 'b', connected: true, ready: false }),
+        off: buildPlayer({ id: 'off', connected: false, ready: false }),
+      };
+      return room;
+    };
+
+    test('continues once every connected player confirmed', () => {
+      vi.useFakeTimers();
+      const room = revealRoom();
+      startRoleRevealTimer(room, vi.fn());
+      expect(room.roleRevealEndsAt).not.toBeNull();
+
+      room.players.a.ready = true;
+      expect(tryFinishRoleReveal(room, vi.fn())).toBe(false);
+      room.players.b.ready = true;
+      expect(tryFinishRoleReveal(room, vi.fn())).toBe(true);
+      expect(room.phaseTransition).toBe('postReveal');
+      expect(room.roleRevealEndsAt).toBeNull();
+
+      // The 30s timeout was cleared and cannot schedule a second transition.
+      vi.advanceTimersByTime(30_000);
+      expect(room.phase).toBe('mayor');
+      vi.useRealTimers();
+    });
+
+    test('continues after 30 seconds even if someone never confirmed', () => {
+      vi.useFakeTimers();
+      const room = revealRoom();
+      startRoleRevealTimer(room, vi.fn());
+      vi.advanceTimersByTime(29_000);
+      expect(room.phaseTransition).toBeNull();
+      vi.advanceTimersByTime(1_000);
+      expect(room.phaseTransition).toBe('postReveal');
+      vi.advanceTimersByTime(10_000);
+      expect(room.phase).toBe('mayor');
+      vi.useRealTimers();
+    });
   });
 });

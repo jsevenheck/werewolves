@@ -5,15 +5,17 @@ Run a multiplayer Werewolf/Mafia party game in the browser with no human moderat
 ## Features
 
 - Lobby with join code and host role configuration.
+- Collapsible rules section in the lobby (EN/DE): game flow, every role incl. the Mayor, and all win conditions.
 - Private roles per device, werewolf team awareness, and lover linking.
 - Day/night phases with voting and role actions.
-- Joker instant win on day vote; Hunter shot on death.
+- Joker instant win on day vote; Hunter shot on death; Harlot can stay home and survives wolf attacks while away.
+- Lovers chosen by Amor share their fate; a mixed couple (different teams) wins as the last two alive. Nobody left alive is a draw.
 - Mayor election with tie-breaking and succession on death.
 - Reconnect support and mobile-friendly UI.
 - German and English UI with a language switcher on the landing page, in-game header, and admin console.
 - Acting host handoff on disconnect, plus skip controls for blocked armor/night steps.
 - Optional global admin console (`?admin=1`, token-gated) for read-only room observation and emergency kicks in any phase; hosts can also mid-game kick from an in-game side panel.
-- Automatic timeouts (60s) for hunter shots and mayor succession to prevent game stalls.
+- Automatic timeouts to prevent game stalls: 60s for hunter shots and mayor succession, 30s for the role popup at game start and for the Lovers popup after Amor.
 - Automatic room cleanup (24h idle, 1h after game ends) to prevent memory leaks.
 - Full TypeScript codebase with type-safe Socket.IO events and shared types.
 - Vite-powered client development with hot module replacement.
@@ -124,9 +126,10 @@ pnpm run test:e2e
 
 1. Host creates a room and shares the room link from the lobby (or the 4-letter code). Opening the link pre-fills the join code for a new player.
 2. Host configures role counts, then starts the game (minimum 5 players required).
-3. Players see their private role on their device and click Ready.
-4. Host continues once everyone is ready.
-5. Armor links Lovers once, then night/day cycles begin.
+3. Every player sees a popup with their private role and presses "Got it". The game continues once everyone confirmed (at most 30s).
+4. Optional Mayor election (eyes open), then everyone closes their eyes.
+5. Armor (Amor) links two Lovers; every player then gets a popup ("you are in love with X" or "you are not in love") and the first night starts once everyone confirmed (at most 30s).
+6. Night/day cycles until a side wins. Full rules: `docs/spec.md`.
 
 ## Narrator Audio Files
 
@@ -140,6 +143,7 @@ Mobile browsers require a user gesture before audio can play. If a player enable
 - No configuration needed - audio just works
 - Internal pacing states are silent: one semantic cue is played for a phase change, followed only by a distinct role-action cue when that role can act.
 - German clips use one consistent native German voice. Their reviewed source text is stored in `ui-vue/src/assets/audio/scripts.de.json`.
+- All clips (EN and DE) are loudness-normalized to -18 LUFS. Which clip plays when is documented in `docs/spec.md` (Narrator Audio).
 
 Regenerate the complete German set reproducibly (requires `uv` and `ffmpeg`):
 

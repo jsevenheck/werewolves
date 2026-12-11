@@ -1,0 +1,70 @@
+// Pinia is only a dependency of the ui-vue package.
+import { createPinia } from '../ui-vue/node_modules/pinia';
+import { useGameStore } from '../ui-vue/src/stores/game';
+import type { RoomView } from '../core/src/types';
+
+const view = (overrides: Partial<RoomView>): RoomView =>
+  ({
+    code: 'ABCD',
+    phase: 'armor',
+    phaseStep: null,
+    phaseTransition: null,
+    players: [],
+    loversAssigned: false,
+    loverName: null,
+    voteState: { revoteFromTie: null, submitted: 0, required: 0, yourVote: undefined },
+    wolfVotes: null,
+    self: null,
+    ...overrides,
+  }) as unknown as RoomView;
+
+describe('game store Lovers popup', () => {
+  test('opens for every player once Amor has chosen and closes when the wolves wake', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(view({ phase: 'armor' }));
+    expect(store.loversRevealPrompt).toBe(false);
+
+    store.updateRoom(view({ phase: 'armor', phaseTransition: 'postArmor', loversAssigned: true }));
+    expect(store.loversRevealPrompt).toBe(true);
+
+    store.updateRoom(view({ phase: 'night', phaseStep: 'transition', loversAssigned: true }));
+    expect(store.loversRevealPrompt).toBe(true);
+
+    store.updateRoom(view({ phase: 'night', phaseStep: 'wolves', loversAssigned: true }));
+    expect(store.loversRevealPrompt).toBe(false);
+  });
+
+  test('does not reopen after a reconnect for a player who already confirmed', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(
+      view({
+        phase: 'armor',
+        phaseTransition: 'postArmor',
+        loversAssigned: true,
+        loversReveal: { endsAt: null, acknowledged: 1, required: 5, youAcknowledged: true },
+      })
+    );
+    expect(store.loversRevealPrompt).toBe(false);
+  });
+
+  test('role popup opens at game start and not again for a player who is already ready', () => {
+    const fresh = useGameStore(createPinia());
+    fresh.updateRoom(view({ phase: 'roleReveal' }));
+    expect(fresh.roleRevealPrompt).toBe(true);
+
+    const reconnected = useGameStore(createPinia());
+    reconnected.updateRoom(
+      view({
+        phase: 'roleReveal',
+        self: { id: 'p', role: 'seer', team: 'village', alive: true, ready: true },
+      })
+    );
+    expect(reconnected.roleRevealPrompt).toBe(false);
+  });
+
+  test('stays closed when Amor was skipped', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(view({ phase: 'armor', phaseTransition: 'postArmor', loversAssigned: false }));
+    expect(store.loversRevealPrompt).toBe(false);
+  });
+});

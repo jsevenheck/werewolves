@@ -12,13 +12,13 @@ interface GameState {
   hunterPrompt: boolean;
   mayorPrompt: boolean;
   roleRevealPrompt: boolean;
+  loversRevealPrompt: boolean;
   roleVisible: boolean;
   storedSession: StoredSession | null;
   pendingVote: string | null | undefined;
   pendingMayorVote: string | undefined;
   pendingWolfVote: string | undefined;
   updateConfigTimeoutId: number | null;
-  readyButtonTimeoutId: number | null;
 }
 
 export const useGameStore = defineStore('werewolves-game', {
@@ -31,6 +31,7 @@ export const useGameStore = defineStore('werewolves-game', {
     hunterPrompt: false,
     mayorPrompt: false,
     roleRevealPrompt: false,
+    loversRevealPrompt: false,
     roleVisible: false,
     storedSession: (() => {
       try {
@@ -43,7 +44,6 @@ export const useGameStore = defineStore('werewolves-game', {
     pendingMayorVote: undefined,
     pendingWolfVote: undefined,
     updateConfigTimeoutId: null,
-    readyButtonTimeoutId: null,
   }),
 
   getters: {
@@ -92,6 +92,7 @@ export const useGameStore = defineStore('werewolves-game', {
       this.hunterPrompt = false;
       this.mayorPrompt = false;
       this.roleRevealPrompt = false;
+      this.loversRevealPrompt = false;
       this.pendingVote = undefined;
       this.pendingMayorVote = undefined;
       this.pendingWolfVote = undefined;
@@ -100,17 +101,26 @@ export const useGameStore = defineStore('werewolves-game', {
         clearTimeout(this.updateConfigTimeoutId);
         this.updateConfigTimeoutId = null;
       }
-      if (this.readyButtonTimeoutId) {
-        clearTimeout(this.readyButtonTimeoutId);
-        this.readyButtonTimeoutId = null;
-      }
     },
 
     updateRoom(room: RoomView) {
       // Detect transition into roleReveal phase to trigger the popup
       const wasNotRoleReveal = this.room?.phase !== 'roleReveal';
-      if (wasNotRoleReveal && room.phase === 'roleReveal') {
+      // Also reopens after a reconnect for a player who has not confirmed yet.
+      if (wasNotRoleReveal && room.phase === 'roleReveal' && !room.self?.ready) {
         this.roleRevealPrompt = true;
+      }
+
+      // Amor is done: every player (not only the Lovers) gets a popup so
+      // nobody can tell from the table who was chosen.
+      const wasNotPostArmor = this.room?.phaseTransition !== 'postArmor';
+      if (
+        wasNotPostArmor &&
+        room.phaseTransition === 'postArmor' &&
+        room.loversAssigned &&
+        !room.loversReveal?.youAcknowledged
+      ) {
+        this.loversRevealPrompt = true;
       }
 
       this.room = room;
@@ -133,9 +143,14 @@ export const useGameStore = defineStore('werewolves-game', {
       if (currentWolfVote !== undefined && currentWolfVote !== null) {
         this.pendingWolfVote = undefined;
       }
+      // Hide the Lovers popup once the first night's Werewolves are woken.
+      if (room.phase === 'night' && room.phaseStep === 'wolves') {
+        this.loversRevealPrompt = false;
+      }
       if (room.phase === 'lobby') {
         this.roleVisible = false;
         this.roleRevealPrompt = false;
+        this.loversRevealPrompt = false;
       }
       // Sync overlay prompts from room state
       this.hunterPrompt = !!room.awaitingHunterShot;

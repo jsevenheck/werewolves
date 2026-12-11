@@ -55,7 +55,9 @@ const makeRoom = (): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
-  finalHunterShotAtWerewolf: false,
+  roleRevealEndsAt: null,
+  loversAcknowledged: [],
+  loversRevealEndsAt: null,
   harlotVisitedTarget: null,
   harlotActed: false,
   dayVoteResolved: false,
@@ -220,80 +222,147 @@ describe('deathManager', () => {
     expect(room.phase).toBe('ended');
   });
 
-  test('checkWinners clears Hunter-shot causality when the game continues', () => {
-    const room = makeRoom();
-    room.players = {
-      hunter: buildPlayer({ id: 'hunter', role: 'hunter', alive: false }),
-      wolf1: buildPlayer({ id: 'wolf1', role: 'werewolf', team: 'wolves', alive: false }),
-      wolf2: buildPlayer({ id: 'wolf2', role: 'werewolf', team: 'wolves' }),
-      v1: buildPlayer({ id: 'v1', role: 'villager' }),
-      v2: buildPlayer({ id: 'v2', role: 'villager' }),
-      v3: buildPlayer({ id: 'v3', role: 'villager' }),
-    };
-    room.finalHunterShotAtWerewolf = true;
-
-    checkWinners(room);
-
-    expect(room.winner).toBeNull();
-    expect(room.finalHunterShotAtWerewolf).toBe(false);
-
-    Object.values(room.players).forEach((player) => {
-      player.alive = false;
-    });
-    checkWinners(room);
-
-    expect(room.winner).toEqual({ team: 'village', reason: 'All Werewolves are dead.' });
-  });
-
-  test('checkWinners keeps the Werewolf win when the final Hunter shot was recorded on the room', () => {
+  test('checkWinners declares a draw when nobody is left', () => {
     const room = makeRoom();
     room.players = {
       hunter: buildPlayer({ id: 'hunter', role: 'hunter', team: 'village', alive: false }),
       wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves', alive: false }),
     };
-    // Simulates a deferred winner check (e.g. after mayor succession): the
-    // shot causality was recorded on the room, no options are passed.
-    room.finalHunterShotAtWerewolf = true;
 
     checkWinners(room);
 
-    expect(room.winner).toEqual({ team: 'wolves', reason: 'No players remain; Werewolves win.' });
-    expect(room.phase).toBe('ended');
-    // The causality flag is consumed so it cannot leak into later phases.
-    expect(room.finalHunterShotAtWerewolf).toBe(false);
-  });
-
-  test('checkWinners gives the village the win when all players are dead normally', () => {
-    const room = makeRoom();
-    room.players = {
-      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves', alive: false }),
-      villager: buildPlayer({ id: 'villager', role: 'villager', team: 'village', alive: false }),
-    };
-
-    checkWinners(room);
-
-    expect(room.winner).toEqual({ team: 'village', reason: 'All Werewolves are dead.' });
+    expect(room.winner).toEqual({ team: 'draw', reason: 'No players remain; the game is a draw.' });
     expect(room.phase).toBe('ended');
   });
 
-  test('resolveDeaths gives the Werewolves the final Hunter shot when nobody remains', () => {
+  test('resolveDeaths: Hunter shoots the last Werewolf whose Lover is the last villager -> draw', () => {
     const room = makeRoom();
+    room.phase = 'day';
     room.players = {
       hunter: buildPlayer({ id: 'hunter', role: 'hunter', team: 'village', alive: false }),
-      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves', alive: true }),
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      v: buildPlayer({ id: 'v', role: 'villager', team: 'village' }),
     };
+    room.lovers = { aId: 'wolf', bId: 'v' };
     room.pendingDeaths = [{ playerId: 'wolf', reason: 'shot by Hunter' }];
 
-    resolveDeaths(room, 'day', vi.fn(), undefined, { finalHunterShotAtWerewolf: true });
+    resolveDeaths(room, 'day', vi.fn());
 
-    expect(room.winner).toEqual({
-      team: 'wolves',
-      reason: 'No players remain; Werewolves win.',
-    });
-    expect(room.phase).toBe('ended');
+    expect(room.players.v.alive).toBe(false);
+    expect(room.winner?.team).toBe('draw');
   });
 
-  test('checkWinners declares village win when lone witch has both potions at parity', () => {
+  test('resolveDeaths: a Hunter dying with the last players is a draw, not a 60s prompt', () => {
+    const room = makeRoom();
+    room.phase = 'night';
+    room.phaseStep = 'resolve';
+    room.players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      hunter: buildPlayer({ id: 'hunter', role: 'hunter', team: 'village' }),
+    };
+    room.lovers = { aId: 'wolf', bId: 'hunter' };
+    room.pendingDeaths = [{ playerId: 'hunter', reason: 'poisoned by Witch' }];
+
+    resolveDeaths(room, 'night', vi.fn());
+
+    expect(room.players.wolf.alive).toBe(false);
+    expect(room.winner?.team).toBe('draw');
+    expect(room.awaitingHunterShot).toBeNull();
+    expect(room.hunterShotTimer).toBeNull();
+  });
+
+  test('checkWinners: mixed Lovers (Werewolf + Villager) win as the last two', () => {
+    const room = makeRoom();
+    room.players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      v: buildPlayer({ id: 'v', role: 'villager', team: 'village' }),
+      dead: buildPlayer({ id: 'dead', role: 'villager', team: 'village', alive: false }),
+    };
+    room.lovers = { aId: 'wolf', bId: 'v' };
+
+    checkWinners(room);
+
+    expect(room.winner).toEqual({
+      team: 'lovers',
+      reason: 'The Lovers are the last ones standing.',
+    });
+  });
+
+  test('checkWinners: same-team Lovers as the last two win with their team', () => {
+    const room = makeRoom();
+    room.players = {
+      a: buildPlayer({ id: 'a', role: 'villager', team: 'village' }),
+      b: buildPlayer({ id: 'b', role: 'seer', team: 'village' }),
+    };
+    room.lovers = { aId: 'a', bId: 'b' };
+
+    checkWinners(room);
+
+    expect(room.winner?.team).toBe('village');
+  });
+
+  test('checkWinners: a Werewolf in a mixed couple does not count for the pack', () => {
+    const room = makeRoom();
+    room.players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      loverWolf: buildPlayer({ id: 'loverWolf', role: 'werewolf', team: 'wolves' }),
+      loverV: buildPlayer({ id: 'loverV', role: 'villager', team: 'village' }),
+    };
+    room.lovers = { aId: 'loverWolf', bId: 'loverV' };
+
+    // Pack: 1 Werewolf against the couple (2). No Werewolf majority yet.
+    checkWinners(room);
+    expect(room.winner).toBeNull();
+
+    // Lover Werewolf with only villagers left: no pack, game continues.
+    room.players.wolf.alive = false;
+    room.players.extra = buildPlayer({ id: 'extra', role: 'villager', team: 'village' });
+    checkWinners(room);
+    expect(room.winner).toBeNull();
+  });
+
+  test('checkWinners: 1 Werewolf vs a Witch with both potions before a night -> village', () => {
+    const room = makeRoom();
+    room.phase = 'day';
+    room.players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      witch: buildPlayer({ id: 'witch', role: 'witch', team: 'village' }),
+    };
+    room.witchState = { healAvailable: true, poisonAvailable: true };
+
+    checkWinners(room);
+
+    expect(room.winner).toEqual({
+      team: 'village',
+      reason: 'The Witch saves herself and poisons the last Werewolf.',
+    });
+  });
+
+  test('checkWinners: 1 Werewolf vs a Witch keeps playing while the poison can matter', () => {
+    const room = makeRoom();
+    room.players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      witch: buildPlayer({ id: 'witch', role: 'witch', team: 'village' }),
+    };
+    // Night (a day vote comes next) with both potions: not forced yet.
+    room.phase = 'night';
+    room.witchState = { healAvailable: true, poisonAvailable: true };
+    checkWinners(room);
+    expect(room.winner).toBeNull();
+
+    // Poison only: the Witch can still take the Werewolf with her.
+    room.phase = 'day';
+    room.witchState = { healAvailable: false, poisonAvailable: true };
+    checkWinners(room);
+    expect(room.winner).toBeNull();
+
+    // Heal only: the Werewolf wins.
+    room.witchState = { healAvailable: true, poisonAvailable: false };
+    checkWinners(room);
+    expect(room.winner).toEqual({ team: 'wolves', reason: 'Werewolves reached parity.' });
+  });
+
+  test('checkWinners keeps the game running (no village win) when a witch with both potions faces parity', () => {
     const room = makeRoom();
     room.players = {
       wolf1: buildPlayer({ id: 'wolf1', role: 'werewolf', team: 'wolves', alive: true }),
@@ -305,10 +374,119 @@ describe('deathManager', () => {
 
     checkWinners(room);
 
-    expect(room.winner).toEqual({
-      team: 'village',
-      reason: 'Witch can heal and poison to break parity.',
-    });
-    expect(room.phase).toBe('ended');
+    expect(room.winner).toBeNull();
+    expect(room.phase).toBe('night');
+  });
+
+  // Invariant over every alive composition: a declared winner must match the
+  // board. Village never wins with a living Werewolf; Werewolves never win
+  // while outnumbered.
+  test('checkWinners never awards the wrong team for any role combination', () => {
+    const roles = [
+      'werewolf',
+      'villager',
+      'seer',
+      'witch',
+      'hunter',
+      'guard',
+      'harlot',
+      'joker',
+    ] as const;
+    for (let wolves = 0; wolves <= 3; wolves += 1) {
+      for (let mask = 0; mask < 1 << (roles.length - 1); mask += 1) {
+        for (const potions of [true, false]) {
+          for (const mayor of ['none', 'wolf', 'village'] as const) {
+            const room = makeRoom();
+            room.witchState = { healAvailable: potions, poisonAvailable: potions };
+            const players: Room['players'] = {};
+            for (let w = 0; w < wolves; w += 1) {
+              players[`w${w}`] = buildPlayer({ id: `w${w}`, role: 'werewolf', team: 'wolves' });
+            }
+            roles.slice(1).forEach((role, idx) => {
+              if (mask & (1 << idx)) {
+                const team = role === 'joker' ? 'neutral' : 'village';
+                players[role] = buildPlayer({ id: role, role, team });
+              }
+            });
+            room.players = players;
+            if (mayor === 'wolf' && players.w0) room.mayorId = 'w0';
+            if (mayor === 'village' && players.villager) room.mayorId = 'villager';
+            const alive = Object.values(players);
+            const others = alive.length - wolves;
+
+            checkWinners(room);
+
+            if (!alive.length) continue;
+            if (room.winner?.team === 'village') expect(wolves).toBe(0);
+            if (room.winner?.team === 'wolves') expect(wolves).toBeGreaterThanOrEqual(others);
+            if (wolves === 0) expect(room.winner?.team).toBe('village');
+            if (wolves > others) expect(room.winner?.team).toBe('wolves');
+            if (wolves > 0 && wolves < others) expect(room.winner).toBeNull();
+          }
+        }
+      }
+    }
+  });
+
+  // Same invariant with every possible Lovers pair and both phases. The only
+  // village win with a Werewolf alive is the Witch (both potions) against one
+  // Werewolf before a night; a Werewolf in a mixed couple is not in the pack.
+  test('checkWinners stays consistent with Lovers in every combination', () => {
+    const roles = ['villager', 'seer', 'witch', 'hunter', 'harlot', 'joker'] as const;
+    for (let wolves = 0; wolves <= 2; wolves += 1) {
+      for (let mask = 0; mask < 1 << roles.length; mask += 1) {
+        const players: Room['players'] = {};
+        for (let w = 0; w < wolves; w += 1) {
+          players[`w${w}`] = buildPlayer({ id: `w${w}`, role: 'werewolf', team: 'wolves' });
+        }
+        roles.forEach((role, idx) => {
+          if (mask & (1 << idx)) {
+            const team = role === 'joker' ? 'neutral' : 'village';
+            players[role] = buildPlayer({ id: role, role, team });
+          }
+        });
+        const ids = Object.keys(players);
+        const pairs: (Room['lovers'] | null)[] = [null];
+        ids.forEach((a, i) => ids.slice(i + 1).forEach((b) => pairs.push({ aId: a, bId: b })));
+        for (const lovers of pairs) {
+          for (const potions of [true, false]) {
+            for (const phase of ['night', 'day'] as const) {
+              const room = makeRoom();
+              room.phase = phase;
+              room.witchState = { healAvailable: potions, poisonAvailable: potions };
+              room.players = Object.fromEntries(
+                Object.entries(players).map(([id, p]) => [id, { ...p }])
+              );
+              room.lovers = lovers;
+              const alive = Object.values(room.players);
+              if (!alive.length) continue;
+              const a = lovers ? room.players[lovers.aId] : undefined;
+              const b = lovers ? room.players[lovers.bId] : undefined;
+              const mixed = !!a && !!b && a.team !== b.team;
+              const pack = alive.filter(
+                (p) => p.role === 'werewolf' && !(mixed && (p === a || p === b))
+              ).length;
+              const others = alive.length - pack;
+              const witchSave =
+                pack === 1 && others === 1 && potions && phase === 'day' && !!room.players.witch;
+
+              checkWinners(room);
+              const team = room.winner?.team ?? null;
+
+              if (mixed && alive.length === 2) {
+                expect(team).toBe('lovers');
+                continue;
+              }
+              expect(team).not.toBe('lovers');
+              if (team === 'village') expect(wolves === 0 || witchSave).toBe(true);
+              if (team === 'wolves') expect(pack).toBeGreaterThanOrEqual(others);
+              if (wolves === 0) expect(team).toBe('village');
+              if (pack > others) expect(team).toBe('wolves');
+              if (wolves > 0 && pack < others) expect(team).toBeNull();
+            }
+          }
+        }
+      }
+    }
   });
 });

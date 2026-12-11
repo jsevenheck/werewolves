@@ -204,23 +204,26 @@ function resolveNight(
   broadcastRoom: (room: Room) => void,
   io: Namespace<ClientToServerEvents, ServerToClientEvents>
 ) {
-  // Determine if wolf kill succeeds (blocked by heal OR guard)
-  const wolfKillSucceeds =
-    room.wolfTarget &&
-    room.healedTarget !== room.wolfTarget &&
-    room.guardedTarget !== room.wolfTarget;
+  // A Harlot who visited someone else is not at home: the Werewolves miss her.
+  const harlot = Object.values(room.players).find((p) => p.role === 'harlot' && p.alive);
+  const harlotAway =
+    !!harlot && !!room.harlotVisitedTarget && room.harlotVisitedTarget !== harlot.id;
+  const wolfTargetAway = harlotAway && room.wolfTarget === harlot?.id;
 
-  // Wolf kill - blocked by heal OR guard
+  // Wolf kill - blocked by heal, guard, or an empty house
+  const wolfKillSucceeds =
+    !!room.wolfTarget &&
+    room.healedTarget !== room.wolfTarget &&
+    room.guardedTarget !== room.wolfTarget &&
+    !wolfTargetAway;
+
   if (wolfKillSucceeds && room.wolfTarget) {
     queueDeath(room, room.wolfTarget, 'eaten by Werewolves');
   }
 
   // Harlot additional death: if wolves killed the player the harlot visited, harlot dies too
-  if (wolfKillSucceeds && room.harlotVisitedTarget === room.wolfTarget) {
-    const harlot = Object.values(room.players).find((p) => p.role === 'harlot' && p.alive);
-    if (harlot) {
-      queueDeath(room, harlot.id, 'caught visiting the victim');
-    }
+  if (wolfKillSucceeds && harlotAway && harlot && room.harlotVisitedTarget === room.wolfTarget) {
+    queueDeath(room, harlot.id, 'caught visiting the victim');
   }
 
   // Poison - intentionally blocked by guard protection.

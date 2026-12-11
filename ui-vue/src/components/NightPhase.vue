@@ -121,9 +121,8 @@ const lastProtectedName = computed(() =>
 const isHarlot = computed(
   () => room.value?.phaseStep === 'harlot' && self.value?.role === 'harlot' && self.value.alive
 );
-const harlotTargets = computed(() =>
-  (room.value?.players ?? []).filter((p) => p.alive && p.id !== playerId.value)
-);
+// The Harlot may pick herself to stay at home.
+const harlotTargets = computed(() => (room.value?.players ?? []).filter((p) => p.alive));
 
 const showHostSkip = computed(
   () =>
@@ -457,7 +456,9 @@ watch(
           <select v-model="harlotTarget" name="target" required>
             <option value="">{{ t('common.selectTarget') }}</option>
             <option v-for="player in harlotTargets" :key="player.id" :value="player.id">
-              {{ player.name }}
+              {{
+                player.id === playerId ? t('night.stayHome', { name: player.name }) : player.name
+              }}
             </option>
           </select>
         </label>

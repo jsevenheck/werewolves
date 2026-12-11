@@ -13,6 +13,7 @@ import {
   POST_REVEAL_DELAY_MS,
   POST_MAYOR_DELAY_MS,
   POST_ARMOR_DELAY_MS,
+  LOVERS_REVEAL_TIMEOUT_MS,
 } from '@shared/constants';
 
 import Landing from './components/Landing.vue';
@@ -26,10 +27,12 @@ import GameOver from './components/GameOver.vue';
 import HunterOverlay from './components/overlays/HunterOverlay.vue';
 import MayorSelectionOverlay from './components/overlays/MayorSelectionOverlay.vue';
 import RoleRevealOverlay from './components/overlays/RoleRevealOverlay.vue';
+import LoversRevealOverlay from './components/overlays/LoversRevealOverlay.vue';
 import HeaderPanel from './components/panels/Header.vue';
 import PlayersPanel from './components/panels/PlayersPanel.vue';
 import LogsPanel from './components/panels/LogsPanel.vue';
 import HostControlPanel from './components/panels/HostControlPanel.vue';
+import RulesPanel from './components/panels/RulesPanel.vue';
 import AdminPage from './components/AdminPage.vue';
 
 // Injected config from app.provide('werewolvesConfig', { ... })
@@ -93,6 +96,9 @@ const mayorPrompt = computed(() => store.mayorPrompt && store.room?.awaitingMayo
 const roleRevealPrompt = computed(
   () => store.roleRevealPrompt && store.room?.phase === 'roleReveal'
 );
+const loversRevealPrompt = computed(
+  () => store.loversRevealPrompt && !!store.room && store.room.phase !== 'ended'
+);
 const phaseTransition = computed(() => store.room?.phaseTransition || null);
 const winner = computed(() => store.room?.winner || null);
 const mayorName = computed(() => {
@@ -121,6 +127,7 @@ const transitionMessage = computed(() => {
 
 const transitionDurationSeconds = computed(() => {
   if (!phaseTransition.value) return 0;
+  if (store.room?.loversReveal) return Math.round(LOVERS_REVEAL_TIMEOUT_MS / 1000);
   return Math.round((transitionDurations[phaseTransition.value] ?? NIGHT_TO_DAY_DELAY_MS) / 1000);
 });
 
@@ -316,12 +323,14 @@ onBeforeUnmount(() => {
       </section>
 
       <PlayersPanel :socket="socket" />
+      <RulesPanel v-if="phase === 'lobby'" />
       <LogsPanel :socket="socket" />
       <HostControlPanel :socket="socket" />
 
       <!-- Overlays -->
       <Teleport to="body">
-        <RoleRevealOverlay v-if="roleRevealPrompt" />
+        <RoleRevealOverlay v-if="roleRevealPrompt" :socket="socket" />
+        <LoversRevealOverlay v-if="loversRevealPrompt" :socket="socket" />
         <HunterOverlay v-if="hunterPrompt" :socket="socket" />
         <MayorSelectionOverlay v-if="mayorPrompt" :socket="socket" />
       </Teleport>

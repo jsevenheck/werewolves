@@ -53,6 +53,9 @@ const makeRoom = (players: Record<string, Player>): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  roleRevealEndsAt: null,
+  loversAcknowledged: [],
+  loversRevealEndsAt: null,
   lastNightDeaths: [],
   lastDayDeaths: [],
   lastDayMessage: null,
@@ -315,9 +318,11 @@ describe('voteManager', () => {
     expect(room.hunterShotEndsAt).toBeNull();
     expect(room.awaitingMayorSelection).toBeNull();
     expect(room.mayorSelectionQueue).toEqual([]);
-    // broadcastRoom is called twice: once from resolveDeaths (for death processing)
-    // and once after setting joker as winner
-    expect(broadcastRoom).toHaveBeenCalledTimes(2);
+    expect(room.players.joker.alive).toBe(false);
+    expect(room.players.hunter.alive).toBe(false);
+    // The winner is decided before resolveDeaths broadcasts, so there is a
+    // single broadcast and it already carries the Joker win.
+    expect(broadcastRoom).toHaveBeenCalledTimes(1);
   });
 
   describe('mayor tie-breaking', () => {
