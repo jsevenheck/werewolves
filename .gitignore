@@ -17,5 +17,5 @@ ui-vue/pnpm-lock.yaml
 .playwright
 .playwright-cli
 
-# graft's local graph cache — regenerable, not committed (run `graft build`).
+# Legacy cache path; do not commit generated graphs.
 /graft/
