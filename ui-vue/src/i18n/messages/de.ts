@@ -95,15 +95,15 @@ export const de = {
         'Nacht: Alle schließen die Augen. Nacheinander erwachen die Werwölfe, die Seherin, die Hexe, der Wächter und die Hure; tote oder nicht vergebene Rollen werden übersprungen.',
       morning:
         'Morgen: Die Opfer der Nacht werden mit ihrer Rolle bekanntgegeben. Danach läuft eine Diskussionszeit (vom Host einstellbar, Standard 60 Sekunden), bevor die Abstimmung beginnt.',
-      vote: 'Tagesabstimmung: Jeder Lebende stimmt für einen Spieler oder enthält sich. Enthält sich mehr als die Hälfte, scheidet niemand aus. Sonst braucht der Führende die einfache Mehrheit der abgegebenen Stimmen. Bei Gleichstand entscheidet der Bürgermeister, wenn er für einen der Gleichplatzierten gestimmt hat, sonst gibt es eine Stichwahl unter ihnen; bei erneutem Gleichstand entscheidet der Zufall.',
-      next: 'Wer ausscheidet, deckt seine Rolle auf. Nach einem Jägerschuss oder einer Bürgermeister-Nachfolge geht der Host zur nächsten Nacht weiter.',
-      host: 'Der Host kann Wartezeiten, Nacht-Schritte, Amor, den Jägerschuss und die Bürgermeister-Nachfolge überspringen, wenn jemand nicht reagiert. Spieler ohne Verbindung blockieren das Spiel nie.',
+      vote: 'Tagesabstimmung: Jeder Lebende stimmt für einen Spieler oder enthält sich. Enthält sich mehr als die Hälfte, scheidet niemand aus. Sonst braucht der Führende die einfache Mehrheit der abgegebenen Stimmen. Bei Gleichstand zählt die Stimme des Bürgermeisters doppelt, wenn er für einen der Gleichplatzierten gestimmt hat (die Mehrheitsregel gilt weiter); bleibt es unentschieden, gibt es eine Stichwahl unter den Gleichplatzierten, bei erneutem Gleichstand entscheidet der Zufall.',
+      next: 'Wer ausscheidet, deckt seine Rolle auf. Sobald ein eventueller Jägerschuss oder eine Bürgermeister-Nachfolge erledigt ist, startet der Host die nächste Nacht.',
+      host: 'Der Host kann Wartezeiten, Nacht-Schritte, Amor, den Jägerschuss und die Bürgermeister-Nachfolge überspringen, wenn jemand nicht reagiert, und eine Abstimmung vorzeitig beenden, solange mehr als die Hälfte noch nicht abgestimmt hat (sie zählen dann als Enthaltung). Spieler ohne Verbindung blockieren weder die Pop-ups noch die Abstimmungen.',
     },
     activeTitle: 'Rollen',
     passiveTitle: 'Zusätzliche Rolle',
     roles: {
       werewolf:
-        'Erwacht jede Nacht mit den anderen Werwölfen; sie kennen sich. Gemeinsam wählen sie per Mehrheit ein Opfer, bei Gleichstand entscheidet der Zufall. Enthalten sich alle, wird ein zufälliger Nicht-Werwolf angegriffen. Werwölfe können sich nicht gegenseitig angreifen.',
+        'Erwacht jede Nacht mit den anderen Werwölfen; sie kennen sich. Gemeinsam wählen sie ein Opfer: Wer die meisten Stimmen hat, bei Gleichstand entscheidet der Zufall. Enthalten sich alle, wird ein zufälliger Nicht-Werwolf angegriffen. Werwölfe können sich nicht gegenseitig angreifen.',
       seer: 'Prüft jede Nacht einen anderen lebenden Spieler und erfährt, ob er ein Werwolf ist. Das Ergebnis bleibt sichtbar, bis „Verstanden“ gedrückt wird.',
       witch:
         'Sieht das Opfer der Werwölfe. Hat für das ganze Spiel einen Heiltrank (rettet das Opfer, auch sich selbst) und einen Gifttrank (tötet einen beliebigen anderen Spieler); beide sind in derselben Nacht einsetzbar. Sich selbst kann sie nicht vergiften.',
@@ -114,7 +114,7 @@ export const de = {
       hunter:
         'Stirbt der Jäger, nachts oder durch die Abstimmung, erschießt er einen lebenden Spieler (60 Sekunden Zeit, sonst kein Schuss). Ein erschossener Jäger schießt ebenfalls.',
       armor:
-        'Amor verbindet vor der ersten Nacht zwei andere Spieler als Liebespaar. Stirbt einer, stirbt der andere aus Liebeskummer. Verliebte aus verschiedenen Teams spielen für sich und gewinnen als die letzten zwei Lebenden.',
+        'Amor verbindet vor der ersten Nacht zwei andere Spieler als Liebespaar. Stirbt einer, stirbt der andere aus Liebeskummer. Verliebte aus verschiedenen Teams spielen für sich und gewinnen als die letzten zwei Lebenden; ein Werwolf in so einem Paar zählt nicht mehr zum Rudel.',
       joker:
         'Neutral. Wird der Joker vom Dorf herausgewählt, gewinnt er sofort. Stirbt er nachts, ist er einfach tot.',
       villager: 'Keine Spezialfähigkeit. Diskutieren, die Werwölfe finden und herauswählen.',
@@ -125,9 +125,9 @@ export const de = {
     win: {
       village: 'Dorf: Alle Werwölfe sind tot.',
       wolves:
-        'Werwölfe: Sie sind in der Überzahl, oder gleich viele und das Dorf hat kein Gegenspiel mehr (Hexe mit beiden Tränken, lebender Jäger oder lebender Dorf-Bürgermeister).',
+        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger oder ein lebender Dorf-Bürgermeister; bei einem Werwolf gegen die Hexe ihr Gifttrank.',
       witch:
-        'Ein Werwolf gegen die Hexe mit beiden Tränken nach einem Tag: Das Dorf gewinnt, weil sie sich retten und den Werwolf vergiften kann.',
+        'Ein Werwolf gegen die Hexe mit beiden Tränken, wenn als Nächstes eine Nacht kommt: Das Dorf gewinnt, weil sie sich retten und den Werwolf vergiften kann.',
       lovers: 'Liebespaar: Ein Paar aus verschiedenen Teams ist als Letztes übrig.',
       joker: 'Joker: vom Dorf herausgewählt.',
       draw: 'Unentschieden: Niemand lebt mehr.',

@@ -95,15 +95,15 @@ export const en = {
         'Night: everyone closes their eyes. In this order the Werewolves, the Seer, the Witch, the Guard and the Harlot wake up; roles that are dead or not in the game are skipped.',
       morning:
         'Morning: the night victims are announced together with their role. Then a discussion time runs (set by the host, 60 seconds by default) before voting opens.',
-      vote: 'Day vote: every living player votes for a player or abstains. If more than half abstain, nobody is eliminated. Otherwise the leader needs a simple majority of the votes cast. On a tie the Mayor decides if they voted for one of the tied players, otherwise there is a revote among them; a second tie is decided at random.',
-      next: 'The eliminated player reveals their role. After a Hunter shot or a Mayor succession the host continues to the next night.',
-      host: 'The host can skip waiting times, night steps, Amor, the Hunter shot and the Mayor succession if a player does not react. Disconnected players never block the game.',
+      vote: "Day vote: every living player votes for a player or abstains. If more than half abstain, nobody is eliminated. Otherwise the leader needs a simple majority of the votes cast. On a tie the Mayor's vote counts double if they voted for one of the tied players (the majority rule still applies); if it stays tied, there is a revote among the tied players, and a second tie is decided at random.",
+      next: 'The eliminated player reveals their role. Once a possible Hunter shot or Mayor succession is done, the host starts the next night.',
+      host: 'The host can skip waiting times, night steps, Amor, the Hunter shot and the Mayor succession if a player does not react, and can end a vote early once more than half have not voted (they count as abstentions). Disconnected players never block the popups or the votes.',
     },
     activeTitle: 'Roles',
     passiveTitle: 'Additional role',
     roles: {
       werewolf:
-        'Wakes up with the other Werewolves every night; they know each other. Together they pick a victim by majority, a tie is decided at random. If all of them abstain, a random non-Werewolf is attacked. Werewolves cannot attack each other.',
+        'Wakes up with the other Werewolves every night; they know each other. Together they pick a victim: the player with the most votes, a tie is decided at random. If all of them abstain, a random non-Werewolf is attacked. Werewolves cannot attack each other.',
       seer: 'Each night inspects another living player and learns whether they are a Werewolf. The result stays on screen until "Got it" is tapped.',
       witch:
         "Sees the Werewolves' victim. Has one healing potion (saves the victim, also herself) and one poison (kills any other player) for the whole game; both can be used in the same night. She cannot poison herself.",
@@ -114,7 +114,7 @@ export const en = {
       hunter:
         'When the Hunter dies, at night or by vote, they shoot one living player (60 seconds to choose, otherwise no shot). A shot Hunter shoots as well.',
       armor:
-        'Amor links two other players as Lovers before the first night. If one Lover dies, the other dies of heartbreak. Lovers from different teams play for themselves and win as the last two alive.',
+        'Amor links two other players as Lovers before the first night. If one Lover dies, the other dies of heartbreak. Lovers from different teams play for themselves and win as the last two alive; a Werewolf in such a couple no longer counts for the pack.',
       joker:
         'Neutral. If the village votes the Joker out, the Joker wins at once. Dying at night is just a death.',
       villager: 'No special ability. Discuss, find the Werewolves and vote them out.',
@@ -125,9 +125,9 @@ export const en = {
     win: {
       village: 'Village: all Werewolves are dead.',
       wolves:
-        'Werewolves: they outnumber the other living players, or they are equal in number and the village has no counterplay left (a Witch with both potions, a living Hunter or a living village Mayor).',
+        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter or a living village Mayor; with one Werewolf against the Witch, her poison.',
       witch:
-        'One Werewolf against the Witch with both potions after a day: the village wins, because she can save herself and poison the Werewolf.',
+        'One Werewolf against the Witch with both potions when a night comes next: the village wins, because she can save herself and poison the Werewolf.',
       lovers: 'Lovers: a couple from different teams are the last two alive.',
       joker: 'Joker: voted out by the village.',
       draw: 'Draw: nobody is left alive.',

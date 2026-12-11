@@ -323,9 +323,9 @@ onBeforeUnmount(() => {
       </section>
 
       <PlayersPanel :socket="socket" />
+      <RulesPanel v-if="phase === 'lobby'" />
       <LogsPanel :socket="socket" />
       <HostControlPanel :socket="socket" />
-      <RulesPanel v-if="phase === 'lobby'" />
 
       <!-- Overlays -->
       <Teleport to="body">
