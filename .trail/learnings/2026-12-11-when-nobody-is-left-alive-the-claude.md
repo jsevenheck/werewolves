@@ -3,7 +3,7 @@ title: "When nobody is left alive the game ends in a draw at once, even if a Hun
 author: Claude
 date: 2026-12-11
 branch: claude/eloquent-gates-4qmxww
-cost: { minutes: 23, tokens: 303217 }
+cost: { minutes: 28, tokens: 345943 }
 id: l-a6acdf5d
 scope: repo
 status: active
@@ -24,6 +24,8 @@ touches:
 ## Decided
 - If a death chain (poison, Lovers' heartbreak, Hunter shot) leaves nobody alive, the draw is decided right away. Before, a dead Hunter or Mayor still got a 60s prompt with no possible target, and the draw only came after the timeout.
 - "The village never wins while a Werewolf lives" is NOT a valid invariant here: the Witch with both potions against one Werewolf before a night is a village win (owner's rule). Winner invariant tests must allow exactly that exception.
+- Owner's call: when the Mayor dies and the game is already decided (e.g. the Mayor was the last Werewolf), the game ends at once instead of first asking the dead Mayor for a successor (up to 60s). The succession still runs when a Werewolf parity is open, because a living village Mayor is counterplay there.
+- The dying Mayor's popup shows a countdown like the Hunter's.
 
 ## Watch out
 - Unit-test rooms that contain only the dying Hunter (or the Hunter and their Lover) now end in a draw instead of opening a Hunter prompt. Give such fixtures one surviving player when the test is about the prompt.
@@ -37,3 +39,7 @@ In the code: resolveDeaths in server/src/managers/deathManager.ts (alive check b
 - Text-based i18n checks must run statically (every key used in code exists in en and de): the E2E helpers locate elements by English text, so a German browser run does not work with them.
 
 In the code: e2e/helpers.ts (advanceToDay, submitHunterShot, findMayorPromptPage, submitMayorSelection); a throwaway soak spec with a local Playwright config whose launchOptions.executablePath points at the preinstalled Chromium.
+- The winner check counts a pending succession as village counterplay. That is what keeps the parity case open; do not drop that condition when touching the winner check.
+- Test rooms for the succession need a living Werewolf that is outnumbered; a room without Werewolves now ends with a village win instead of starting the succession.
+
+In the code: startNextMayorSelection in server/src/managers/mayorManager.ts (checkWinners before the prompt); hasPendingMayorSelection in checkWinners (deathManager.ts); mayorSelectionEndsAt in core/src/types.ts, sanitizeRoom and MayorSelectionOverlay.vue.
