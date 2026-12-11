@@ -41,7 +41,8 @@ export const en = {
     gotIt: 'Got it!',
     host: 'Host',
     kick: 'Kick',
-    lover: 'Lover: {name}',
+    lover:
+      'Lover: {name}. If one of you dies, so does the other. From different teams, you win together as the last two alive.',
     player: 'Player: {name}',
     ready: "I'm Ready",
     selectPlayer: 'Select player',
@@ -299,7 +300,9 @@ export const en = {
       allWerewolvesDead: 'All Werewolves are dead.',
       wolvesMajority: 'Werewolves have the majority.',
       wolvesParity: 'Werewolves reached parity.',
-      noPlayersRemainWolvesWin: 'No players remain; Werewolves win.',
+      noPlayersRemainDraw: 'No players remain; the game is a draw.',
+      loversLastStanding: 'The Lovers are the last ones standing.',
+      witchSavesHerself: 'The Witch saves herself and poisons the last Werewolf.',
       jokerVotedOut: 'Joker was voted out and laughs last!',
     },
     dayResults: {
@@ -353,6 +356,8 @@ export const en = {
     village: 'Village',
     neutral: 'Neutral',
     joker: 'Joker',
+    lovers: 'Lovers',
+    draw: 'Nobody (draw)',
   },
   phases: {
     lobby: 'Lobby',

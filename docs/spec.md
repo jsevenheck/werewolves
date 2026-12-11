@@ -21,7 +21,8 @@ Werewolves is a social deduction game where:
 - `name`: display name shown to others.
 - `role`: enum (`werewolf`, `seer`, `hunter`, `witch`, `armor`, `joker`, `guard`, `harlot`, `villager`).
 - `team`: derived team id for win logic (`wolves`, `village`, `neutral`). Joker players are
-  `neutral`; the `winner.team` can be `joker` when the Joker is voted out.
+  `neutral`; the `winner.team` can also be `joker` (Joker voted out), `lovers`
+  (a mixed couple is the last two alive) or `draw` (nobody is left).
 - `alive`: boolean.
 - `connected`: boolean for reconnect tracking.
 - `ready`: boolean for role-reveal readiness.
@@ -79,7 +80,7 @@ Werewolves is a social deduction game where:
 - `transitionTimer`: timeout for night-step transitions.
 - `phaseTimer`: timeout for phase transitions (postReveal/postMayor/postArmor/nightToDay/dayToNight).
 - `dayVoteResolved`: boolean, true after day vote resolves and all pending actions are done.
-- `winner`: `{team: 'village' | 'wolves' | 'joker', reason, reasonMessage?}` when ended.
+- `winner`: `{team: 'village' | 'wolves' | 'joker' | 'lovers' | 'draw', reason, reasonMessage?}` when ended.
   `reasonMessage` is an optional localization key + params for the winner reason.
 - `createdAt`: timestamp when room was created.
 - `lastActivityAt`: timestamp of last room activity (updated on each broadcast; used for automatic cleanup).
@@ -219,17 +220,28 @@ resolveDeaths():
     if role is hunter -> add to hunterShotQueue and start hunter shot prompt (60s timeout)
     if player is mayorId -> add to mayorSelectionQueue and start mayor succession prompt (60s timeout)
     if player is lover -> enqueue other lover death reason='died of heartbreak'
-  after queue empty check win conditions:
-    if no players remain:
-      if the final Hunter shot killed the last Werewolf (shot causality
-        recorded on the room, survives a deferred check e.g. mayor
-        succession) -> endGame('wolves', 'No players remain; Werewolves win')
-      else -> endGame('village', 'All wolves dead')
-    else if all wolves dead -> endGame('village', 'All wolves dead')
-    else if wolves > others (strict majority):
-      endGame('wolves', 'Werewolves have the majority')
-    else if wolves == others (parity):
-      if exactly one wolf and one other player remain -> endGame('wolves', 'Werewolves reached parity')
+  after queue empty check win conditions (skipped while a Hunter shot or
+  Mayor succession is pending; checked again once they finish):
+    if no players remain -> endGame('draw', 'No players remain; the game is a draw')
+    mixedCouple = both Lovers alive and on different teams (e.g. Werewolf + Villager,
+      or Joker + anyone)
+    if mixedCouple and the Lovers are the only players alive
+      -> endGame('lovers', 'The Lovers are the last ones standing')
+    if all wolves dead (including a Werewolf Lover) -> endGame('village', 'All wolves dead')
+    pack = living Werewolves, excluding a Werewolf in a mixed couple (it plays
+      for the couple, not the pack); others = all other living players
+    if pack is empty -> game continues (the village still has to find the Werewolf Lover)
+    if pack > others (strict majority) -> endGame('wolves', 'Werewolves have the majority')
+    if pack == others (parity):
+      if one Werewolf versus one player:
+        if that player is the Witch:
+          with both potions and a night coming next (checked outside the night
+            phase) -> endGame('village', 'The Witch saves herself and poisons
+            the last Werewolf'): the Werewolf must attack her, she heals
+            herself and poisons it
+          else if the poison is still available -> game continues (she can
+            still take the Werewolf with her; both dying is a draw)
+        otherwise -> endGame('wolves', 'Werewolves reached parity')
       otherwise check if village still has counterplay:
         - a living Witch with both potions available (counterplay only; the
           village never wins while a Werewolf is alive)
@@ -238,6 +250,7 @@ resolveDeaths():
         - a living village-aligned Mayor (a Werewolf or Joker Mayor is not village counterplay)
       if any of above true -> game continues
       else -> endGame('wolves', 'Werewolves reached parity')
+  endGame clears every pending Hunter/Mayor prompt and timer.
 
 HunterShot(targetId):
   wake the village with a public event before showing the hunter prompt

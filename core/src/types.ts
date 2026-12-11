@@ -1,6 +1,7 @@
 export type Role =
   'werewolf' | 'seer' | 'hunter' | 'witch' | 'armor' | 'joker' | 'guard' | 'harlot' | 'villager';
-export type Team = 'wolves' | 'village' | 'neutral' | 'joker';
+// 'joker', 'lovers' and 'draw' only appear as a game result (Winner.team).
+export type Team = 'wolves' | 'village' | 'neutral' | 'joker' | 'lovers' | 'draw';
 export type Phase = 'lobby' | 'roleReveal' | 'mayor' | 'armor' | 'night' | 'day' | 'ended';
 export type NightStep =
   'wolves' | 'seer' | 'witch' | 'guard' | 'harlot' | 'resolve' | 'transition' | null;
@@ -161,7 +162,6 @@ export interface Room {
    * Tracks a Werewolf hit during the current unresolved Hunter/death chain.
    * It is cleared once that chain finishes or a new game/night begins.
    */
-  finalHunterShotAtWerewolf?: boolean;
   createdAt: number;
   lastActivityAt: number;
 }

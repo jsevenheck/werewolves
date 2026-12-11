@@ -147,8 +147,12 @@ function getWinnerReasonMessage(winner: Winner | null): LocalizedMessage | null 
       return localizedMessage('server.winnerReasons.wolvesMajority');
     case 'Werewolves reached parity.':
       return localizedMessage('server.winnerReasons.wolvesParity');
-    case 'No players remain; Werewolves win.':
-      return localizedMessage('server.winnerReasons.noPlayersRemainWolvesWin');
+    case 'No players remain; the game is a draw.':
+      return localizedMessage('server.winnerReasons.noPlayersRemainDraw');
+    case 'The Lovers are the last ones standing.':
+      return localizedMessage('server.winnerReasons.loversLastStanding');
+    case 'The Witch saves herself and poisons the last Werewolf.':
+      return localizedMessage('server.winnerReasons.witchSavesHerself');
     case 'Joker was voted out and laughs last!':
       return localizedMessage('server.winnerReasons.jokerVotedOut');
     default:

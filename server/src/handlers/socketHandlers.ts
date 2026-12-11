@@ -814,15 +814,8 @@ function setupSocketHandlers(
     room.hunterShotEndsAt = null;
     queueDeath(room, targetId, 'shot by Hunter');
     room.awaitingHunterShot = null;
-    // Record the shot causality on the room so a deferred winner check
-    // (e.g. mayor succession for a Werewolf mayor) still awards the
-    // simultaneous final death to the Werewolf team.
-    room.finalHunterShotAtWerewolf =
-      room.finalHunterShotAtWerewolf === true || target.role === 'werewolf';
     const context = room.phase === 'night' ? 'night' : room.phase === 'day' ? 'day' : 'general';
-    resolveDeaths(room, context, (r) => broadcastRoom(r, io), io, {
-      finalHunterShotAtWerewolf: target.role === 'werewolf',
-    });
+    resolveDeaths(room, context, (r) => broadcastRoom(r, io), io);
     if (startNextHunterShot(room, (r) => broadcastRoom(r, io), io)) {
       return;
     }
@@ -878,7 +871,6 @@ function setupSocketHandlers(
     room.hunterShotTimer = null;
     room.hunterShotEndsAt = null;
     room.hunterShotQueue = [];
-    room.finalHunterShotAtWerewolf = false;
     Object.values(room.players).forEach((player) => {
       player.role = null;
       player.team = null;

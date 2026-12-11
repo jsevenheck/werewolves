@@ -41,7 +41,8 @@ export const de = {
     gotIt: 'Verstanden!',
     host: 'Host',
     kick: 'Entfernen',
-    lover: 'Liebespartner: {name}',
+    lover:
+      'Liebespartner: {name}. Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, gewinnt ihr gemeinsam als die letzten zwei Überlebenden.',
     player: 'Spieler: {name}',
     ready: 'Ich bin bereit',
     selectPlayer: 'Spieler auswählen',
@@ -306,7 +307,9 @@ export const de = {
       allWerewolvesDead: 'Alle Werwölfe sind tot.',
       wolvesMajority: 'Die Werwölfe haben die Mehrheit.',
       wolvesParity: 'Die Werwölfe haben Gleichstand erreicht.',
-      noPlayersRemainWolvesWin: 'Niemand ist mehr übrig; die Werwölfe gewinnen.',
+      noPlayersRemainDraw: 'Niemand ist mehr übrig; das Spiel endet unentschieden.',
+      loversLastStanding: 'Das Liebespaar ist als Letztes übrig.',
+      witchSavesHerself: 'Die Hexe rettet sich selbst und vergiftet den letzten Werwolf.',
       jokerVotedOut: 'Der Joker wurde herausgewählt und lacht zuletzt!',
     },
     dayResults: {
@@ -360,6 +363,8 @@ export const de = {
     village: 'Dorf',
     neutral: 'Neutral',
     joker: 'Joker',
+    lovers: 'Liebespaar',
+    draw: 'Niemand (Unentschieden)',
   },
   phases: {
     lobby: 'Lobby',

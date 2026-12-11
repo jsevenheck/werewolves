@@ -2038,7 +2038,6 @@ describe('socketHandlers restartGame', () => {
       transitionTimer: 2,
       hunterShotTimer: 3,
       hunterShotQueue: ['hunter'],
-      finalHunterShotAtWerewolf: true,
     } as unknown as Room;
     (getRoom as Mock).mockReturnValue(room);
     const { handlers, socket } = makeSocket();
@@ -2073,7 +2072,6 @@ describe('socketHandlers restartGame', () => {
     expect(room.transitionTimer).toBeNull();
     expect(room.hunterShotTimer).toBeNull();
     expect(room.hunterShotQueue).toEqual([]);
-    expect(room.finalHunterShotAtWerewolf).toBe(false);
     expect(room.logs[room.logs.length - 1].text).toBe('Game reset. Back to lobby.');
     Object.values(room.players).forEach((player) => {
       expect(player.role).toBeNull();
@@ -2158,9 +2156,7 @@ describe('socketHandlers hunterShoot', () => {
 
     expect(queueDeath).toHaveBeenCalledWith(room, 'v1', 'shot by Hunter');
     expect(room.awaitingHunterShot).toBeNull();
-    expect(resolveDeaths).toHaveBeenCalledWith(room, 'day', expect.any(Function), io, {
-      finalHunterShotAtWerewolf: false,
-    });
+    expect(resolveDeaths).toHaveBeenCalledWith(room, 'day', expect.any(Function), io);
     expect(startNextHunterShot).toHaveBeenCalledWith(room, expect.any(Function), io);
     // Day: the host proceeds to night manually once pending actions are done.
     expect(room.dayVoteResolved).toBe(true);
