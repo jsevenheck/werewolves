@@ -340,6 +340,24 @@ describe('nightManager', () => {
       expect(queueDeath).not.toHaveBeenCalledWith(room, 'h1', expect.any(String));
     });
 
+    // Owner's rule: visiting a Werewolf is harmless (unlike the English variants).
+    test('harlot survives visiting a werewolf', () => {
+      const room = makeRoom();
+      room.phaseStep = 'resolve';
+      room.wolfTarget = 'v1';
+      room.harlotVisitedTarget = 'w1';
+      room.players = {
+        v1: buildPlayer({ id: 'v1', role: 'villager', team: 'village', alive: true }),
+        w1: buildPlayer({ id: 'w1', role: 'werewolf', team: 'wolves', alive: true }),
+        h1: buildPlayer({ id: 'h1', role: 'harlot', team: 'village', alive: true }),
+      };
+
+      resolveNight(room, vi.fn(), undefined as never);
+
+      expect(queueDeath).toHaveBeenCalledWith(room, 'v1', 'eaten by Werewolves');
+      expect(queueDeath).not.toHaveBeenCalledWith(room, 'h1', expect.any(String));
+    });
+
     test('harlot survives a direct wolf attack while away visiting someone', () => {
       const room = makeRoom();
       room.phaseStep = 'resolve';
