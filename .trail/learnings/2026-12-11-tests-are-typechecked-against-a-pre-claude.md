@@ -3,7 +3,7 @@ title: "Tests are typechecked against a pre-ES2022 lib, so Array.at() is not ava
 author: Claude
 date: 2026-12-11
 branch: claude/pensive-heisenberg-toor1s
-cost: { minutes: 23, tokens: 358944 }
+cost: { minutes: 30, tokens: 435701 }
 id: l-c11ae845
 scope: repo
 status: active
@@ -31,6 +31,8 @@ In the code: checkWinners/endGame in server/src/managers/deathManager.ts; Winner
 - New narrator audio cannot be generated from the cloud container (the TTS service returns 403). The German postArmor script text changed; the mp3 must be regenerated locally with the German narrator tool, and the English clip still says "Lovers, open your eyes".
 
 In the code: resolveNight in server/src/managers/nightManager.ts (harlotAway); loversRevealPrompt in ui-vue/src/stores/game.ts + LoversRevealOverlay.vue; computeNarrationKey in ui-vue/src/utils/narrator.ts; ui-vue/src/assets/audio/scripts.de.json.
+- The socket handler tests partly mock the phase manager. A function from the real module, such as the one that starts the first night after the Lovers popup, still calls that module's own real helpers, not the mocks. Assert on the resulting room state (e.g. phase becomes night) instead of on the mocked helper.
+- Pinia is only installed in the ui-vue package. Root tests import it through the relative ui-vue node_modules path, which loads a second module instance, so setActivePinia does not reach the store. Pass the instance directly: useGameStore(createPinia()).
 
 ## Decided
 - The owner chose these rules to match the original game. A Lover couple from different teams wins as the last two alive. A Werewolf in such a couple does not count toward the pack's majority or parity, because otherwise the pack would win at once even though the couple can vote the other Werewolf out.
@@ -44,3 +46,6 @@ In the code: resolveNight in server/src/managers/nightManager.ts (harlotAway); l
 
 ## Tried and ruled out
 - Declaring the village winner whenever the Witch has both potions at parity: it awarded the village a win while 2 Werewolves were still alive.
+- A vitest alias for pinia: vitest resolves it, but typecheck still fails. Adding a tsconfig path for it was blocked in this environment, so the relative import is used instead.
+
+In the code: __tests__/socketHandlers.test.ts (vi.mock of phaseManager with importOriginal), __tests__/gameStore.test.ts.
