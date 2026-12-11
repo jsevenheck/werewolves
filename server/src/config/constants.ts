@@ -75,7 +75,7 @@ const ROLE_INFO: RoleInfo = {
     label: 'Guard',
     team: 'village',
     description:
-      'Each night protect one player from all attacks. Cannot protect the same player two nights in a row.',
+      'Each night protect another player from all attacks. Cannot protect the same player two nights in a row.',
   },
   harlot: {
     label: 'Harlot',

@@ -343,7 +343,8 @@ export const en = {
     },
     guard: {
       name: 'Guard',
-      description: 'Each night protect one player from all attacks.',
+      description:
+        'Each night protect another player from all attacks, never the same one two nights in a row.',
     },
     harlot: {
       name: 'Harlot',

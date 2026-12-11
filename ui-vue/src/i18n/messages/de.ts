@@ -349,7 +349,8 @@ export const de = {
     },
     guard: {
       name: 'Wächter',
-      description: 'Beschütze jede Nacht eine Person vor allen Angriffen.',
+      description:
+        'Beschütze jede Nacht eine andere Person vor allen Angriffen, nie zweimal hintereinander dieselbe.',
     },
     harlot: {
       name: 'Hure',
