@@ -3,6 +3,7 @@ import { localizedMessage } from '../utils/helpers';
 import { updateRoomActivity } from '../models/room';
 import { MAX_VISIBLE_LOGS } from '../config/constants';
 import { getAdminObserversForRoom, removeAdminObserver } from '../managers/adminManager';
+import { loversRevealProgress } from './phaseManager';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
 import type { LocalizedMessage, Room, RoomView, Player, Winner } from '../../../core/src/types';
 
@@ -95,6 +96,7 @@ function buildAdminRoomView(room: Room): RoomView {
     awaitingHunterShot: false,
     hunterShotPending: !!room.awaitingHunterShot,
     hunterShotEndsAt: null,
+    loversReveal: null,
     dayVoteResolved: room.dayVoteResolved,
     winner: localizeWinner(room.winner),
     logs: room.logs.slice(-MAX_VISIBLE_LOGS).map((log) => ({
@@ -267,6 +269,14 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     awaitingHunterShot: room.awaitingHunterShot === viewerId,
     hunterShotPending: !!room.awaitingHunterShot,
     hunterShotEndsAt: room.awaitingHunterShot === viewerId ? room.hunterShotEndsAt : null,
+    loversReveal:
+      room.phaseTransition === 'postArmor' && room.lovers
+        ? {
+            endsAt: room.loversRevealEndsAt,
+            ...loversRevealProgress(room),
+            youAcknowledged: room.loversAcknowledged.includes(viewerId),
+          }
+        : null,
     dayVoteResolved: room.dayVoteResolved,
     winner: localizeWinner(room.winner),
     logs,

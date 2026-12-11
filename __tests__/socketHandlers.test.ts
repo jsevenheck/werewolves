@@ -2129,6 +2129,63 @@ describe('socketHandlers restartGame', () => {
   });
 });
 
+describe('socketHandlers acknowledgeLovers', () => {
+  const io = { sockets: { sockets: new Map() } } as unknown as any;
+  const makeRoom = () =>
+    ({
+      code: 'ABCD',
+      hostId: 'p1',
+      phase: 'armor',
+      phaseStep: null,
+      phaseTransition: 'postArmor',
+      lovers: { aId: 'p1', bId: 'p2' },
+      loversAcknowledged: [],
+      loversRevealEndsAt: Date.now() + 30_000,
+      players: {
+        p1: { id: 'p1', alive: true, connected: true, socketId: 'socket-1' },
+        p2: { id: 'p2', alive: true, connected: true, socketId: 'socket-2' },
+        p3: { id: 'p3', alive: true, connected: false, socketId: null },
+      },
+    }) as unknown as Room;
+
+  test('starts the first night once every connected player confirmed', () => {
+    const room = makeRoom();
+    (getRoom as Mock).mockReturnValue(room);
+    const first = makeSocket();
+    first.socket.id = 'socket-1';
+    setupSocketHandlers(io, first.socket as any);
+    const second = makeSocket();
+    second.socket.id = 'socket-2';
+    setupSocketHandlers(io, second.socket as any);
+
+    first.handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p1' });
+    first.handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p1' });
+    expect(room.loversAcknowledged).toEqual(['p1']);
+    expect(room.phaseTransition).toBe('postArmor');
+
+    second.handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p2' });
+    expect(room.phaseTransition).toBeNull();
+    expect(room.phase).toBe('night');
+    clearTimeout(room.transitionTimer ?? undefined);
+  });
+
+  test('ignores confirmations outside the Lovers popup and from other sockets', () => {
+    const room = makeRoom();
+    room.phaseTransition = 'dayToNight';
+    (getRoom as Mock).mockReturnValue(room);
+    const { handlers, socket } = makeSocket();
+    socket.id = 'socket-1';
+    setupSocketHandlers(io, socket as any);
+
+    handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p1' });
+    expect(room.loversAcknowledged).toEqual([]);
+
+    room.phaseTransition = 'postArmor';
+    handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p2' });
+    expect(room.loversAcknowledged).toEqual([]);
+  });
+});
+
 describe('socketHandlers hunterShoot', () => {
   const io = { sockets: { sockets: new Map() } } as unknown as any;
 

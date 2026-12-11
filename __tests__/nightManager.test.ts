@@ -64,6 +64,8 @@ const makeRoom = (): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  loversAcknowledged: [],
+  loversRevealEndsAt: null,
   lastNightDeaths: [],
   lastDayDeaths: [],
   lastDayMessage: null,

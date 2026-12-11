@@ -1,24 +1,49 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../../stores/game';
 import { useGameI18n } from '../../composables/useGameI18n';
+import type { TypedSocket } from '../../composables/useSocket';
 
 // Reuses the role-reveal overlay styles (global in RoleRevealOverlay.vue).
+const props = defineProps<{ socket: TypedSocket }>();
 const store = useGameStore();
 const { t } = useGameI18n();
-const { room } = storeToRefs(store);
+const { room, roomCode, playerId } = storeToRefs(store);
 
 const loverName = computed(() => room.value?.loverName ?? null);
+const progress = computed(() => room.value?.loversReveal ?? null);
 
-function dismiss() {
+const now = ref(Date.now());
+let timer: ReturnType<typeof setInterval> | null = null;
+const remainingSeconds = computed(() => {
+  const endsAt = progress.value?.endsAt;
+  if (!endsAt) return null;
+  return Math.max(0, Math.ceil((endsAt - now.value) / 1000));
+});
+
+function confirm() {
   store.loversRevealPrompt = false;
+  // The first night starts early once every connected player confirmed.
+  if (!playerId.value || !progress.value) return;
+  props.socket.emit('acknowledgeLovers', { roomCode: roomCode.value, playerId: playerId.value });
 }
+
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer);
+});
 </script>
 
 <template>
-  <div class="role-reveal-overlay lovers-reveal-overlay" @click.self="dismiss">
+  <div id="lovers-overlay" class="role-reveal-overlay">
     <div class="panel role-reveal-panel">
+      <div v-if="remainingSeconds !== null" class="overlay-timer">{{ remainingSeconds }}s</div>
       <p class="role-reveal-greeting">{{ t('overlays.loversTitle') }}</p>
       <template v-if="loverName">
         <h2 class="role-reveal-name" style="color: #f472b6">
@@ -30,7 +55,15 @@ function dismiss() {
         {{ t('overlays.loversNotInLove') }}
       </h2>
       <p class="role-reveal-player-name">{{ t('overlays.loversHint') }}</p>
-      <button type="button" class="role-reveal-btn" @click="dismiss">
+      <p v-if="progress" class="role-reveal-player-name">
+        {{
+          t('overlays.loversProgress', {
+            acknowledged: progress.acknowledged,
+            required: progress.required,
+          })
+        }}
+      </p>
+      <button id="lovers-confirm-btn" type="button" class="role-reveal-btn" @click="confirm">
         {{ t('common.gotIt') }}
       </button>
     </div>

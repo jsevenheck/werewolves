@@ -30,6 +30,7 @@ import {
   notifyLovers,
   holdDayToNightTransition,
   beginDay,
+  tryFinishLoversReveal,
 } from '../managers/phaseManager';
 import {
   tryFinalizeWolfVote,
@@ -128,6 +129,7 @@ function detachSocketFromRoom(
   if (room.phase === 'mayor' && player.alive) {
     tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
   }
+  if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
   broadcastRoom(room, io);
 }
 
@@ -381,6 +383,18 @@ function setupSocketHandlers(
       localizedMessage('server.logs.loversChosenPublic')
     );
     schedulePhaseTransition(room, 'postArmor', (r) => broadcastRoom(r, io));
+  });
+
+  socket.on('acknowledgeLovers', ({ roomCode, playerId }) => {
+    const room = getRoom(roomCode);
+    if (!room || room.phaseTransition !== 'postArmor' || !room.lovers) return;
+    if (!getPlayerForSocket(room, playerId, socket.id)) return;
+    if (!room.loversAcknowledged.includes(playerId)) {
+      room.loversAcknowledged.push(playerId);
+    }
+    if (!tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) {
+      broadcastRoom(room, io);
+    }
   });
 
   socket.on('submitWolfVote', ({ roomCode, playerId, targetId }) => {
@@ -871,6 +885,8 @@ function setupSocketHandlers(
     room.hunterShotTimer = null;
     room.hunterShotEndsAt = null;
     room.hunterShotQueue = [];
+    room.loversAcknowledged = [];
+    room.loversRevealEndsAt = null;
     Object.values(room.players).forEach((player) => {
       player.role = null;
       player.team = null;
@@ -1081,6 +1097,11 @@ function setupSocketHandlers(
       }
     }
 
+    // The departed player no longer blocks the Lovers popup.
+    if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) {
+      cb?.({ ok: true });
+      return;
+    }
     broadcastRoom(room, io);
     cb?.({ ok: true });
   });
@@ -1173,6 +1194,7 @@ function setupSocketHandlers(
         advanceNightStep(room, (r) => broadcastRoom(r, io), io);
         return;
       }
+      if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
       broadcastRoom(room, io);
     }, RECONNECT_GRACE_MS);
     pendingDisconnects.set(playerId, timer);

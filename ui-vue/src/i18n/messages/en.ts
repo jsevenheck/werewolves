@@ -206,6 +206,8 @@ export const en = {
       'If one of you dies, so does the other. If you are on different teams, you win together as the last two alive.',
     loversNotInLove: 'You were not chosen. You are not in love.',
     loversHint: 'Close your eyes again after reading.',
+    loversProgress:
+      '{acknowledged}/{required} players ready. The night starts when everyone is ready.',
   },
   notifications: {
     unableSubmitMissing: 'Unable to submit vote: missing player state.',

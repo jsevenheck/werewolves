@@ -32,7 +32,7 @@ Manual and automated testing expectations for the Werewolves game.
 - **Harlot dies visiting wolf victim**: Configure a Harlot, let them visit the wolf's target during night; confirm the Harlot dies along with the wolf's victim.
 - **Harlot survives visiting non-victim**: Harlot visits someone who is not the wolf's target; confirm the Harlot survives.
 - **Harlot away from home**: Wolves target the Harlot while she visits someone else; confirm nobody dies. If she stays home (picks herself), the wolves kill her.
-- **Lovers popup**: After Amor links two players, every player sees a popup: the Lovers see their partner, everyone else sees "not in love"; it closes on "Got it" or when the wolves wake.
+- **Lovers popup**: After Amor links two players, every player sees a popup: the Lovers see their partner, everyone else sees "not in love"; the night starts as soon as all connected players pressed "Got it", or after 30 seconds at the latest; a disconnected player does not block it.
 - **Harlot survives when guard protects wolf target**: Harlot visits wolf's target but the Guard protected that target; confirm both the target and the Harlot survive.
 - **dayVoteResolved flow**: After a day vote resolves (or abstain), and all actions complete (hunter shots, mayor succession), confirm the host sees 'Proceed to Night' button. Verify the button only appears after all pending actions are finished and that clicking it transitions to night.
 - **Closed day vote**: After the host ends voting early, verify late votes are ignored, including while `dayToNight` is pending. Hunter and Mayor follow-up prompts must finish before another vote or phase transition can be accepted.

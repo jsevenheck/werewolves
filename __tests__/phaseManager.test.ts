@@ -3,8 +3,11 @@ import {
   scheduleNightStep,
   schedulePhaseTransition,
   advanceFromReveal,
+  tryFinishLoversReveal,
 } from '../server/src/managers/phaseManager';
 import type { Player, Room, RoleConfig } from '../core/src/types';
+
+const NIGHT_AND_TIMEOUT_MS = 60_000;
 
 const makeRoom = (): Room => ({
   code: 'ABCD',
@@ -19,6 +22,8 @@ const makeRoom = (): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  loversAcknowledged: [],
+  loversRevealEndsAt: null,
   wolfVotes: { stale: 'x' },
   wolfTarget: 'old',
   healedTarget: null,
@@ -206,5 +211,67 @@ describe('phaseManager', () => {
     expect(room.phase).toBe('night');
     expect(room.phaseStep).toBe('wolves');
     expect(broadcastRoom).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Lovers popup after Amor (postArmor)', () => {
+    const withLovers = () => {
+      const room = makeRoom();
+      room.phase = 'armor';
+      room.players = {
+        a: buildPlayer({ id: 'a', connected: true }),
+        b: buildPlayer({ id: 'b', connected: true }),
+        c: buildPlayer({ id: 'c', connected: true }),
+        off: buildPlayer({ id: 'off', connected: false }),
+      };
+      room.lovers = { aId: 'a', bId: 'b' };
+      return room;
+    };
+
+    test('waits up to 30 seconds, then starts the first night', () => {
+      vi.useFakeTimers();
+      const room = withLovers();
+      const broadcastRoom = vi.fn();
+
+      schedulePhaseTransition(room, 'postArmor', broadcastRoom);
+      expect(room.loversRevealEndsAt).not.toBeNull();
+
+      vi.advanceTimersByTime(29_000);
+      expect(room.phase).toBe('armor');
+      vi.advanceTimersByTime(1_000);
+      expect(room.phase).toBe('night');
+      expect(room.loversRevealEndsAt).toBeNull();
+      vi.useRealTimers();
+    });
+
+    test('starts the night early once every connected player confirmed', () => {
+      vi.useFakeTimers();
+      const room = withLovers();
+      const broadcastRoom = vi.fn();
+      schedulePhaseTransition(room, 'postArmor', broadcastRoom);
+
+      room.loversAcknowledged = ['a', 'b'];
+      expect(tryFinishLoversReveal(room, broadcastRoom)).toBe(false);
+      expect(room.phaseTransition).toBe('postArmor');
+
+      // The disconnected player does not block.
+      room.loversAcknowledged.push('c');
+      expect(tryFinishLoversReveal(room, broadcastRoom)).toBe(true);
+      expect(room.phase).toBe('night');
+      expect(room.phaseTransition).toBeNull();
+
+      // The pending 30s timeout must not start a second night.
+      vi.advanceTimersByTime(NIGHT_AND_TIMEOUT_MS);
+      expect(room.phaseStep).toBe('wolves');
+      vi.useRealTimers();
+    });
+
+    test('without Lovers (Amor skipped) nothing waits for confirmations', () => {
+      const room = withLovers();
+      room.lovers = null;
+      schedulePhaseTransition(room, 'postArmor', vi.fn());
+      expect(room.loversRevealEndsAt).toBeNull();
+      expect(tryFinishLoversReveal(room, vi.fn())).toBe(false);
+      clearTimeout(room.phaseTimer ?? undefined);
+    });
   });
 });

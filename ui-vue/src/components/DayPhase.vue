@@ -27,8 +27,10 @@ const lastDayMessage = computed(() =>
     ? localizeMessage(room.value.lastDayMessageI18n, room.value.lastDayMessage ?? '')
     : null
 );
+// Pending flags are room-wide; awaitingHunterShot/awaitingMayorSelection are
+// only true for the one player who must act.
 const awaitingActions = computed(() => {
-  return !!room.value?.awaitingHunterShot || !!room.value?.awaitingMayorSelection;
+  return !!room.value?.hunterShotPending || !!room.value?.mayorSelectionPending;
 });
 const yourVote = computed(() => room.value?.voteState?.yourVote);
 const hasVoted = computed(() => yourVote.value !== undefined);

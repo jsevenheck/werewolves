@@ -81,6 +81,10 @@ function computeNarrationKey(room: RoomView): NarrationKey {
     if (room.phaseTransition === 'postMayor') {
       return 'night';
     }
+    // Amor was skipped: there are no Lovers to wake, just keep everyone asleep.
+    if (room.phaseTransition === 'postArmor' && !room.loversAssigned) {
+      return 'night';
+    }
     return room.phaseTransition;
   }
   if (room.phase === 'night' && room.phaseStep) {

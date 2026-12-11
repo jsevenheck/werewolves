@@ -119,7 +119,12 @@ export const useGameStore = defineStore('werewolves-game', {
       // Amor is done: every player (not only the Lovers) gets a popup so
       // nobody can tell from the table who was chosen.
       const wasNotPostArmor = this.room?.phaseTransition !== 'postArmor';
-      if (wasNotPostArmor && room.phaseTransition === 'postArmor' && room.loversAssigned) {
+      if (
+        wasNotPostArmor &&
+        room.phaseTransition === 'postArmor' &&
+        room.loversAssigned &&
+        !room.loversReveal?.youAcknowledged
+      ) {
         this.loversRevealPrompt = true;
       }
 

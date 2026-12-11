@@ -56,6 +56,7 @@ const baseRoom = (): RoomView => ({
   awaitingHunterShot: false,
   hunterShotPending: false,
   hunterShotEndsAt: null,
+  loversReveal: null,
   winner: null,
   logs: [],
   guardedTarget: null,
@@ -157,6 +158,15 @@ describe('computeNarrationKey', () => {
     ];
 
     expect(sequence.map(computeNarrationKey).filter(Boolean)).toEqual(['night', 'armor']);
+  });
+
+  test('does not wake the Lovers when Amor was skipped', () => {
+    expect(
+      computeNarrationKey(buildRoom({ phaseTransition: 'postArmor', loversAssigned: true }))
+    ).toBe('postArmor');
+    expect(
+      computeNarrationKey(buildRoom({ phaseTransition: 'postArmor', loversAssigned: false }))
+    ).toBe('night');
   });
 
   test('bundles every active narration cue in both supported locales', () => {

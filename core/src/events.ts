@@ -58,6 +58,7 @@ export interface ClientToServerEvents {
     cb?: (response: { ok?: true; name?: string; result?: string } | ErrorResponse) => void
   ) => void;
   seerContinue: (payload: { roomCode: string; playerId: string }) => void;
+  acknowledgeLovers: (payload: { roomCode: string; playerId: string }) => void;
   submitWitchDecision: (payload: {
     roomCode: string;
     playerId: string;

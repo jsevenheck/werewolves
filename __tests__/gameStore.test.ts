@@ -34,6 +34,19 @@ describe('game store Lovers popup', () => {
     expect(store.loversRevealPrompt).toBe(false);
   });
 
+  test('does not reopen after a reconnect for a player who already confirmed', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(
+      view({
+        phase: 'armor',
+        phaseTransition: 'postArmor',
+        loversAssigned: true,
+        loversReveal: { endsAt: null, acknowledged: 1, required: 5, youAcknowledged: true },
+      })
+    );
+    expect(store.loversRevealPrompt).toBe(false);
+  });
+
   test('stays closed when Amor was skipped', () => {
     const store = useGameStore(createPinia());
     store.updateRoom(view({ phase: 'armor', phaseTransition: 'postArmor', loversAssigned: false }));

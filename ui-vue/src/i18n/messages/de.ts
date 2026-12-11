@@ -209,6 +209,8 @@ export const de = {
       'Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, gewinnt ihr gemeinsam als die letzten zwei Überlebenden.',
     loversNotInLove: 'Amor hat dich nicht gewählt. Du bist nicht verliebt.',
     loversHint: 'Schließe danach wieder die Augen.',
+    loversProgress:
+      '{acknowledged}/{required} Spieler bereit. Die Nacht beginnt, wenn alle bereit sind.',
   },
   notifications: {
     unableSubmitMissing: 'Stimme kann nicht abgegeben werden: Spielerdaten fehlen.',

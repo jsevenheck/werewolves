@@ -75,6 +75,8 @@ Werewolves is a social deduction game where:
 - `hunterShotEndsAt`: timestamp for hunter shot timeout UI, or null.
 - `hunterShotTimer`: timeout for hunter shot (60 seconds; auto-skips if no target selected).
 - `hunterShotQueue`: queue of hunter death events awaiting shot prompts.
+- `loversAcknowledged`: players who confirmed the Lovers popup during `postArmor`.
+- `loversRevealEndsAt`: timestamp when the Lovers popup times out, or null.
 - `phaseTransition`: pending phase transition kind (`postReveal`, `postMayor`, `postArmor`, `nightToDay`, `dayToNight`) or null.
 - `nextNightStep`: when `phaseStep` is `transition`, the next step to enter.
 - `transitionTimer`: timeout for night-step transitions.
@@ -117,8 +119,15 @@ loop:
       postArmor: if Lovers were chosen, EVERY player gets a popup (so nobody
         can tell from the table who was chosen): Lovers see their partner's
         name and the shared-fate / mixed-couple rule, everyone else sees
-        "you are not in love". The popup closes on "Got it" or when the
-        Werewolves are woken; the partner also stays on the role card.
+        "you are not in love". "Got it" sends `acknowledgeLovers`; the first
+        night starts as soon as every CONNECTED player confirmed, or after
+        30 seconds (LOVERS_REVEAL_TIMEOUT_MS; 0 in E2E), whichever is first.
+        Disconnected/leaving players never block it; the host can still skip.
+        A player who already confirmed does not get the popup again after a
+        reconnect. The popup closes on "Got it" or when the Werewolves are
+        woken; the partner also stays on the role card.
+        Without Lovers (Amor skipped) postArmor keeps its ~10s delay and the
+        narrator plays the "everyone close your eyes" clip instead.
     night (step machine):
       if step='wolves':
         collect werewolf votes until all submitted
@@ -162,7 +171,7 @@ loop:
         - night step transitions: ~3s
         - postReveal: ~6s
         - postMayor: ~5s
-        - postArmor: ~10s
+        - postArmor: ~10s, or up to 30s waiting for the Lovers popup
         - night_resolve: ~6s
         - nightToDay: ~3s
         - dayToNight: ~6s

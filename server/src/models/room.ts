@@ -70,6 +70,8 @@ function createRoom(
     phaseTimer: null,
     hunterShotTimer: null,
     hunterShotEndsAt: null,
+    loversAcknowledged: [],
+    loversRevealEndsAt: null,
     hunterShotQueue: [],
     createdAt: now,
     lastActivityAt: now,

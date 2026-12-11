@@ -158,10 +158,10 @@ export interface Room {
   hunterShotTimer: NodeJS.Timeout | null;
   hunterShotEndsAt: number | null;
   hunterShotQueue: string[];
-  /**
-   * Tracks a Werewolf hit during the current unresolved Hunter/death chain.
-   * It is cleared once that chain finishes or a new game/night begins.
-   */
+  /** Players who confirmed the Lovers popup during postArmor. */
+  loversAcknowledged: string[];
+  /** When the postArmor Lovers popup times out (ms), or null. */
+  loversRevealEndsAt: number | null;
   createdAt: number;
   lastActivityAt: number;
 }
@@ -243,6 +243,13 @@ export interface RoomView {
   awaitingHunterShot: boolean;
   hunterShotPending: boolean;
   hunterShotEndsAt: number | null;
+  /** Lovers popup progress while postArmor waits for confirmations. */
+  loversReveal: {
+    endsAt: number | null;
+    acknowledged: number;
+    required: number;
+    youAcknowledged: boolean;
+  } | null;
   dayVoteResolved: boolean;
   winner: Winner | null;
   logs: RoomViewLog[];

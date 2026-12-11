@@ -13,6 +13,7 @@ import {
   POST_REVEAL_DELAY_MS,
   POST_MAYOR_DELAY_MS,
   POST_ARMOR_DELAY_MS,
+  LOVERS_REVEAL_TIMEOUT_MS,
 } from '@shared/constants';
 
 import Landing from './components/Landing.vue';
@@ -125,6 +126,7 @@ const transitionMessage = computed(() => {
 
 const transitionDurationSeconds = computed(() => {
   if (!phaseTransition.value) return 0;
+  if (store.room?.loversReveal) return Math.round(LOVERS_REVEAL_TIMEOUT_MS / 1000);
   return Math.round((transitionDurations[phaseTransition.value] ?? NIGHT_TO_DAY_DELAY_MS) / 1000);
 });
 
@@ -326,7 +328,7 @@ onBeforeUnmount(() => {
       <!-- Overlays -->
       <Teleport to="body">
         <RoleRevealOverlay v-if="roleRevealPrompt" />
-        <LoversRevealOverlay v-if="loversRevealPrompt" />
+        <LoversRevealOverlay v-if="loversRevealPrompt" :socket="socket" />
         <HunterOverlay v-if="hunterPrompt" :socket="socket" />
         <MayorSelectionOverlay v-if="mayorPrompt" :socket="socket" />
       </Teleport>
