@@ -24,6 +24,10 @@ touches:
 - broadcastRoom also sends the sanitized admin view to observers. Before, observers only got updates on admin actions (join, kick), so the "live" observer view froze on normal game progress.
 - When a player leaves or is kicked, a day vote or Mayor election that is complete without them is resolved before the win check, so its outcome counts (e.g. the Joker voted out wins instead of a pack parity win).
 - Werewolf votes on a removed player are deleted (the wolf chooses again); the wolf tally ignores targets that are gone.
+- Owner's answer: a protection the Guard already chose stays in effect for that night when the Guard leaves or is kicked, because a fixed Werewolf attack and the poison also survive a leave; otherwise leaving 1 ms before the night resolves would change who wins.
+- Owner's answer: a Mayor who leaves or is kicked, also right after the election, leaves the office empty (no succession, no new election), because a new election would need an extra phase and the game works without a Mayor.
+
+In the code: removePlayerFromGame in server/src/handlers/socketHandlers.ts (only lastGuardedTarget is cleared for a departing Guard; mayorId is set to null).
 
 ## Watch out
 - wolfTarget stays set after the night resolved, until the next night starts; a "night action pending" check must stop at the resolve step.
