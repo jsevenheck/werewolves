@@ -43,7 +43,7 @@ export const en = {
     host: 'Host',
     kick: 'Kick',
     lover:
-      'Lover: {name}. If one of you dies, so does the other. From different teams, you win together as the last two alive.',
+      'Lover: {name}. If one of you dies, so does the other. From different teams, you play for yourselves and win as soon as you outnumber everyone else (2 against 1).',
     player: 'Player: {name}',
     selectPlayer: 'Select player',
     selectTarget: 'Select target',

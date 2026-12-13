@@ -191,7 +191,8 @@ function loversRevealProgress(room: Room) {
 
 /** Starts the first night early once every connected player confirmed the Lovers popup. */
 function tryFinishLoversReveal(room: Room, broadcastRoom: (room: Room) => void): boolean {
-  // loversRevealEndsAt is only set while a Lovers popup is running.
+  // loversRevealEndsAt is set from Amor's choice until the first night starts (also
+  // after a Lover left: the minimum pause below is measured from it).
   if (room.phaseTransition !== 'postArmor' || !room.loversRevealEndsAt) return false;
   // A Lover left and the couple dissolved: nothing is left to confirm.
   if (room.lovers) {

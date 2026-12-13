@@ -43,7 +43,7 @@ export const de = {
     host: 'Host',
     kick: 'Entfernen',
     lover:
-      'Liebespartner: {name}. Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, gewinnt ihr gemeinsam als die letzten zwei Überlebenden.',
+      'Liebespartner: {name}. Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, spielt ihr für euch und gewinnt, sobald ihr in der Überzahl seid (2 gegen 1).',
     player: 'Spieler: {name}',
     selectPlayer: 'Spieler auswählen',
     selectTarget: 'Ziel auswählen',

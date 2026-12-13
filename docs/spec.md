@@ -22,7 +22,9 @@ Werewolves is a social deduction game where:
 - `role`: enum (`werewolf`, `seer`, `hunter`, `witch`, `armor`, `joker`, `guard`, `harlot`, `villager`).
 - `team`: derived team id for win logic (`wolves`, `village`, `neutral`). Joker players are
   `neutral`; the `winner.team` can also be `joker` (Joker voted out), `lovers`
-  (a mixed couple is the last two alive) or `draw` (nobody is left).
+  (a mixed couple outnumbers everyone else, see the win conditions under
+  resolveDeaths) or `draw` (nobody is left); `winner.coWinner` marks a shared
+  village + Lovers win.
 - `alive`: boolean.
 - `connected`: boolean for reconnect tracking.
 - `ready`: boolean for role-reveal readiness.
@@ -78,10 +80,13 @@ Werewolves is a social deduction game where:
 - `hunterShotQueue`: queue of hunter death events awaiting shot prompts.
 - `roleRevealEndsAt`: timestamp when the role popup at game start times out, or null.
 - `loversAcknowledged`: players who confirmed the Lovers popup during `postArmor`.
-- `loversRevealEndsAt`: timestamp when the Lovers popup times out, or null.
+- `loversRevealEndsAt`: timestamp when the Lovers popup times out (Amor's choice + 30s), or null. It stays
+  set until the first night starts, also after a Lover left and the popup closed, because the
+  narrator's minimum pause is measured from it.
 - `phaseTransition`: pending phase transition kind (`postReveal`, `postMayor`, `postArmor`, `nightToDay`, `dayToNight`) or null.
 - `nextNightStep`: when `phaseStep` is `transition`, the next step to enter.
-- `transitionTimer`: timeout for night-step transitions.
+- `transitionTimer`: timeout for night-step transitions; during `postArmor` also the minimum pause
+  before the first night when everyone confirmed the Lovers popup early.
 - `phaseTimer`: timeout for phase transitions (postReveal/postMayor/postArmor/nightToDay/dayToNight).
 - `dayVoteResolved`: boolean, true after day vote resolves and all pending actions are done.
 - `winner`: `{team: 'village' | 'wolves' | 'joker' | 'lovers' | 'draw', coWinner?: 'lovers', reason, reasonMessage?}` when ended (`coWinner` marks the shared village + Lovers win).
@@ -254,7 +259,8 @@ resolveDeaths():
     set public log to reveal victim + role only
     if role is hunter -> add to hunterShotQueue (only queued; the prompt starts after
       the whole chain incl. heartbreak has resolved, see below)
-    if player is mayorId -> add to mayorSelectionQueue and start mayor succession prompt (60s timeout)
+    if player is mayorId -> add to mayorSelectionQueue (only queued; the succession starts after
+      the chain and any Hunter shots, and only if the game is not decided yet, see below)
     if player is lover -> enqueue other lover death reason='died of heartbreak'
   if nobody is alive after the chain -> endGame('draw') at once (no Hunter shot
     or Mayor succession prompt without possible targets)
@@ -447,7 +453,7 @@ order; the same key twice in a row plays only once:
 | `postReveal` without Mayor                                     | `postReveal`                                                                  | close your eyes                                                                  |
 | `postMayor`                                                    | `night`                                                                       | everyone close your eyes (the election was eyes-open; Amor/Werewolves come next) |
 | `postArmor` with Lovers                                        | `postArmor`                                                                   | everyone open eyes, check the Lovers popup, close again                          |
-| `postArmor` without Lovers (Amor skipped)                      | `night`                                                                       | everyone keep your eyes closed                                                   |
+| `postArmor` without Lovers (Amor skipped, or a Lover left)     | `night`                                                                       | everyone keep your eyes closed                                                   |
 | `dayToNight`                                                   | `dayToNight`                                                                  | night falls, close your eyes                                                     |
 | `nightToDay`                                                   | silent                                                                        | the `day` clip follows                                                           |
 | night step `wolves`/`seer`/`witch`/`guard`/`harlot`            | `night_<step>`                                                                | that role wakes up                                                               |
