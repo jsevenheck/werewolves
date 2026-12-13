@@ -1038,8 +1038,10 @@ function setupSocketHandlers(
     }
 
     // Check win conditions after removing the player; a pending Hunter shot
-    // comes first (its resolution checks the winner afterwards).
-    if (!room.winner && !room.awaitingHunterShot) {
+    // comes first (its resolution checks the winner afterwards), unless nobody
+    // is left to shoot: then the draw is decided at once.
+    const anyoneAlive = Object.values(room.players).some((p) => p.alive);
+    if (!room.winner && (!room.awaitingHunterShot || !anyoneAlive)) {
       checkWinners(room);
     }
     if (room.winner) {

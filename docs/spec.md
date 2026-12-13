@@ -124,14 +124,22 @@ loop:
       schedule transition to night (postArmor)
       postArmor: if Lovers were chosen, EVERY player gets a popup (so nobody
         can tell from the table who was chosen): Lovers see their partner's
-        name and the shared-fate / mixed-couple rule, everyone else sees
-        "you are not in love". "Got it" sends `acknowledgeLovers`; the first
-        night starts as soon as every CONNECTED player confirmed, or after
-        30 seconds (LOVERS_REVEAL_TIMEOUT_MS; 0 in E2E), whichever is first.
+        name and the shared-fate / mixed-couple rule (a mixed couple wins once
+        it outnumbers everyone else), everyone else sees "you are not in love".
+        "Got it" sends `acknowledgeLovers`; the first night starts once every
+        CONNECTED player confirmed, but no earlier than POST_ARMOR_DELAY_MS
+        (~10s, 0 in E2E) after Amor's choice so the narrator's instruction is
+        not cut off, and at the latest after 30 seconds (LOVERS_REVEAL_TIMEOUT_MS;
+        0 in E2E). When that minimum pause ends the quorum is checked again: a
+        player who came back unconfirmed keeps the popup open until all
+        confirmed or the 30 seconds are over.
         Disconnected/leaving players never block it; the host can still skip.
-        A player who already confirmed does not get the popup again after a
-        reconnect. The popup closes on "Got it" or when the Werewolves are
-        woken; the partner also stays on the role card.
+        A Lover leaving dissolves the couple: the popup closes for everyone and
+        the night starts after the minimum pause. Amor leaving after the choice
+        keeps the running popup. After a resume the popup follows the server
+        state (open if not confirmed yet, closed if confirmed, e.g. in another
+        tab). The popup closes on "Got it" or when the Werewolves are woken; the
+        partner also stays on the role card.
         Without Lovers (Amor skipped) postArmor keeps its ~10s delay and the
         narrator plays the "everyone close your eyes" clip instead.
     night (step machine):
@@ -242,11 +250,14 @@ resolveDeaths():
     if already dead continue
     mark dead, append log
     set public log to reveal victim + role only
-    if role is hunter -> add to hunterShotQueue and start hunter shot prompt (60s timeout)
+    if role is hunter -> add to hunterShotQueue (only queued; the prompt starts after
+      the whole chain incl. heartbreak has resolved, see below)
     if player is mayorId -> add to mayorSelectionQueue and start mayor succession prompt (60s timeout)
     if player is lover -> enqueue other lover death reason='died of heartbreak'
   if nobody is alive after the chain -> endGame('draw') at once (no Hunter shot
     or Mayor succession prompt without possible targets)
+  otherwise, if no Hunter shot is running, start the next queued Hunter shot
+    (60s timeout)
   after queue empty check win conditions (skipped while a Hunter shot is
   pending; checked again once it finishes). Before a Mayor succession starts the
   win conditions are checked first: if the game is already decided (e.g. all

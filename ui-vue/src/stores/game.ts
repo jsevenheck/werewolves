@@ -107,26 +107,33 @@ export const useGameStore = defineStore('werewolves-game', {
     },
 
     updateRoom(room: RoomView) {
-      // After a resume a confirmation may have been lost: follow the snapshot.
+      // After a resume, follow the server snapshot in both directions: a lost
+      // confirmation reopens the popup, one made in another tab closes it.
       const resync = this.resyncPrompts;
       this.resyncPrompts = false;
-      // Detect transition into roleReveal phase to trigger the popup
-      const wasNotRoleReveal = resync || this.room?.phase !== 'roleReveal';
-      // Also reopens after a reconnect for a player who has not confirmed yet.
-      if (wasNotRoleReveal && room.phase === 'roleReveal' && !room.self?.ready) {
+
+      const roleOpen = room.phase === 'roleReveal' && !room.self?.ready;
+      if (resync) {
+        this.roleRevealPrompt = roleOpen;
+      } else if (this.room?.phase !== 'roleReveal' && roleOpen) {
+        // Entering the role reveal opens the popup.
         this.roleRevealPrompt = true;
       }
 
       // Amor is done: every player (not only the Lovers) gets a popup so
       // nobody can tell from the table who was chosen.
-      const wasNotPostArmor = resync || this.room?.phaseTransition !== 'postArmor';
-      if (
-        wasNotPostArmor &&
+      const loversOpen =
         room.phaseTransition === 'postArmor' &&
         room.loversAssigned &&
-        !room.loversReveal?.youAcknowledged
-      ) {
+        !room.loversReveal?.youAcknowledged;
+      if (resync) {
+        this.loversRevealPrompt = loversOpen;
+      } else if (this.room?.phaseTransition !== 'postArmor' && loversOpen) {
         this.loversRevealPrompt = true;
+      }
+      // A Lover left and the couple dissolved: nothing is left to confirm.
+      if (room.phaseTransition === 'postArmor' && !room.loversReveal) {
+        this.loversRevealPrompt = false;
       }
 
       this.room = room;

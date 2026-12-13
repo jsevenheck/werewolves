@@ -18,13 +18,22 @@ const view = (overrides: Partial<RoomView>): RoomView =>
     ...overrides,
   }) as unknown as RoomView;
 
+const progress = { acknowledged: 0, required: 3, youAcknowledged: false, endsAt: null };
+
 describe('game store Lovers popup', () => {
   test('opens for every player once Amor has chosen and closes when the wolves wake', () => {
     const store = useGameStore(createPinia());
     store.updateRoom(view({ phase: 'armor' }));
     expect(store.loversRevealPrompt).toBe(false);
 
-    store.updateRoom(view({ phase: 'armor', phaseTransition: 'postArmor', loversAssigned: true }));
+    store.updateRoom(
+      view({
+        phase: 'armor',
+        phaseTransition: 'postArmor',
+        loversAssigned: true,
+        loversReveal: progress,
+      })
+    );
     expect(store.loversRevealPrompt).toBe(true);
 
     store.updateRoom(view({ phase: 'night', phaseStep: 'transition', loversAssigned: true }));
@@ -101,5 +110,35 @@ describe('game store popups after a resume', () => {
     store.resyncPrompts = true;
     store.updateRoom(view({ phase: 'roleReveal', self: { ready: true } as RoomView['self'] }));
     expect(store.roleRevealPrompt).toBe(false);
+  });
+});
+
+describe('game store popups follow the server', () => {
+  test('a resume closes a popup that was confirmed in another tab', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(view({ phase: 'roleReveal', self: { ready: false } as RoomView['self'] }));
+    expect(store.roleRevealPrompt).toBe(true);
+    store.resyncPrompts = true;
+    store.updateRoom(view({ phase: 'roleReveal', self: { ready: true } as RoomView['self'] }));
+    expect(store.roleRevealPrompt).toBe(false);
+
+    const lovers = { phaseTransition: 'postArmor' as const, loversAssigned: true };
+    store.updateRoom(view({ ...lovers, loversReveal: progress }));
+    expect(store.loversRevealPrompt).toBe(true);
+    store.resyncPrompts = true;
+    store.updateRoom(view({ ...lovers, loversReveal: { ...progress, youAcknowledged: true } }));
+    expect(store.loversRevealPrompt).toBe(false);
+  });
+
+  test('the Lovers popup closes when a Lover leaves and the couple dissolves', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(
+      view({ phaseTransition: 'postArmor', loversAssigned: true, loversReveal: progress })
+    );
+    expect(store.loversRevealPrompt).toBe(true);
+    store.updateRoom(
+      view({ phaseTransition: 'postArmor', loversAssigned: false, loversReveal: null })
+    );
+    expect(store.loversRevealPrompt).toBe(false);
   });
 });

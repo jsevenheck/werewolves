@@ -125,11 +125,11 @@ export const en = {
     win: {
       village: 'Village: all Werewolves are dead (including a Werewolf in love).',
       wolves:
-        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter or a living village Mayor; with one Werewolf against the Witch, her poison.',
+        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living village Mayor or a Mayor succession still to come; with one Werewolf against the Witch, her poison.',
       witch:
         'One Werewolf against the Witch with both potions when a night comes next: the village wins, because she can save herself and poison the Werewolf.',
       lovers:
-        'Lovers: a couple from different teams outnumbers everyone else (2 against 1). If all Werewolves are dead and such a couple without a Werewolf survived (e.g. Joker and Villager), the village and the Lovers win together.',
+        'Lovers: a couple from different teams outnumbers everyone else (2 against 1). If all Werewolves are dead and such a couple without a Werewolf (e.g. Joker and Villager) survived among at least two other players, the village and the Lovers win together; with only one other player left, the couple wins alone.',
       joker: 'Joker: voted out by the village.',
       draw: 'Draw: nobody is left alive.',
     },
@@ -257,11 +257,11 @@ export const en = {
     loversTitle: 'Amor has chosen',
     loversInLove: 'You fell in love with {name}!',
     loversRule:
-      'If one of you dies, so does the other. If you are on different teams, you win together as the last two alive.',
+      'If one of you dies, so does the other. If you are on different teams, you play for yourselves and win as soon as you outnumber everyone else (2 against 1).',
     loversNotInLove: 'You were not chosen. You are not in love.',
     loversHint: 'Close your eyes again after reading.',
     loversProgress:
-      '{acknowledged}/{required} players ready. The night starts when everyone is ready.',
+      '{acknowledged}/{required} players ready. The night starts once everyone is ready, at the earliest about 10 seconds after Amor chose.',
   },
   notifications: {
     unableSubmitMissing: 'Unable to submit vote: missing player state.',

@@ -125,11 +125,11 @@ export const de = {
     win: {
       village: 'Dorf: Alle Werwölfe sind tot (auch ein verliebter Werwolf).',
       wolves:
-        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger oder ein lebender Dorf-Bürgermeister; bei einem Werwolf gegen die Hexe ihr Gifttrank.',
+        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Dorf-Bürgermeister oder eine noch offene Bürgermeister-Nachfolge; bei einem Werwolf gegen die Hexe ihr Gifttrank.',
       witch:
         'Ein Werwolf gegen die Hexe mit beiden Tränken, wenn als Nächstes eine Nacht kommt: Das Dorf gewinnt, weil sie sich retten und den Werwolf vergiften kann.',
       lovers:
-        'Liebespaar: Ein Paar aus verschiedenen Teams ist in der Überzahl (2 gegen 1). Sind alle Werwölfe tot und hat so ein Paar ohne Werwolf überlebt (z. B. Joker und Dorfbewohner), gewinnen Dorf und Liebespaar gemeinsam.',
+        'Liebespaar: Ein Paar aus verschiedenen Teams ist in der Überzahl (2 gegen 1). Sind alle Werwölfe tot und hat so ein Paar ohne Werwolf (z. B. Joker und Dorfbewohner) zusammen mit mindestens zwei weiteren Spielern überlebt, gewinnen Dorf und Liebespaar gemeinsam; lebt außer dem Paar nur noch eine Person, gewinnt das Paar allein.',
       joker: 'Joker: vom Dorf herausgewählt.',
       draw: 'Unentschieden: Niemand lebt mehr.',
     },
@@ -260,11 +260,11 @@ export const de = {
     loversTitle: 'Amor hat gewählt',
     loversInLove: 'Du hast dich in {name} verliebt!',
     loversRule:
-      'Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, gewinnt ihr gemeinsam als die letzten zwei Überlebenden.',
+      'Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, spielt ihr für euch und gewinnt, sobald ihr in der Überzahl seid (2 gegen 1).',
     loversNotInLove: 'Amor hat dich nicht gewählt. Du bist nicht verliebt.',
     loversHint: 'Schließe danach wieder die Augen.',
     loversProgress:
-      '{acknowledged}/{required} Spieler bereit. Die Nacht beginnt, wenn alle bereit sind.',
+      '{acknowledged}/{required} Spieler bereit. Die Nacht beginnt, wenn alle bereit sind, frühestens etwa 10 Sekunden nach Amors Wahl.',
   },
   notifications: {
     unableSubmitMissing: 'Stimme kann nicht abgegeben werden: Spielerdaten fehlen.',

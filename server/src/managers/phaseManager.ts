@@ -198,21 +198,23 @@ function tryFinishLoversReveal(room: Room, broadcastRoom: (room: Room) => void):
     const { acknowledged, required } = loversRevealProgress(room);
     if (acknowledged < required) return false;
   }
-  clearRoomTimers(room);
   // Everyone is done, but the narrator's Lovers instruction (~9s) must not be cut
-  // off: wake the Werewolves no earlier than the pause used without Lovers.
+  // off: wake the Werewolves no earlier than the pause used without Lovers. The
+  // 30s deadline (phaseTimer) stays; the pause re-checks the quorum when it ends,
+  // because a player may come back unconfirmed in the meantime.
   const startedAt = room.loversRevealEndsAt - LOVERS_REVEAL_TIMEOUT_MS;
   const waitMs = startedAt + POST_ARMOR_DELAY_MS - Date.now();
   if (waitMs > 0) {
-    room.phaseTimer = setTimeout(() => {
-      room.phaseTimer = null;
-      if (room.phaseTransition !== 'postArmor') return;
-      room.phaseTransition = null;
-      beginFirstNight(room, broadcastRoom);
-    }, waitMs);
-    room.phaseTimer.unref?.();
+    if (!room.transitionTimer) {
+      room.transitionTimer = setTimeout(() => {
+        room.transitionTimer = null;
+        tryFinishLoversReveal(room, broadcastRoom);
+      }, waitMs);
+      room.transitionTimer.unref?.();
+    }
     return false;
   }
+  clearRoomTimers(room);
   room.phaseTransition = null;
   beginFirstNight(room, broadcastRoom);
   return true;

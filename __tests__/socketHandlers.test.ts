@@ -354,6 +354,36 @@ describe('socketHandlers room entry and state events', () => {
     expect(room.awaitingHunterShot).toBe('h');
   });
 
+  test('leaveRoom decides the game when the last living player leaves during a Hunter shot', () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'h',
+      phase: 'day',
+      phaseTransition: null,
+      players: {
+        h: { id: 'h', role: 'hunter', alive: false, connected: true, socketId: 'socket-h' },
+        v: { id: 'v', role: 'villager', alive: true, connected: true, socketId: 'socket-1' },
+      },
+      awaitingHunterShot: 'h',
+      awaitingMayorSelection: null,
+      hunterShotQueue: [],
+      mayorSelectionQueue: [],
+      lovers: null,
+      wolfVotes: {},
+      voteState: { votes: {}, revoteFromTie: null },
+      winner: null,
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    setSocketIndex('socket-1', room.code, 'v');
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    handlers.leaveRoom({ roomCode: room.code, playerId: 'v' }, vi.fn());
+
+    expect(checkWinners).toHaveBeenCalledWith(room);
+  });
+
   test('leaveRoom removes player and related references', () => {
     const room = {
       code: 'ABCD',

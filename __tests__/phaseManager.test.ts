@@ -293,6 +293,29 @@ describe('phaseManager', () => {
       vi.useRealTimers();
     });
 
+    test('a player who returns unconfirmed during the pause keeps the popup open', () => {
+      vi.useFakeTimers();
+      const room = withLovers();
+      const broadcastRoom = vi.fn();
+      schedulePhaseTransition(room, 'postArmor', broadcastRoom);
+
+      // Everyone connected confirmed while 'off' was away...
+      room.loversAcknowledged = ['a', 'b', 'c'];
+      vi.advanceTimersByTime(2_000);
+      expect(tryFinishLoversReveal(room, broadcastRoom)).toBe(false);
+      // ...then 'off' comes back without having confirmed.
+      room.players.off.connected = true;
+
+      vi.advanceTimersByTime(8_000);
+      expect(room.phase).toBe('armor');
+      expect(room.phaseTransition).toBe('postArmor');
+
+      // The original 30s deadline still ends the popup.
+      vi.advanceTimersByTime(20_000);
+      expect(room.phase).toBe('night');
+      vi.useRealTimers();
+    });
+
     test('without Lovers (Amor skipped) nothing waits for confirmations', () => {
       const room = withLovers();
       room.lovers = null;
