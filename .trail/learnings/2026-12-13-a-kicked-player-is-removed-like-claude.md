@@ -13,6 +13,8 @@ touches:
   - docs/win-conditions.md
   - server/src/managers/broadcastManager.ts
   - server/src/managers/nightManager.ts
+  - server/src/managers/deathManager.ts
+  - "__tests__/voteManager.test.ts"
 ---
 
 ## Decided
@@ -28,6 +30,7 @@ touches:
 - Owner's answer: a Mayor who leaves or is kicked, also right after the election, leaves the office empty (no succession, no new election), because a new election would need an extra phase and the game works without a Mayor.
 
 In the code: removePlayerFromGame in server/src/handlers/socketHandlers.ts (only lastGuardedTarget is cleared for a departing Guard; mayorId is set to null).
+For win rules that depend on what comes next (one Werewolf against the Mayor or the Witch), the day vote counts as done once anyone died by day: every death by day comes from the vote or its chain. Why: the host's "Proceed to Night" flag is set only after the vote's Hunter shot and Mayor succession end, so a check right after the vote read the vote as still open and gave the village a false Mayor tie-break win.
 
 ## Watch out
 - wolfTarget stays set after the night resolved, until the next night starts; a "night action pending" check must stop at the resolve step.
@@ -39,3 +42,9 @@ In the code: the pack.length === 1 branch of checkWinners (deathManager.ts); com
 - Open owner questions (not decided yet): should a Guard's protection survive when the Guard leaves before the night resolves; should a Mayor who leaves during the post-election transition be replaced before the night.
 
 In the code: broadcastRoom in server/src/managers/broadcastManager.ts; removePlayerFromGame in server/src/handlers/socketHandlers.ts; tryFinalizeWolfVote in server/src/managers/nightManager.ts.
+During the night the Werewolves' attack is still to come while the step is, or is about to be, the wolves' step; a player leaving then must not trigger the Mayor's day-vote win.
+
+In the code: checkWinners in server/src/managers/deathManager.ts (dayVoteDone = dayVoteResolved || lastDayDeaths.length > 0; nightAttackPending = phaseStep or nextNightStep === 'wolves'); regression test in __tests__/voteManager.test.ts; matrix rows 29 and 33-35 in docs/win-conditions.md.
+
+## Tried and ruled out
+Setting that flag earlier, when the vote eliminates someone. Why not: the day screen and the narrator read it to show results and play the day-end clip, so prompts would change order.
