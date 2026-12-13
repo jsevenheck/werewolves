@@ -2,7 +2,8 @@ const NIGHT_DELAY_MS = 3000;
 const NIGHT_TO_DAY_DELAY_MS = 3000;
 const DAY_TO_NIGHT_DELAY_MS = 6000;
 const POST_REVEAL_DELAY_MS = 6000;
-const POST_MAYOR_DELAY_MS = 5000;
+// Long enough for the narrator's "close your eyes" after the election (~6s).
+const POST_MAYOR_DELAY_MS = 7000;
 const POST_ARMOR_DELAY_MS = 10000;
 // Max wait for every player to confirm their role popup after the game starts.
 const ROLE_REVEAL_TIMEOUT_MS = 30000;

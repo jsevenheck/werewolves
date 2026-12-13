@@ -176,8 +176,10 @@ loop:
       delays:
         - night step transitions: ~3s
         - postReveal: ~6s
-        - postMayor: ~5s
-        - postArmor: ~10s, or up to 30s waiting for the Lovers popup
+        - postMayor: ~7s (room for the narrator's "close your eyes")
+        - postArmor: ~10s, or up to 30s waiting for the Lovers popup; even when
+          everyone confirmed early, the first night starts no earlier than ~10s
+          after Amor's choice so the narrator's Lovers instruction is not cut off
         - night_resolve: ~6s
         - nightToDay: ~3s
         - dayToNight: ~6s

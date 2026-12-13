@@ -256,13 +256,38 @@ describe('phaseManager', () => {
       expect(tryFinishLoversReveal(room, broadcastRoom)).toBe(false);
       expect(room.phaseTransition).toBe('postArmor');
 
-      // The disconnected player does not block.
+      // The disconnected player does not block. Once the popup ran for the
+      // usual postArmor pause (narrator instruction), the night starts at once.
       room.loversAcknowledged.push('c');
+      vi.advanceTimersByTime(10_000);
       expect(tryFinishLoversReveal(room, broadcastRoom)).toBe(true);
       expect(room.phase).toBe('night');
       expect(room.phaseTransition).toBeNull();
 
       // The pending 30s timeout must not start a second night.
+      vi.advanceTimersByTime(NIGHT_AND_TIMEOUT_MS);
+      expect(room.phaseStep).toBe('wolves');
+      vi.useRealTimers();
+    });
+
+    test('early confirmations still wait for the narrator pause before the night', () => {
+      vi.useFakeTimers();
+      const room = withLovers();
+      const broadcastRoom = vi.fn();
+      schedulePhaseTransition(room, 'postArmor', broadcastRoom);
+
+      room.loversAcknowledged = ['a', 'b', 'c'];
+      vi.advanceTimersByTime(2_000);
+      expect(tryFinishLoversReveal(room, broadcastRoom)).toBe(false);
+      expect(room.phase).toBe('armor');
+
+      vi.advanceTimersByTime(7_999);
+      expect(room.phase).toBe('armor');
+      vi.advanceTimersByTime(1);
+      expect(room.phase).toBe('night');
+      expect(room.phaseTransition).toBeNull();
+
+      // The original 30s timeout must not start a second night.
       vi.advanceTimersByTime(NIGHT_AND_TIMEOUT_MS);
       expect(room.phaseStep).toBe('wolves');
       vi.useRealTimers();

@@ -119,7 +119,7 @@ export const en = {
         'Neutral. If the village votes the Joker out, the Joker wins at once. Dying at night is just a death.',
       villager: 'No special ability. Discuss, find the Werewolves and vote them out.',
       mayor:
-        "Optional, switched on by the host. Elected by everyone at the start. On a tied day vote the Mayor's vote counts double if they voted for one of the tied players. When the Mayor dies, they pick a successor (60 seconds, otherwise random); if the game is already decided, there is no successor.",
+        "Optional, switched on by the host. Elected by everyone at the start. On a tied day vote the Mayor's vote counts double if they voted for one of the tied players. When the Mayor dies, they pick a successor within 60 seconds; after that a random living player takes over. If the host skips the succession, the office stays empty. If the game is already decided, there is no successor.",
     },
     winTitle: 'Who wins',
     win: {

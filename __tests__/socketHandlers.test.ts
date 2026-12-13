@@ -214,6 +214,49 @@ describe('socketHandlers resumePlayer socket handoff', () => {
     expect(room.players.p1.connected).toBe(true);
     expect(cb).toHaveBeenCalledWith({ ok: true });
   });
+
+  // The last unconfirmed player switching tabs must not count as having left.
+  test('a socket handoff does not finish the role or Lovers popup', () => {
+    for (const kind of ['role', 'lovers'] as const) {
+      const room = {
+        code: 'ABCD',
+        hostId: 'p1',
+        phase: kind === 'role' ? 'roleReveal' : 'armor',
+        phaseTransition: kind === 'role' ? null : 'postArmor',
+        lovers: kind === 'role' ? null : { aId: 'p1', bId: 'p2' },
+        loversAcknowledged: ['p1'],
+        players: {
+          p1: { id: 'p1', connected: true, ready: true, socketId: 'socket-p1' },
+          p2: {
+            id: 'p2',
+            connected: true,
+            ready: false,
+            socketId: 'socket-old',
+            resumeToken: 'resume-token',
+          },
+        },
+        voteState: { votes: {}, revoteFromTie: null },
+        logs: [],
+      } as unknown as Room;
+      (getRoom as Mock).mockReturnValue(room);
+      const { io, sockets } = makeIo();
+      sockets.set('socket-old', { disconnect: vi.fn() });
+      setSocketIndex('socket-old', room.code, 'p2');
+      const { handlers, socket } = makeSocket();
+      socket.id = 'socket-new';
+      setupSocketHandlers(io, socket as any);
+
+      handlers.resumePlayer(
+        { roomCode: room.code, playerId: 'p2', resumeToken: 'resume-token' },
+        vi.fn()
+      );
+
+      expect(room.players.p2.connected).toBe(true);
+      expect(room.phaseTransition).toBe(kind === 'role' ? null : 'postArmor');
+      expect(room.phase).toBe(kind === 'role' ? 'roleReveal' : 'armor');
+      deleteSocketIndex('socket-new');
+    }
+  });
 });
 
 describe('socketHandlers room entry and state events', () => {
@@ -276,6 +319,39 @@ describe('socketHandlers room entry and state events', () => {
     expect(room.players['mock-id'].name).toBe('Alice');
     expect(getSocketIndex('socket-joiner')).toEqual({ roomCode: 'ABCD', playerId: 'mock-id' });
     expect(broadcastRoom).toHaveBeenCalledWith(room, io);
+  });
+
+  test("leaveRoom does not decide the game while another player's Hunter shot is pending", () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'v1',
+      phase: 'day',
+      phaseTransition: null,
+      players: {
+        h: { id: 'h', role: 'hunter', alive: false, connected: true, socketId: 'socket-h' },
+        w: { id: 'w', role: 'werewolf', alive: true, connected: true, socketId: 'socket-w' },
+        v1: { id: 'v1', role: 'villager', alive: true, connected: true, socketId: 'socket-v1' },
+        v2: { id: 'v2', role: 'villager', alive: true, connected: true, socketId: 'socket-1' },
+      },
+      awaitingHunterShot: 'h',
+      awaitingMayorSelection: null,
+      hunterShotQueue: [],
+      mayorSelectionQueue: [],
+      lovers: null,
+      wolfVotes: {},
+      voteState: { votes: {}, revoteFromTie: null },
+      winner: null,
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    setSocketIndex('socket-1', room.code, 'v2');
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    handlers.leaveRoom({ roomCode: room.code, playerId: 'v2' }, vi.fn());
+
+    expect(checkWinners).not.toHaveBeenCalled();
+    expect(room.awaitingHunterShot).toBe('h');
   });
 
   test('leaveRoom removes player and related references', () => {
@@ -2168,7 +2244,8 @@ describe('socketHandlers acknowledgeLovers', () => {
       phaseTransition: 'postArmor',
       lovers: { aId: 'p1', bId: 'p2' },
       loversAcknowledged: [],
-      loversRevealEndsAt: Date.now() + 30_000,
+      // The popup has already run for the postArmor pause (10s of 30s).
+      loversRevealEndsAt: Date.now() + 20_000,
       players: {
         p1: { id: 'p1', alive: true, connected: true, socketId: 'socket-1' },
         p2: { id: 'p2', alive: true, connected: true, socketId: 'socket-2' },
@@ -2192,6 +2269,73 @@ describe('socketHandlers acknowledgeLovers', () => {
     expect(room.phaseTransition).toBe('postArmor');
 
     second.handlers.acknowledgeLovers({ roomCode: 'ABCD', playerId: 'p2' });
+    expect(room.phaseTransition).toBeNull();
+    expect(room.phase).toBe('night');
+    clearTimeout(room.transitionTimer ?? undefined);
+  });
+
+  const makeLeaveRoom = (leaverRole: string) => {
+    const room = makeRoom() as Room & Record<string, unknown>;
+    Object.assign(room, {
+      voteState: { votes: {}, revoteFromTie: null },
+      wolfVotes: {},
+      hunterShotQueue: [],
+      mayorSelectionQueue: [],
+      awaitingHunterShot: null,
+      awaitingMayorSelection: null,
+      winner: null,
+      logs: [],
+      witchState: { healAvailable: true, poisonAvailable: true },
+      roleConfig: { armor: 1 },
+    });
+    room.players.p1.role = 'villager';
+    room.players.p2.role = 'villager';
+    room.players.amor = {
+      id: 'amor',
+      role: leaverRole,
+      alive: true,
+      connected: true,
+      socketId: 'socket-amor',
+    } as Room['players'][string];
+    room.players.w = {
+      id: 'w',
+      role: 'werewolf',
+      team: 'wolves',
+      alive: true,
+      connected: true,
+      socketId: 'socket-w',
+    } as Room['players'][string];
+    room.loversAcknowledged = ['p2', 'w'];
+    return room;
+  };
+
+  test('Amor leaving after the choice keeps the running Lovers popup', () => {
+    const room = makeLeaveRoom('armor');
+    (getRoom as Mock).mockReturnValue(room);
+    setSocketIndex('socket-amor', 'ABCD', 'amor');
+    const { handlers, socket } = makeSocket();
+    socket.id = 'socket-amor';
+    setupSocketHandlers(io, socket as any);
+
+    handlers.leaveRoom({ roomCode: 'ABCD', playerId: 'amor' }, vi.fn());
+
+    expect(schedulePhaseTransition).not.toHaveBeenCalled();
+    expect(room.loversAcknowledged).toEqual(['p2', 'w']);
+    expect(room.phaseTransition).toBe('postArmor');
+  });
+
+  test('a Lover leaving ends the Lovers popup instead of waiting for the timeout', () => {
+    const room = makeLeaveRoom('villager');
+    room.players.amor.role = 'armor';
+    (getRoom as Mock).mockReturnValue(room);
+    setSocketIndex('socket-1', 'ABCD', 'p1');
+    const { handlers, socket } = makeSocket();
+    socket.id = 'socket-1';
+    setupSocketHandlers(io, socket as any);
+
+    handlers.leaveRoom({ roomCode: 'ABCD', playerId: 'p1' }, vi.fn());
+
+    expect(room.lovers).toBeNull();
     expect(room.phaseTransition).toBeNull();
     expect(room.phase).toBe('night');
     clearTimeout(room.transitionTimer ?? undefined);

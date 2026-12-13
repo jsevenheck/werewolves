@@ -193,7 +193,9 @@ function setupSocketHandlers(
       const previousSocketId = player.socketId;
       const previousSocket = io.sockets.get(previousSocketId);
       if (previousSocket) {
-        detachSocketFromRoom(io, previousSocketId);
+        // A handoff, not a leave: the player is never marked disconnected, so
+        // the role / Lovers popup quorum cannot finish in between.
+        deleteSocketIndex(previousSocketId);
         previousSocket.disconnect(true);
       }
     }
@@ -1035,8 +1037,9 @@ function setupSocketHandlers(
       }
     }
 
-    // Check win conditions after removing the player
-    if (!room.winner) {
+    // Check win conditions after removing the player; a pending Hunter shot
+    // comes first (its resolution checks the winner afterwards).
+    if (!room.winner && !room.awaitingHunterShot) {
       checkWinners(room);
     }
     if (room.winner) {
@@ -1086,7 +1089,12 @@ function setupSocketHandlers(
         }
       }
 
-      if (room.phase === 'armor' && playerRole === 'armor') {
+      // After Amor chose, the running Lovers popup is kept (not restarted).
+      if (
+        room.phase === 'armor' &&
+        playerRole === 'armor' &&
+        room.phaseTransition !== 'postArmor'
+      ) {
         addLog(
           room,
           'Armor left the game. Skipping armor phase.',

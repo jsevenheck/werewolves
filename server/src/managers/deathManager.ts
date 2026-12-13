@@ -149,12 +149,6 @@ function resolveDeaths(
       if (!alreadyQueued) {
         room.hunterShotQueue.push(player.id);
       }
-      if (!room.awaitingHunterShot) {
-        const nextId = shiftNextValidHunter(room);
-        if (nextId) {
-          startHunterShot(room, nextId, broadcastRoom, io, false);
-        }
-      }
     }
     // Handle mayor succession when mayor dies
     if (room.mayorId === playerId && !room.winner) {
@@ -187,6 +181,11 @@ function resolveDeaths(
   // waiting for a Hunter shot / Mayor succession without targets.
   if (!Object.values(room.players).some((p) => p.alive)) {
     checkWinners(room);
+  }
+  // Wake a Hunter only after the whole chain (incl. heartbreak) has resolved.
+  if (!room.winner && !room.awaitingHunterShot) {
+    const nextId = shiftNextValidHunter(room);
+    if (nextId) startHunterShot(room, nextId, broadcastRoom, io, false);
   }
   if (!room.awaitingHunterShot && room.hunterShotQueue.length === 0) {
     const hasMoreMayorSelections = startNextMayorSelection(room, broadcastRoom, io);

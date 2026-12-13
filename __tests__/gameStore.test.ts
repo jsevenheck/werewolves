@@ -68,3 +68,38 @@ describe('game store Lovers popup', () => {
     expect(store.loversRevealPrompt).toBe(false);
   });
 });
+
+describe('game store popups after a resume', () => {
+  // The click closed the popup, but the confirmation never reached the server.
+  test('reopen when the snapshot after a resume shows no confirmation', () => {
+    const store = useGameStore(createPinia());
+    const role = view({ phase: 'roleReveal', self: { ready: false } as RoomView['self'] });
+    store.updateRoom(role);
+    store.roleRevealPrompt = false;
+    store.updateRoom(role);
+    expect(store.roleRevealPrompt).toBe(false);
+    store.resyncPrompts = true;
+    store.updateRoom(role);
+    expect(store.roleRevealPrompt).toBe(true);
+
+    const lovers = view({
+      phaseTransition: 'postArmor',
+      loversAssigned: true,
+      loversReveal: { acknowledged: 0, required: 2, youAcknowledged: false, endsAt: null },
+    });
+    store.updateRoom(lovers);
+    store.loversRevealPrompt = false;
+    store.resyncPrompts = true;
+    store.updateRoom(lovers);
+    expect(store.loversRevealPrompt).toBe(true);
+  });
+
+  test('stay closed after a resume when the server has the confirmation', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(view({ phase: 'roleReveal', self: { ready: false } as RoomView['self'] }));
+    store.roleRevealPrompt = false;
+    store.resyncPrompts = true;
+    store.updateRoom(view({ phase: 'roleReveal', self: { ready: true } as RoomView['self'] }));
+    expect(store.roleRevealPrompt).toBe(false);
+  });
+});

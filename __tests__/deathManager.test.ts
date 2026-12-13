@@ -261,14 +261,20 @@ describe('deathManager', () => {
       hunter: buildPlayer({ id: 'hunter', role: 'hunter', team: 'village' }),
     };
     room.lovers = { aId: 'wolf', bId: 'hunter' };
+    room.players.hunter.socketId = 'socket-h';
     room.pendingDeaths = [{ playerId: 'hunter', reason: 'poisoned by Witch' }];
+    const emit = vi.fn();
+    const io: IoStub = { sockets: new Map([['socket-h', { emit }]]) };
 
-    resolveDeaths(room, 'night', vi.fn());
+    resolveDeaths(room, 'night', vi.fn(), io as unknown as never);
 
     expect(room.players.wolf.alive).toBe(false);
     expect(room.winner?.team).toBe('draw');
     expect(room.awaitingHunterShot).toBeNull();
     expect(room.hunterShotTimer).toBeNull();
+    // No Hunter prompt, wake-up log or timer was announced before the draw.
+    expect(emit).not.toHaveBeenCalled();
+    expect(room.logs.some((l) => l.message?.key === 'server.logs.hunterAwakens')).toBe(false);
   });
 
   test('checkWinners: mixed Lovers (Werewolf + Villager) win as the last two', () => {

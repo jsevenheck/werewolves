@@ -13,6 +13,8 @@ interface GameState {
   mayorPrompt: boolean;
   roleRevealPrompt: boolean;
   loversRevealPrompt: boolean;
+  /** Set after a resume: the next snapshot decides which popups are open. */
+  resyncPrompts: boolean;
   roleVisible: boolean;
   storedSession: StoredSession | null;
   pendingVote: string | null | undefined;
@@ -32,6 +34,7 @@ export const useGameStore = defineStore('werewolves-game', {
     mayorPrompt: false,
     roleRevealPrompt: false,
     loversRevealPrompt: false,
+    resyncPrompts: false,
     roleVisible: false,
     storedSession: (() => {
       try {
@@ -104,8 +107,11 @@ export const useGameStore = defineStore('werewolves-game', {
     },
 
     updateRoom(room: RoomView) {
+      // After a resume a confirmation may have been lost: follow the snapshot.
+      const resync = this.resyncPrompts;
+      this.resyncPrompts = false;
       // Detect transition into roleReveal phase to trigger the popup
-      const wasNotRoleReveal = this.room?.phase !== 'roleReveal';
+      const wasNotRoleReveal = resync || this.room?.phase !== 'roleReveal';
       // Also reopens after a reconnect for a player who has not confirmed yet.
       if (wasNotRoleReveal && room.phase === 'roleReveal' && !room.self?.ready) {
         this.roleRevealPrompt = true;
@@ -113,7 +119,7 @@ export const useGameStore = defineStore('werewolves-game', {
 
       // Amor is done: every player (not only the Lovers) gets a popup so
       // nobody can tell from the table who was chosen.
-      const wasNotPostArmor = this.room?.phaseTransition !== 'postArmor';
+      const wasNotPostArmor = resync || this.room?.phaseTransition !== 'postArmor';
       if (
         wasNotPostArmor &&
         room.phaseTransition === 'postArmor' &&

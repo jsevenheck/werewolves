@@ -191,10 +191,28 @@ function loversRevealProgress(room: Room) {
 
 /** Starts the first night early once every connected player confirmed the Lovers popup. */
 function tryFinishLoversReveal(room: Room, broadcastRoom: (room: Room) => void): boolean {
-  if (room.phaseTransition !== 'postArmor' || !room.lovers) return false;
-  const { acknowledged, required } = loversRevealProgress(room);
-  if (acknowledged < required) return false;
+  // loversRevealEndsAt is only set while a Lovers popup is running.
+  if (room.phaseTransition !== 'postArmor' || !room.loversRevealEndsAt) return false;
+  // A Lover left and the couple dissolved: nothing is left to confirm.
+  if (room.lovers) {
+    const { acknowledged, required } = loversRevealProgress(room);
+    if (acknowledged < required) return false;
+  }
   clearRoomTimers(room);
+  // Everyone is done, but the narrator's Lovers instruction (~9s) must not be cut
+  // off: wake the Werewolves no earlier than the pause used without Lovers.
+  const startedAt = room.loversRevealEndsAt - LOVERS_REVEAL_TIMEOUT_MS;
+  const waitMs = startedAt + POST_ARMOR_DELAY_MS - Date.now();
+  if (waitMs > 0) {
+    room.phaseTimer = setTimeout(() => {
+      room.phaseTimer = null;
+      if (room.phaseTransition !== 'postArmor') return;
+      room.phaseTransition = null;
+      beginFirstNight(room, broadcastRoom);
+    }, waitMs);
+    room.phaseTimer.unref?.();
+    return false;
+  }
   room.phaseTransition = null;
   beginFirstNight(room, broadcastRoom);
   return true;

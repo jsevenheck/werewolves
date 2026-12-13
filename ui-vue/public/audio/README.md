@@ -151,14 +151,16 @@ Armor phase while the Armor chooses Lovers. Max length: no fixed limit.
 ### postArmor.mp3
 
 Transition after Armor selection: everyone opens their eyes and checks the Lovers
-popup, then closes them again. Lasts until everyone confirmed (max 30s). The
+popup, then closes them again. Lasts until everyone confirmed (at least ~10s,
+at most 30s). The
 following internal night transition is silent; `night_wolves.mp3` plays when the
 wolves can act. Max length: ~10s.
 
 ### night.mp3
 
 "Everyone close your eyes": played after the Mayor election (`postMayor`) and
-instead of `postArmor` when Amor was skipped. Max length: no fixed limit.
+instead of `postArmor` when Amor was skipped. Max length: ~7s (the `postMayor`
+transition).
 
 ### night_wolves.mp3
 

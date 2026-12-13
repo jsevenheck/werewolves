@@ -178,6 +178,7 @@ function attemptResume(saved: StoredSession): Promise<boolean> {
       }
       store.setPlayer(saved.playerId, saved.name, saved.resumeToken);
       store.roomCode = saved.roomCode;
+      store.resyncPrompts = true;
       socket.emit('requestState', { roomCode: saved.roomCode, playerId: saved.playerId });
       resolve(true);
     });
