@@ -89,8 +89,10 @@ The result can depend on the moment of the check, so these rules matter:
   counts as counterplay until it is done.
 - **Leaving or being kicked** checks at once, except while a Hunter shot is
   pending or during a night whose attack or poison is already fixed (before the
-  night resolved): then the shot / the night resolution decides first. If
-  nobody is left, it is a draw at once.
+  night resolved): then the shot / the night resolution decides first. A day
+  vote or Mayor election that is complete without the removed player is
+  resolved before the check (e.g. a Joker voted out wins). If nobody is left,
+  it is a draw at once.
 - **Before every night** (the host's "Proceed to Night").
 - When the game ends, every pending Hunter / Mayor prompt and timer is cleared.
 

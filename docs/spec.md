@@ -348,7 +348,8 @@ onHostMidGameKickPlayer(roomCode, playerId, targetId):
 AdminObserver:
   an admin socket may register as a read-only observer of one room via adminJoinRoom
   observers are NOT players: not in room.players, no self, cannot vote/act/be targeted
-  they receive sanitized roomUpdate events built by buildAdminRoomView, which strips
+  they receive sanitized roomUpdate events built by buildAdminRoomView on every room
+    broadcast (live, like the players), which strips
     self, all player.role, mayorId, seerResult, witchState, wolfVotes, wolfPeers,
     wolfIds, guardedTarget, harlotVisitedTarget, loverName, loversKnown, and
     Hunter/Mayor identity (only boolean *Pending flags remain)
@@ -360,11 +361,13 @@ onPlayerLeave(playerId):
   if room is in lobby phase -> simply remove and broadcast
   if room is mid-game:
     - clean up stale votes targeting the departed player (day votes)
-    - remove departed player's own wolf/day vote entries
+    - remove departed player's own wolf/day vote entries and every wolf/day vote on them
+      (those voters choose again)
     - remove player from revoteFromTie list if present
     - if night phase and all remaining wolves have voted -> finalize wolf vote
     - if night phase and active step belongs to departed player (seer/witch/guard/harlot) -> advance to next night step
-    - if day phase and all remaining alive players have voted -> resolve day vote
+    - if day phase and all remaining alive players have voted -> resolve day vote (before the
+      win check, so its outcome, e.g. a Joker voted out, counts); same for a complete Mayor election
     - if departed player was awaiting hunter shot -> clear timer/prompt and process next queued hunter or resume flow
     - if departed player was awaiting mayor succession -> clear timer/prompt and continue mayor/hunter queue flow
       (random mayor auto-selection only happens on mayor-selection timeout)

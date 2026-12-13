@@ -369,6 +369,65 @@ describe('socketHandlers room entry and state events', () => {
     expect(broadcastRoom).toHaveBeenCalledWith(room, io);
   });
 
+  test('Amor cannot choose a second couple after the first one dissolved', () => {
+    const room = {
+      code: 'ABCD',
+      phase: 'armor',
+      phaseTransition: 'postArmor',
+      lovers: null,
+      players: {
+        amor: { id: 'amor', role: 'armor', alive: true, socketId: 'socket-1' },
+        a: { id: 'a', alive: true },
+        b: { id: 'b', alive: true },
+      },
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    handlers.submitArmor({ roomCode: 'ABCD', playerId: 'amor', targets: ['a', 'b'] });
+
+    expect(room.lovers).toBeNull();
+    expect(schedulePhaseTransition).not.toHaveBeenCalled();
+  });
+
+  test('leaveRoom clears Werewolf votes on the player who left', () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'w1',
+      phase: 'night',
+      phaseStep: 'wolves',
+      phaseTransition: null,
+      players: {
+        w1: { id: 'w1', role: 'werewolf', alive: true, connected: true, socketId: 'socket-w1' },
+        w2: { id: 'w2', role: 'werewolf', alive: true, connected: true, socketId: 'socket-w2' },
+        v1: { id: 'v1', role: 'villager', alive: true, connected: true, socketId: 'socket-1' },
+        v2: { id: 'v2', role: 'villager', alive: true, connected: true },
+        v3: { id: 'v3', role: 'villager', alive: true, connected: true },
+      },
+      wolfVotes: { w1: 'v1', w2: 'v2' },
+      wolfTarget: null,
+      poisonTarget: null,
+      lovers: null,
+      awaitingHunterShot: null,
+      awaitingMayorSelection: null,
+      hunterShotQueue: [],
+      mayorSelectionQueue: [],
+      voteState: { votes: {}, revoteFromTie: null },
+      winner: null,
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    setSocketIndex('socket-1', 'ABCD', 'v1');
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    handlers.leaveRoom({ roomCode: 'ABCD', playerId: 'v1' }, vi.fn());
+
+    expect(room.wolfVotes).toEqual({ w2: 'v2' });
+  });
+
   test('leaveRoom waits for a fixed night attack before deciding the game', () => {
     const makeNightRoom = (phaseStep: string) =>
       ({
@@ -765,7 +824,7 @@ describe('socketHandlers room entry and state events', () => {
     expect(checkWinners).not.toHaveBeenCalled();
   });
 
-  test('leaveRoom stops when winner is detected after removal', () => {
+  test('leaveRoom resolves a complete day vote before checking the winner', () => {
     vi.clearAllMocks();
     const room = {
       code: 'ABCD',
@@ -801,8 +860,12 @@ describe('socketHandlers room entry and state events', () => {
 
     handlers.leaveRoom({ roomCode: room.code, playerId: 'p1' }, cb);
 
+    // The vote (e.g. against the Joker) decides before parity is checked.
+    expect(tryResolveDayVote).toHaveBeenCalled();
     expect(checkWinners).toHaveBeenCalledWith(room);
-    expect(tryResolveDayVote).not.toHaveBeenCalled();
+    expect((tryResolveDayVote as Mock).mock.invocationCallOrder[0]).toBeLessThan(
+      (checkWinners as Mock).mock.invocationCallOrder[0]
+    );
     expect(cb).toHaveBeenCalledWith({ ok: true });
   });
 

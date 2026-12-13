@@ -102,6 +102,10 @@ function kickPlayerFromRoom(
     }
   }
   const hostWasTarget = room.hostId === targetId;
+  // The owner (isHost) keeps the right to reclaim the host role when only an
+  // acting stand-in host is kicked; removePlayerFromGame already picked a new
+  // acting host in that case.
+  const ownerWasTarget = target.isHost;
   if (removePlayerFromGame(io, room, targetId)) {
     // The kick emptied the room; it is already torn down.
     if (hostWasTarget) room.hostId = null;
@@ -110,7 +114,7 @@ function kickPlayerFromRoom(
   // If we just removed the host, hand off to whoever is still connected.
   // We also clear the previous host's `isHost` flag and set it on the
   // fallback, so `player.isHost` stays consistent with `room.hostId`.
-  if (hostWasTarget) {
+  if (hostWasTarget && ownerWasTarget) {
     // removePlayerFromGame may already have picked a connected fallback host.
     const current = room.hostId ? room.players[room.hostId] : undefined;
     const fallback = current?.connected
@@ -217,7 +221,6 @@ function setupAdminSocketHandlers(
     // Skip broadcasts if the kick emptied and deleted the room.
     if (!roomDeleted) {
       broadcastRoom(room, io);
-      broadcastRoomToAdmins(room, io, getAdminObserversForRoom(room.code));
     }
   });
 
@@ -246,7 +249,6 @@ function setupAdminSocketHandlers(
     cb?.({ ok: true });
     if (!roomDeleted) {
       broadcastRoom(room, io);
-      broadcastRoomToAdmins(room, io, getAdminObserversForRoom(room.code));
     }
   });
 

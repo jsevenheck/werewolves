@@ -1,4 +1,8 @@
-import { sanitizeRoom } from '../server/src/managers/broadcastManager';
+import { broadcastRoom, sanitizeRoom } from '../server/src/managers/broadcastManager';
+import {
+  registerAdminObserver,
+  _resetAdminManagerForTests,
+} from '../server/src/managers/adminManager';
 import type { Room, Player } from '../core/src/types';
 
 const makeRoom = (): Room => ({
@@ -98,6 +102,31 @@ describe('broadcastManager', () => {
     const endedView = sanitizeRoom(room, 'p1');
     const endedOther = endedView.players.find((p) => p.id === 'p2');
     expect(endedOther?.role).toBe('werewolf');
+  });
+
+  test('broadcastRoom keeps admin observers live with the sanitized admin view', () => {
+    _resetAdminManagerForTests();
+    const room = makeRoom();
+    room.players = {
+      p1: buildPlayer({ id: 'p1', role: 'werewolf', team: 'wolves', socketId: 'socket-p1' }),
+    };
+    registerAdminObserver('socket-admin', room.code, 'admin');
+    const adminEmit = vi.fn();
+    const playerEmit = vi.fn();
+    const io = {
+      sockets: new Map([
+        ['socket-admin', { emit: adminEmit }],
+        ['socket-p1', { emit: playerEmit }],
+      ]),
+    };
+
+    broadcastRoom(room, io as never);
+
+    expect(playerEmit).toHaveBeenCalledWith('roomUpdate', expect.anything());
+    const adminView = adminEmit.mock.calls.find(([event]) => event === 'roomUpdate')?.[1];
+    expect(adminView?.self).toBeNull();
+    expect(adminView?.players[0].role).toBeNull();
+    _resetAdminManagerForTests();
   });
 
   test('sanitizeRoom sends the succession countdown only to the dying Mayor', () => {

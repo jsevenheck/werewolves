@@ -21,7 +21,8 @@ function tryFinalizeWolfVote(
   if (pending) return false;
   const tally: Record<string, number> = {};
   Object.values(room.wolfVotes).forEach((targetId) => {
-    if (!targetId) return;
+    // Only living players can be attacked (a target may have left meanwhile).
+    if (!targetId || !room.players[targetId]?.alive) return;
     tally[targetId] = (tally[targetId] || 0) + 1;
   });
   let chosen: string | null = null;

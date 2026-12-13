@@ -173,6 +173,10 @@ function removePlayerFromGame(
   room.hunterShotQueue = room.hunterShotQueue.filter((id) => id !== playerId);
   room.mayorSelectionQueue = room.mayorSelectionQueue.filter((id) => id !== playerId);
   delete room.wolfVotes[playerId];
+  // A Werewolf who chose the removed player has to choose again.
+  for (const [wolfId, targetId] of Object.entries(room.wolfVotes)) {
+    if (targetId === playerId) delete room.wolfVotes[wolfId];
+  }
   delete room.voteState.votes[playerId];
   // Remove stale votes targeting the departed player
   for (const [voterId, targetId] of Object.entries(room.voteState.votes)) {
@@ -232,6 +236,15 @@ function removePlayerFromGame(
     }
   }
 
+  // A vote that is complete without the removed player is resolved first: its
+  // outcome (e.g. the Joker voted out, a Mayor elected) counts before parity.
+  if (wasAlive && room.phase === 'day' && !room.phaseTransition && !room.awaitingHunterShot) {
+    tryResolveDayVote(room, (r) => broadcastRoom(r, io), io);
+  }
+  if (wasAlive && room.phase === 'mayor') {
+    tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
+  }
+
   // Check win conditions after removing the player. A pending Hunter shot and
   // an already fixed night attack / poison come first: their resolution checks
   // the winner afterwards. If nobody is left, the draw is decided at once.
@@ -264,14 +277,6 @@ function removePlayerFromGame(
 
   // Continue game flow based on current phase if the departed player was alive
   if (wasAlive) {
-    if (room.phase === 'day' && !room.phaseTransition && !room.awaitingHunterShot) {
-      tryResolveDayVote(room, (r) => broadcastRoom(r, io), io);
-    }
-
-    if (room.phase === 'mayor') {
-      tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
-    }
-
     if (room.phase === 'night') {
       // If the departing player was the active night role, advance the step
       if (playerPhaseStep === 'wolves' && playerRole === 'werewolf') {
@@ -548,7 +553,8 @@ function setupSocketHandlers(
     if (!room || room.phase !== 'armor') return;
     const player = getPlayerForSocket(room, playerId, socket.id);
     if (!player || player.role !== 'armor' || !player.alive) return;
-    if (room.lovers) return;
+    // One choice per game: also after a Lover left and the couple dissolved.
+    if (room.lovers || room.phaseTransition) return;
     if (!Array.isArray(targets) || targets.length !== 2) return;
     const [a, b] = targets;
     // Prevent selecting same player twice or armor selecting themselves

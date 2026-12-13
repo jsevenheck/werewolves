@@ -328,6 +328,24 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
   // target was still in room.players) and contradicted the documented
   // intent, so it was removed. An emptied room is left with hostId = null
   // and reaped by idle-room cleanup.
+  test("kicking the acting stand-in host keeps the offline owner's reclaim right", () => {
+    room = withRunningGame(makeRoom({ phase: 'day', dayCount: 1 }));
+    // The owner ('host') is offline; 'target' acts as host meanwhile.
+    room.players.host.connected = false;
+    room.hostId = 'target';
+    (roomsModule.getRoom as Mock).mockReturnValue(room);
+    const { io, sockets } = makeIo();
+    sockets.set('socket-target', { disconnect: vi.fn() });
+
+    const { handlers, socket } = makeSocket('socket-admin', true);
+    setupAdminSocketHandlers(io, socket);
+    handlers.adminKickPlayer({ roomCode: 'ABCD', targetId: 'target' }, vi.fn());
+
+    expect(room.players.host.isHost).toBe(true);
+    expect(room.hostId).not.toBe('target');
+    expect(room.players[room.hostId as string]?.connected).toBe(true);
+  });
+
   test('kicking a Lover dissolves the couple like leaving the game', () => {
     room = withRunningGame(makeRoom({ phase: 'night', phaseStep: 'witch' }));
     room.lovers = { aId: 'target', bId: 'v1' };

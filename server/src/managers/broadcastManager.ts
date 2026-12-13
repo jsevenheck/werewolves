@@ -10,6 +10,8 @@ import type { LocalizedMessage, Room, RoomView, Player, Winner } from '../../../
 function broadcastRoom(room: Room, io: Namespace<ClientToServerEvents, ServerToClientEvents>) {
   updateRoomActivity(room);
   Object.values(room.players).forEach((player) => sendStateToPlayer(room, player, io));
+  // Admin observers follow every change live (sanitized view, no secrets).
+  broadcastRoomToAdmins(room, io, getAdminObserversForRoom(room.code));
 }
 
 /**

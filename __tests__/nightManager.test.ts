@@ -113,6 +113,21 @@ describe('nightManager', () => {
     randomSpy.mockRestore();
   });
 
+  test('tryFinalizeWolfVote never targets a player who is gone', () => {
+    const room = makeRoom();
+    room.players = {
+      w1: buildPlayer({ id: 'w1', role: 'werewolf', team: 'wolves', alive: true }),
+      w2: buildPlayer({ id: 'w2', role: 'werewolf', team: 'wolves', alive: true }),
+      v1: buildPlayer({ id: 'v1', role: 'villager', team: 'village', alive: true }),
+    };
+    // w1 voted for a player who has left; w2 abstained.
+    room.wolfVotes = { w1: 'gone', w2: null };
+
+    tryFinalizeWolfVote(room, vi.fn(), undefined as never);
+
+    expect(room.wolfTarget).toBe('v1');
+  });
+
   test('tryFinalizeWolfVote advances when no wolves are alive', () => {
     const room = makeRoom();
     room.players = {
