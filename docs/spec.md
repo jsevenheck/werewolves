@@ -9,7 +9,10 @@ Werewolves is a social deduction game where:
 - **Werewolves** secretly kill a villager each night
 - **Villagers** vote to eliminate suspects during the day
 - Special roles (Seer, Witch, Hunter, Guard, etc.) have unique abilities
-- Game ends when all wolves are dead (village wins) or wolves reach majority (wolves win)
+- Game ends when all Werewolves are dead (village wins), the Werewolves outnumber the rest or reach
+  parity without village counterplay (Werewolves win), the Joker is voted out (Joker wins), a mixed
+  Lover couple outnumbers everyone else (Lovers win) or nobody is left (draw); see
+  [win-conditions.md](win-conditions.md)
 
 ## Data Model
 

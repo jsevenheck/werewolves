@@ -282,9 +282,16 @@ function checkWinners(room: Room) {
   if (pack.length === 1) {
     // One Werewolf versus one player is decided at once.
     const other = alive.find((p) => p.id !== pack[0]?.id);
-    // A day vote comes next (checked during the night, or by day before the
-    // vote resolved): the vote is 1-1 and the Mayor breaks the tie.
-    const dayVoteNext = room.phase === 'night' || (room.phase === 'day' && !room.dayVoteResolved);
+    // A day vote comes next (checked during the night after the Werewolves'
+    // attack, or by day before the vote resolved): the vote is 1-1 and the
+    // Mayor breaks the tie. Before the attack the Werewolf kills first.
+    const nightAttackPending =
+      room.phase === 'night' && (room.phaseStep === 'wolves' || room.nextNightStep === 'wolves');
+    // dayVoteResolved is only set once Hunter / Mayor prompts are done; a death
+    // by day (always the vote or its chain) already means the vote is over.
+    const dayVoteDone = room.dayVoteResolved || room.lastDayDeaths.length > 0;
+    const dayVoteNext =
+      (room.phase === 'night' && !nightAttackPending) || (room.phase === 'day' && !dayVoteDone);
     if (dayVoteNext && other && room.mayorId === other.id && other.role !== 'joker') {
       endGame(room, 'village', 'The Mayor decides the last vote against the Werewolf.');
       return;
@@ -292,7 +299,7 @@ function checkWinners(room: Room) {
     if (witchAlive) {
       // Next phase is a night: the Werewolf must attack the Witch, who heals
       // herself and poisons the Werewolf.
-      if (witchWithBothPotions && room.phase !== 'night') {
+      if (witchWithBothPotions && room.phase !== 'night' && !dayVoteNext) {
         endGame(room, 'village', 'The Witch saves herself and poisons the last Werewolf.');
         return;
       }

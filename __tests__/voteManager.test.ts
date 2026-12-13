@@ -279,6 +279,21 @@ describe('voteManager', () => {
     expect(broadcastRoom).not.toHaveBeenCalled();
   });
 
+  test('a vote that leaves one Werewolf against the Mayor: the night comes next', () => {
+    const players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      v: buildPlayer({ id: 'v' }),
+      mayor: buildPlayer({ id: 'mayor' }),
+    };
+    const room = makeRoom(players);
+    room.mayorId = 'mayor';
+
+    resolveDayKill(room, 'v', vi.fn(), undefined as never);
+
+    // The day vote is over: the Werewolf kills the Mayor in the coming night.
+    expect(room.winner?.team).toBe('wolves');
+  });
+
   test('resolveDayKill ends the game when Joker is voted out', () => {
     const room = makeRoom({
       joker: buildPlayer({

@@ -50,17 +50,20 @@ two Werewolves with the pack (they both count for the pack).
 
 With pack = 1 and others = 1 exactly two players are alive. The rows are checked
 from top to bottom; the first that applies decides. "A day vote comes next"
-means the check runs during the night, or by day before the day vote resolved;
-otherwise (by day after the vote) the night comes next.
+means the check runs during the night after the Werewolves' attack (from the
+Seer's step on), or by day before the day vote resolved. Otherwise the
+Werewolves' attack comes next: by day after the vote (also while a Hunter shot
+or Mayor succession caused by the vote is still open), and during a night before
+the Werewolves chose their victim (e.g. someone leaves while they vote).
 
-| The other player                                                      | Situation                                        | Result                                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
-| Mayor (not the Joker), any role                                       | a day vote comes next                            | **Village**: the vote is 1-1 and the Mayor breaks the tie |
-| Witch with heal + poison                                              | the night comes next (checked outside the night) | **Village**: she heals herself and poisons the Werewolf   |
-| Witch with heal + poison                                              | checked during the night                         | Continue (the poison can still decide)                    |
-| Witch with poison only                                                | any                                              | Continue (if both die it is a draw)                       |
-| Hunter                                                                | any                                              | **Draw**: the Werewolf kills the Hunter, who shoots it    |
-| anyone else (incl. Witch without poison, Mayor before a night, Joker) | any                                              | **Werewolves**                                            |
+| The other player                                                        | Situation                                        | Result                                                    |
+| ----------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| Mayor (not the Joker), any role                                         | a day vote comes next                            | **Village**: the vote is 1-1 and the Mayor breaks the tie |
+| Witch with heal + poison                                                | the night comes next (checked outside the night) | **Village**: she heals herself and poisons the Werewolf   |
+| Witch with heal + poison                                                | otherwise (night, or day before the vote)        | Continue (the vote or the poison can still decide)        |
+| Witch with poison only                                                  | any                                              | Continue (if both die it is a draw)                       |
+| Hunter                                                                  | any                                              | **Draw**: the Werewolf kills the Hunter, who shoots it    |
+| anyone else (incl. Witch without poison, Mayor before an attack, Joker) | any                                              | **Werewolves**                                            |
 
 ### Counterplay at parity
 
@@ -101,7 +104,8 @@ The result can depend on the moment of the check, so these rules matter:
 `W` free Werewolf, `V` Villager (or any village role without an effect here),
 `Wi` Witch, `H` Hunter, `J` Joker, `L(x)` a Lover with role x, `*` Mayor.
 Unless noted: checked by day after the day vote (the night comes next), Witch
-without potions.
+without potions. "During the night" means after the Werewolves' attack (a day
+vote comes next).
 
 | #   | Alive             | Note                                      | Result             | Why (step)                               |
 | --- | ----------------- | ----------------------------------------- | ------------------ | ---------------------------------------- |
@@ -137,6 +141,9 @@ without potions.
 | 30  | W, H              | during the night                          | Draw               | 8                                        |
 | 31  | W, H*             | during the night (day vote next)          | Village            | 8 (Mayor rule first)                     |
 | 32  | W, J*             | during the night                          | Werewolves         | 8 (Joker Mayor does not count)           |
+| 33  | W, V*             | night, before the Werewolves' attack      | Werewolves         | 8 (the Werewolf kills the Mayor first)   |
+| 34  | W, H*             | night, before the Werewolves' attack      | Draw               | 8 (Hunter rule, the attack comes first)  |
+| 35  | W, Wi             | Witch with both potions, before the vote  | Continue           | 8 (the 1-1 day vote comes first)         |
 
 ## Result on screen and in the narrator
 

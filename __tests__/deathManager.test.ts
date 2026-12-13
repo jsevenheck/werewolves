@@ -214,9 +214,12 @@ describe('deathManager', () => {
       role?: Role;
       phase?: Room['phase'];
       voted?: boolean;
+      beforeAttack?: boolean;
     }) => {
       const room = makeRoom();
       room.phase = opts.phase ?? 'night';
+      // By night: after the Werewolves' attack unless noted.
+      room.phaseStep = opts.beforeAttack ? 'wolves' : 'resolve';
       room.dayVoteResolved = opts.voted ?? false;
       room.mayorId = opts.mayor ? 'other' : null;
       const role = opts.role ?? 'villager';
@@ -230,13 +233,17 @@ describe('deathManager', () => {
 
     // Without a Mayor or Hunter the Werewolf wins.
     expect(play({})).toEqual({ team: 'wolves', reason: 'Werewolves reached parity.' });
-    // A Mayor wins the coming 1-1 day vote: during the night or by day before the vote.
+    // A Mayor wins the coming 1-1 day vote: during the night after the attack or by
+    // day before the vote.
     expect(play({ mayor: true })?.team).toBe('village');
     expect(play({ mayor: true, phase: 'day' })?.reason).toBe(
       'The Mayor decides the last vote against the Werewolf.'
     );
     // After the day vote the night comes next: the Werewolf kills the Mayor.
     expect(play({ mayor: true, phase: 'day', voted: true })?.team).toBe('wolves');
+    // During the night before the attack the Werewolf kills the Mayor first.
+    expect(play({ mayor: true, beforeAttack: true })?.team).toBe('wolves');
+    expect(play({ mayor: true, role: 'hunter', beforeAttack: true })?.team).toBe('draw');
     // A Joker Mayor does not count.
     expect(play({ mayor: true, role: 'joker' })?.team).toBe('wolves');
     // Against the Hunter both die: draw, by day and by night.
@@ -423,7 +430,9 @@ describe('deathManager', () => {
 
   test('checkWinners: 1 Werewolf vs a Witch with both potions before a night -> village', () => {
     const room = makeRoom();
+    // By day after the vote: the night comes next.
     room.phase = 'day';
+    room.dayVoteResolved = true;
     room.players = {
       wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
       witch: buildPlayer({ id: 'witch', role: 'witch', team: 'village' }),

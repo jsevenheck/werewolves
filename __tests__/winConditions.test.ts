@@ -25,7 +25,12 @@ const TEAM: Record<Role, Team> = {
 
 const play = (
   alive: Spec[],
-  opts: { potions?: 'both' | 'poison' | 'none'; phase?: Room['phase']; voted?: boolean } = {}
+  opts: {
+    potions?: 'both' | 'poison' | 'none';
+    phase?: Room['phase'];
+    voted?: boolean;
+    step?: Room['phaseStep'];
+  } = {}
 ) => {
   const players: Record<string, Player> = {};
   const lovers: string[] = [];
@@ -57,6 +62,9 @@ const play = (
   const potions = opts.potions ?? 'none';
   const room = {
     phase: opts.phase ?? 'day',
+    // A night check defaults to after the Werewolves' attack (resolve).
+    phaseStep: opts.step ?? (opts.phase === 'night' ? 'resolve' : null),
+    nextNightStep: null,
     // Default: by day after the vote, so the night comes next.
     dayVoteResolved: opts.voted ?? true,
     players,
@@ -66,6 +74,7 @@ const play = (
     awaitingMayorSelection: null,
     mayorSelectionQueue: [],
     hunterShotQueue: [],
+    lastDayDeaths: [],
     winner: null,
     transitionTimer: null,
     phaseTimer: null,
@@ -119,6 +128,9 @@ describe('docs/win-conditions.md example matrix', () => {
     [30, ['W', 'H'], { phase: 'night' }, 'Draw'],
     [31, ['W', 'H*'], { phase: 'night' }, 'Village'],
     [32, ['W', 'J*'], { phase: 'night' }, 'Werewolves'],
+    [33, ['W', 'V*'], { phase: 'night', step: 'wolves' }, 'Werewolves'],
+    [34, ['W', 'H*'], { phase: 'night', step: 'wolves' }, 'Draw'],
+    [35, ['W', 'Wi'], { potions: 'both', voted: false }, 'Continue'],
   ] as const)('row %i: %j %j -> %s', (_row, alive, opts, expected) => {
     expect(play([...alive], opts as Parameters<typeof play>[1])).toBe(expected);
   });
