@@ -11,6 +11,8 @@ touches:
   - ui-vue/src/components/DayPhase.vue
   - ui-vue/src/utils/narrator.ts
   - docs/win-conditions.md
+  - server/src/managers/broadcastManager.ts
+  - server/src/managers/nightManager.ts
 ---
 
 ## Decided
@@ -19,6 +21,9 @@ touches:
 - The host may end a day vote early only while more than half have not voted (owner's rule). Counting explicit abstentions too was tried and dropped: it let the host end a vote the missing players could still decide. The "End voting" button is only shown when the server accepts it.
 - Owner's rule, one Werewolf against one player: against the Mayor (not the Joker) the village wins if a day vote comes next, because the vote is 1-1 and the Mayor breaks the tie; with the night next the Werewolf wins. Against the Hunter it is a draw: the Werewolf kills the Hunter, who shoots it. Before, both were a Werewolf win.
 - "A day vote comes next" = checked during the night, or by day before the day vote resolved (Room.dayVoteResolved false).
+- broadcastRoom also sends the sanitized admin view to observers. Before, observers only got updates on admin actions (join, kick), so the "live" observer view froze on normal game progress.
+- When a player leaves or is kicked, a day vote or Mayor election that is complete without them is resolved before the win check, so its outcome counts (e.g. the Joker voted out wins instead of a pack parity win).
+- Werewolf votes on a removed player are deleted (the wolf chooses again); the wolf tally ignores targets that are gone.
 
 ## Watch out
 - wolfTarget stays set after the night resolved, until the next night starts; a "night action pending" check must stop at the resolve step.
@@ -27,3 +32,6 @@ In the code: removePlayerFromGame in server/src/handlers/socketHandlers.ts (used
 - ended_draw says nobody is alive; the Werewolf-vs-Hunter draw ends with both alive, so the narrator plays the generic `ended` clip for that reason key. A dedicated clip could replace it.
 
 In the code: the pack.length === 1 branch of checkWinners (deathManager.ts); computeNarrationKey in ui-vue/src/utils/narrator.ts; docs/win-conditions.md rows 6 and 27-32.
+- Open owner questions (not decided yet): should a Guard's protection survive when the Guard leaves before the night resolves; should a Mayor who leaves during the post-election transition be replaced before the night.
+
+In the code: broadcastRoom in server/src/managers/broadcastManager.ts; removePlayerFromGame in server/src/handlers/socketHandlers.ts; tryFinalizeWolfVote in server/src/managers/nightManager.ts.
