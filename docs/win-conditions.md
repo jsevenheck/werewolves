@@ -56,14 +56,14 @@ Werewolves' attack comes next: by day after the vote (also while a Hunter shot
 or Mayor succession caused by the vote is still open), and during a night before
 the Werewolves chose their victim (e.g. someone leaves while they vote).
 
-| The other player                                                        | Situation                                        | Result                                                    |
-| ----------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
-| Mayor (not the Joker), any role                                         | a day vote comes next                            | **Village**: the vote is 1-1 and the Mayor breaks the tie |
-| Witch with heal + poison                                                | the night comes next (checked outside the night) | **Village**: she heals herself and poisons the Werewolf   |
-| Witch with heal + poison                                                | otherwise (night, or day before the vote)        | Continue (the vote or the poison can still decide)        |
-| Witch with poison only                                                  | any                                              | Continue (if both die it is a draw)                       |
-| Hunter                                                                  | any                                              | **Draw**: the Werewolf kills the Hunter, who shoots it    |
-| anyone else (incl. Witch without poison, Mayor before an attack, Joker) | any                                              | **Werewolves**                                            |
+| The other player                                                                | Situation                                        | Result                                                    |
+| ------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
+| Mayor (not the Joker), any role                                                 | a day vote comes next                            | **Village**: the vote is 1-1 and the Mayor breaks the tie |
+| Witch with heal + poison                                                        | the night comes next (checked outside the night) | **Village**: she heals herself and poisons the Werewolf   |
+| Witch with heal + poison                                                        | otherwise (night, or day before the vote)        | Continue (the vote or the poison can still decide)        |
+| Witch with poison only                                                          | any                                              | Continue (if both die it is a draw)                       |
+| Hunter                                                                          | any                                              | **Draw**: the Werewolf kills the Hunter, who shoots it    |
+| anyone else (incl. Witch without poison, Mayor before an attack, Joker, Harlot) | any                                              | **Werewolves**                                            |
 
 ### Counterplay at parity
 
@@ -102,7 +102,7 @@ The result can depend on the moment of the check, so these rules matter:
 ## Example matrix
 
 `W` free Werewolf, `V` Villager (or any village role without an effect here),
-`Wi` Witch, `H` Hunter, `J` Joker, `L(x)` a Lover with role x, `*` Mayor.
+`Wi` Witch, `H` Hunter, `Ha` Harlot, `J` Joker, `L(x)` a Lover with role x, `*` Mayor.
 Unless noted: checked by day after the day vote (the night comes next), Witch
 without potions. "During the night" means after the Werewolves' attack (a day
 vote comes next).
@@ -144,6 +144,7 @@ vote comes next).
 | 33  | W, V*             | night, before the Werewolves' attack      | Werewolves         | 8 (the Werewolf kills the Mayor first)   |
 | 34  | W, H*             | night, before the Werewolves' attack      | Draw               | 8 (Hunter rule, the attack comes first)  |
 | 35  | W, Wi             | Witch with both potions, before the vote  | Continue           | 8 (the 1-1 day vote comes first)         |
+| 36  | W, Ha             |                                           | Werewolves         | 8 (the Harlot has no counterplay)        |
 
 ## Result on screen and in the narrator
 

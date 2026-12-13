@@ -10,6 +10,7 @@ const ROLE: Record<string, Role> = {
   Wi: 'witch',
   H: 'hunter',
   J: 'joker',
+  Ha: 'harlot',
 };
 const TEAM: Record<Role, Team> = {
   werewolf: 'wolves',
@@ -131,6 +132,7 @@ describe('docs/win-conditions.md example matrix', () => {
     [33, ['W', 'V*'], { phase: 'night', step: 'wolves' }, 'Werewolves'],
     [34, ['W', 'H*'], { phase: 'night', step: 'wolves' }, 'Draw'],
     [35, ['W', 'Wi'], { potions: 'both', voted: false }, 'Continue'],
+    [36, ['W', 'Ha'], {}, 'Werewolves'],
   ] as const)('row %i: %j %j -> %s', (_row, alive, opts, expected) => {
     expect(play([...alive], opts as Parameters<typeof play>[1])).toBe(expected);
   });
