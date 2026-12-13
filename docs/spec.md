@@ -214,15 +214,17 @@ loop:
         elapses, so players can discuss before anyone votes. 0 disables the lock.
       abstain requires explicit selection; majority abstain -> no elimination
       if tie:
-        if mayor voted for a tied candidate: mayor's vote counts double
-          (i.e. +1 to their candidate). If the doubled tally still ties
-          or never reaches a simple majority, fall through to the revote
-          path below.
+        if mayor (alive, any role) voted for a tied candidate: mayor's vote
+          counts double (+1 to their candidate) and that candidate is
+          eliminated, even without a simple majority (2-2-2 -> 3-2-2).
+          If the doubled tally still ties, fall through to the revote.
         else set revote list + reset votes limited to tied players
+          (also when the mayor voted for a candidate outside the tie)
       if tie again:
-        if mayor voted for a tied candidate: mayor's vote counts double
+        if mayor voted for a tied candidate: same mayor rule
         else choose random among tied players
-      simple majority required: the leading candidate must hold more than
+      simple majority required (unless the mayor broke a tie, see above):
+        the leading candidate must hold more than
         half of the non-abstaining votes that counted toward resolution;
       explicit abstentions do not count toward either side. A strict
       majority of abstentions always skips the day, including when the host
@@ -298,7 +300,8 @@ resolveDeaths():
           a village win at parity with 2+ Werewolves)
         - hunter alive (can shoot)
         - pending mayor succession
-        - a living village-aligned Mayor (a Werewolf or Joker Mayor is not village counterplay)
+        - a living Mayor who is not in the pack and not the Joker (also a Mayor in a
+          mixed couple, incl. the Werewolf Lover; a pack or Joker Mayor is no counterplay)
       if any of above true -> game continues
       else -> endGame('wolves', 'Werewolves reached parity')
   endGame clears every pending Hunter/Mayor prompt and timer.

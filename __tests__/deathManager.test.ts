@@ -339,6 +339,31 @@ describe('deathManager', () => {
     ).toBeNull();
   });
 
+  test('checkWinners: a Mayor in a mixed couple is counterplay against an equal pack', () => {
+    const play = (mayorId: string | null) => {
+      const room = makeRoom();
+      room.witchState = { healAvailable: false, poisonAvailable: false };
+      room.players = {
+        loverWolf: buildPlayer({ id: 'loverWolf', role: 'werewolf', team: 'wolves' }),
+        loverV: buildPlayer({ id: 'loverV' }),
+        w1: buildPlayer({ id: 'w1', role: 'werewolf', team: 'wolves' }),
+        w2: buildPlayer({ id: 'w2', role: 'werewolf', team: 'wolves' }),
+      };
+      room.lovers = { aId: 'loverWolf', bId: 'loverV' };
+      room.mayorId = mayorId;
+      checkWinners(room);
+      return room.winner?.team ?? null;
+    };
+
+    // Couple against 2 free Werewolves: parity, the pack wins without counterplay.
+    expect(play(null)).toBe('wolves');
+    // The Mayor's vote can break the tie for the couple, also the Werewolf Lover's.
+    expect(play('loverV')).toBeNull();
+    expect(play('loverWolf')).toBeNull();
+    // A Mayor from the pack is no counterplay.
+    expect(play('w1')).toBe('wolves');
+  });
+
   test('checkWinners: a surviving mixed couple without a Werewolf wins together with the village', () => {
     const room = makeRoom();
     room.players = {

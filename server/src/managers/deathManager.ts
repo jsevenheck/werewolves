@@ -299,9 +299,12 @@ function checkWinners(room: Room) {
   const hasPendingMayorSelection =
     !!room.awaitingMayorSelection || room.mayorSelectionQueue.length > 0;
   const mayor = room.mayorId ? room.players[room.mayorId] : null;
-  // Only a village-aligned Mayor can provide counterplay for the village.
-  const villageMayorAlive = mayor?.alive === true && mayor.team === 'village';
-  if (witchWithBothPotions || hunterAlive || hasPendingMayorSelection || villageMayorAlive) {
+  // A living Mayor breaks ties against the pack unless they belong to it, also
+  // a Mayor in a mixed couple (incl. the Werewolf Lover). A Joker Mayor does
+  // not: the Joker wants to be voted out.
+  const counterMayorAlive =
+    mayor?.alive === true && mayor.role !== 'joker' && !pack.some((p) => p.id === mayor.id);
+  if (witchWithBothPotions || hunterAlive || hasPendingMayorSelection || counterMayorAlive) {
     return;
   }
   endGame(room, 'wolves', 'Werewolves reached parity.');

@@ -69,9 +69,8 @@ function tryResolveDayVote(
   // If the day-vote tally is tied and the mayor voted for one of the
   // tied candidates, the mayor's vote counts DOUBLE — i.e. their chosen
   // candidate gets +1 extra vote — instead of acting as an outright
-  // tiebreaker. This means the mayor can lift their candidate out of a
-  // tie, but if even the doubled tally does not reach a simple majority
-  // the day is still skipped.
+  // tiebreaker. A tie the mayor breaks this way eliminates their candidate
+  // even without a simple majority (see below); if it still ties, revote.
   const mayorAlive = room.mayorId && room.players[room.mayorId]?.alive;
   const mayorVote = mayorAlive ? room.voteState.votes[room.mayorId!] : undefined;
 
@@ -176,11 +175,13 @@ function tryResolveDayVote(
   // Require a simple majority of the non-abstaining votes; explicit
   // abstentions do not count toward either side of that majority. Early
   // resolution only permits a strict majority of missing votes to be treated
-  // as abstentions; it never waives the majority requirement.
+  // as abstentions. Only a tie broken by the Mayor waives the majority.
   // A 2-1-1 result therefore eliminates the 2-vote leader: two of the
   // three counted votes form a simple majority.
+  // A tie broken by the Mayor's doubled vote is decided by the Mayor: their
+  // candidate goes even without a majority (2-2-2 + Mayor = 3-2-2).
   const majorityThreshold = Math.floor(countedVotes.length / 2) + 1;
-  if (newTop[1] < majorityThreshold) {
+  if (!mayorDoubled && newTop[1] < majorityThreshold) {
     addLog(
       room,
       'Vote skipped. No one eliminated.',

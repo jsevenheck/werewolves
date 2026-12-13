@@ -372,11 +372,10 @@ describe('voteManager', () => {
       expect(room.players.b.alive).toBe(false);
     });
 
-    test('1-1-1 split with 6 alive is skipped, even when mayor voted for a tied candidate', () => {
-      // Six alive, three votes, three different targets: 2/2/2. The
-      // mayor's doubled vote lifts one candidate to 3 of 6, which is
-      // still below the simple-majority threshold of 4. The day is
-      // skipped — nobody is eliminated.
+    test('2-2-2 split: the mayor decides the tie even without a majority', () => {
+      // Six alive, 2/2/2 and the mayor voted for a. The doubled vote makes
+      // it 3-2-2: the mayor breaks the tie, so a is eliminated although 3
+      // of 6 votes are no simple majority (owner's rule).
       const players = {
         a: buildPlayer({ id: 'a', alive: true }),
         b: buildPlayer({ id: 'b', alive: true }),
@@ -392,17 +391,12 @@ describe('voteManager', () => {
 
       tryResolveDayVote(room, broadcastRoom, undefined as never);
 
-      expect(room.dayVoteResolved).toBe(true);
-      expect(room.logs[room.logs.length - 1].text).toBe('Vote skipped. No one eliminated.');
-      expect(Object.values(room.players).every((p) => p.alive)).toBe(true);
+      expect(room.players.a.alive).toBe(false);
+      expect(room.voteState.revoteFromTie).toBeNull();
     });
 
-    test("3-way tie where mayor's doubled vote still ties goes to revote", () => {
-      // Six alive, 2/2/2 with mayor voting for b. After doubling b = 3,
-      // a = 2, c = 2 — b is the unique leader but still < simple
-      // majority (4 of 6). The day is skipped (no revote triggered
-      // because there is only one tied top — it just falls below the
-      // majority threshold).
+    test('2-2-2 split with the mayor voting for a tied candidate eliminates that candidate', () => {
+      // Six alive, 2/2/2 with the mayor voting for b: 3-2-2, b is eliminated.
       const players = {
         a: buildPlayer({ id: 'a', alive: true }),
         b: buildPlayer({ id: 'b', alive: true }),
@@ -418,10 +412,8 @@ describe('voteManager', () => {
 
       tryResolveDayVote(room, broadcastRoom, undefined as never);
 
-      // Mayor's double lifts b to 3, but 3 < 4 → skipped.
-      expect(room.dayVoteResolved).toBe(true);
-      expect(room.logs[room.logs.length - 1].text).toBe('Vote skipped. No one eliminated.');
-      expect(Object.values(room.players).every((p) => p.alive)).toBe(true);
+      expect(room.logs.some((log) => log.text.includes("Mayor's vote counted double"))).toBe(true);
+      expect(room.players.b.alive).toBe(false);
     });
 
     test('tie goes to revote when mayor did not vote for tied candidate', () => {

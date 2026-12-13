@@ -95,7 +95,7 @@ export const en = {
         'Night: everyone closes their eyes. In this order the Werewolves, the Seer, the Witch, the Guard and the Harlot wake up; roles that are dead or not in the game are skipped.',
       morning:
         'Morning: the night victims are announced together with their role. Then a discussion time runs (set by the host, 60 seconds by default) before voting opens.',
-      vote: "Day vote: every living player votes for a player or abstains. If more than half abstain, nobody is eliminated. Otherwise the leader needs a simple majority of the votes cast. On a tie the Mayor's vote counts double if they voted for one of the tied players (the majority rule still applies); if it stays tied, there is a revote among the tied players, and a second tie is decided at random.",
+      vote: "Day vote: every living player votes for a player or abstains. If more than half abstain, nobody is eliminated. Otherwise the leader needs a simple majority of the votes cast. On a tie the Mayor decides: if they voted for one of the tied players, that player is eliminated (the Mayor's vote counts double, no majority needed). Otherwise there is a revote among the tied players with the same Mayor rule; a second tie is decided at random.",
       next: 'The eliminated player reveals their role. Once a possible Hunter shot or Mayor succession is done, the host starts the next night.',
       host: 'The host can skip waiting times, night steps, Amor, the Hunter shot and the Mayor succession if a player does not react, and can end a vote early once more than half have not voted (they count as abstentions). Disconnected players never block the popups or the votes.',
     },
@@ -119,13 +119,13 @@ export const en = {
         'Neutral. If the village votes the Joker out, the Joker wins at once. Dying at night is just a death.',
       villager: 'No special ability. Discuss, find the Werewolves and vote them out.',
       mayor:
-        "Optional, switched on by the host. Elected by everyone at the start. On a tied day vote the Mayor's vote counts double if they voted for one of the tied players. When the Mayor dies, they pick a successor within 60 seconds; after that a random living player takes over. If the host skips the succession, the office stays empty. If the game is already decided, there is no successor.",
+        "Optional, switched on by the host. Elected by everyone at the start. On a tied day vote the Mayor's vote counts double: if they voted for one of the tied players, that player is eliminated (e.g. 2-2-2 becomes 3-2-2). This applies whatever the Mayor's role. When the Mayor dies, they pick a successor within 60 seconds; after that a random living player takes over. If the host skips the succession, the office stays empty. If the game is already decided, there is no successor.",
     },
     winTitle: 'Who wins',
     win: {
       village: 'Village: all Werewolves are dead (including a Werewolf in love).',
       wolves:
-        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living village Mayor or a Mayor succession still to come; with one Werewolf against the Witch, her poison.',
+        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come; with one Werewolf against the Witch, her poison.',
       witch:
         'One Werewolf against the Witch with both potions when a night comes next: the village wins, because she can save herself and poison the Werewolf.',
       lovers:
