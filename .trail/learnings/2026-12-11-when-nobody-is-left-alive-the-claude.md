@@ -3,7 +3,7 @@ title: "When nobody is left alive the game ends in a draw at once, even if a Hun
 author: Claude
 date: 2026-12-11
 branch: claude/eloquent-gates-4qmxww
-cost: { minutes: 28, tokens: 345943 }
+cost: { minutes: 64, tokens: 881910 }
 id: l-a6acdf5d
 scope: repo
 status: active
@@ -26,6 +26,8 @@ touches:
 - "The village never wins while a Werewolf lives" is NOT a valid invariant here: the Witch with both potions against one Werewolf before a night is a village win (owner's rule). Winner invariant tests must allow exactly that exception.
 - Owner's call: when the Mayor dies and the game is already decided (e.g. the Mayor was the last Werewolf), the game ends at once instead of first asking the dead Mayor for a successor (up to 60s). The succession still runs when a Werewolf parity is open, because a living village Mayor is counterplay there.
 - The dying Mayor's popup shows a countdown like the Hunter's.
+- A new narrator cue stops the running clip. Where an instruction must be heard in full, the server waits long enough instead: the post-Mayor transition is 7s for the ~6s "close your eyes", and early Lovers confirmations still wait until ~10s after Amor's choice for the ~9s Lovers instruction.
+- A tab switch (socket handoff) is not a leave: the old socket is only unindexed and closed, so popup quorums are not evaluated in between.
 
 ## Watch out
 - Unit-test rooms that contain only the dying Hunter (or the Hunter and their Lover) now end in a draw instead of opening a Hunter prompt. Give such fixtures one surviving player when the test is about the prompt.
@@ -43,3 +45,10 @@ In the code: e2e/helpers.ts (advanceToDay, submitHunterShot, findMayorPromptPage
 - Test rooms for the succession need a living Werewolf that is outnumbered; a room without Werewolves now ends with a village win instead of starting the succession.
 
 In the code: startNextMayorSelection in server/src/managers/mayorManager.ts (checkWinners before the prompt); hasPendingMayorSelection in checkWinners (deathManager.ts); mayorSelectionEndsAt in core/src/types.ts, sanitizeRoom and MayorSelectionOverlay.vue.
+- When you add or re-record a clip, compare its length with the server delay before the next cue (core constants and tryFinishLoversReveal). Measured: DE night 5.8s, postArmor 8.9s, roleReveal 7.8s.
+- Remaining, accepted cut-offs: Hunter / Mayor succession clips at night (~7s DE) and the end of night_wolves (~9s DE) if players act within a few seconds; the end of roleReveal when everyone confirmed quickly without a Mayor.
+
+In the code: POST_MAYOR_DELAY_MS in core/src/constants.ts; tryFinishLoversReveal in server/src/managers/phaseManager.ts; resumePlayer in server/src/handlers/socketHandlers.ts; resyncPrompts in ui-vue/src/stores/game.ts.
+
+## Tried and ruled out
+- A general play-after-current queue in the narrator: it would make cues lag behind the real game state (an independent review advised against it too).
