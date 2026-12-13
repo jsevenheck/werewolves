@@ -28,6 +28,7 @@ Keep detailed guidance in docs/ and link to it from here.
 - docs/setup.md: local setup and dev workflow
 - docs/structure.md: repo layout and architecture
 - docs/spec.md: game rules and behavior
+- docs/win-conditions.md: who wins and when (order of the checks, example matrix)
 - docs/createNewRoles.md: how to add a new role
 - docs/test-checklist.md: testing expectations and coverage
 
@@ -57,6 +58,8 @@ Keep detailed guidance in docs/ and link to it from here.
 - If you change shared types or events, update both sides.
 - Verify file paths before referencing them.
 - If you add roles, rules, or phases, update docs/spec.md and docs/createNewRoles.md.
+- If you change a win condition, update docs/win-conditions.md and its example test
+  (`__tests__/winConditions.test.ts`).
 
 ## Linting & Formatting
 

@@ -129,7 +129,7 @@ pnpm run test:e2e
 3. Every player sees a popup with their private role and presses "Got it". The game continues once everyone confirmed (at most 30s).
 4. Optional Mayor election (eyes open), then everyone closes their eyes.
 5. Armor (Amor) links two Lovers; every player then gets a popup ("you are in love with X" or "you are not in love") and the first night starts once everyone confirmed (at most 30s).
-6. Night/day cycles until a side wins. Full rules: `docs/spec.md`.
+6. Night/day cycles until a side wins. Full rules: `docs/spec.md`; who wins and when: `docs/win-conditions.md`.
 
 ## Narrator Audio Files
 
@@ -215,6 +215,7 @@ Troubleshooting:
 
 - Setup: `docs/setup.md`
 - Data model + phase engine: `docs/spec.md`
+- Win and lose conditions: `docs/win-conditions.md`
 - Manual tests: `docs/test-checklist.md`
 - Codebase structure: `docs/structure.md`
 - Adding roles: `docs/createNewRoles.md`

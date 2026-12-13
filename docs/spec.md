@@ -22,9 +22,9 @@ Werewolves is a social deduction game where:
 - `role`: enum (`werewolf`, `seer`, `hunter`, `witch`, `armor`, `joker`, `guard`, `harlot`, `villager`).
 - `team`: derived team id for win logic (`wolves`, `village`, `neutral`). Joker players are
   `neutral`; the `winner.team` can also be `joker` (Joker voted out), `lovers`
-  (a mixed couple outnumbers everyone else, see the win conditions under
-  resolveDeaths) or `draw` (nobody is left); `winner.coWinner` marks a shared
-  village + Lovers win.
+  (a mixed couple outnumbers everyone else) or `draw` (nobody is left);
+  `winner.coWinner` marks a shared village + Lovers win. See
+  [win-conditions.md](win-conditions.md).
 - `alive`: boolean.
 - `connected`: boolean for reconnect tracking.
 - `ready`: boolean for role-reveal readiness.
@@ -273,49 +273,10 @@ resolveDeaths():
   otherwise, if no Hunter shot is running, start the next queued Hunter shot
     (60s timeout)
   after queue empty check win conditions (skipped while a Hunter shot is
-  pending; checked again once it finishes). Before a Mayor succession starts the
-  win conditions are checked first: if the game is already decided (e.g. all
-  Werewolves dead) it ends without the succession prompt; a pending succession
-  counts as village counterplay, so a parity the new Mayor could break goes on:
-    if no players remain -> endGame('draw', 'No players remain; the game is a draw')
-    mixedCouple = both Lovers alive and on different teams (e.g. Werewolf + Villager,
-      or Joker + anyone)
-    if mixedCouple and the Lovers are the only players alive
-      -> endGame('lovers', 'The Lovers are the last ones standing')
-    if mixedCouple and at most one other player is alive (the couple outnumbers
-      everyone else, 2 against 1, even against a free Werewolf)
-      -> endGame('lovers', 'The Lovers outnumber everyone else')
-    if all wolves dead (including a Werewolf Lover):
-      if mixedCouple (a couple without a Werewolf, e.g. Joker + Villager)
-        -> endGame('village', 'All Werewolves are dead and the Lovers survived
-           together', coWinner='lovers'): the village and the Lovers win together
-      else -> endGame('village', 'All wolves dead')
-    a couple from the same team simply wins with its team (no separate win)
-    a Werewolf in a mixed couple still wakes and votes with the Werewolves (they
-      do not know about the love); Werewolves can never target a Werewolf
-    pack = living Werewolves, excluding a Werewolf in a mixed couple (it plays
-      for the couple, not the pack); others = all other living players
-    if pack is empty -> game continues (the village still has to find the Werewolf Lover)
-    if pack > others (strict majority) -> endGame('wolves', 'Werewolves have the majority')
-    if pack == others (parity):
-      if one Werewolf versus one player:
-        if that player is the Witch:
-          with both potions and a night coming next (checked outside the night
-            phase) -> endGame('village', 'The Witch saves herself and poisons
-            the last Werewolf'): the Werewolf must attack her, she heals
-            herself and poisons it
-          else if the poison is still available -> game continues (she can
-            still take the Werewolf with her; both dying is a draw)
-        otherwise -> endGame('wolves', 'Werewolves reached parity')
-      otherwise check if village still has counterplay:
-        - a living Witch with both potions available (counterplay only, never
-          a village win at parity with 2+ Werewolves)
-        - hunter alive (can shoot)
-        - pending mayor succession
-        - a living Mayor who is not in the pack and not the Joker (also a Mayor in a
-          mixed couple, incl. the Werewolf Lover; a pack or Joker Mayor is no counterplay)
-      if any of above true -> game continues
-      else -> endGame('wolves', 'Werewolves reached parity')
+  pending; checked again once it finishes; before a Mayor succession starts,
+  a decided game ends without it). The full rules (order of the checks, Lovers,
+  Witch exception, counterplay at parity, shared win, examples) are in
+  [win-conditions.md](win-conditions.md).
   endGame clears every pending Hunter/Mayor prompt and timer.
 
 HunterShot(targetId):
@@ -407,7 +368,8 @@ onPlayerLeave(playerId):
     - if departed player was awaiting hunter shot -> clear timer/prompt and process next queued hunter or resume flow
     - if departed player was awaiting mayor succession -> clear timer/prompt and continue mayor/hunter queue flow
       (random mayor auto-selection only happens on mayor-selection timeout)
-    - check win conditions after all cleanup
+    - check win conditions after all cleanup (waits for a pending Hunter shot or an
+      already fixed night attack; see win-conditions.md, "When the check runs")
   if room becomes empty -> stop resolution and broadcast (room lifecycle cleanup handles eventual deletion)
 
 onPlayerResume(roomCode, playerId, resumeToken):

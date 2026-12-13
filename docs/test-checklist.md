@@ -37,6 +37,9 @@ Manual and automated testing expectations for the Werewolves game.
 - **Harlot survives when guard protects wolf target**: Harlot visits wolf's target but the Guard protected that target; confirm both the target and the Harlot survive.
 - **dayVoteResolved flow**: After a day vote resolves (or abstain), and all actions complete (hunter shots, mayor succession), confirm the host sees 'Proceed to Night' button. Verify the button only appears after all pending actions are finished and that clicking it transitions to night.
 - **Closed day vote**: After the host ends voting early, verify late votes are ignored, including while `dayToNight` is pending. Hunter and Mayor follow-up prompts must finish before another vote or phase transition can be accepted.
+
+Win conditions: the rules and an example matrix (covered by `__tests__/winConditions.test.ts`) are in [win-conditions.md](win-conditions.md); the cases below are the manual checks in a real game.
+
 - **Win condition - strict majority**: Configure 3 wolves vs 2 villagers and verify the game ends immediately with wolves winning (even if there's a mayor alive).
 - **Win condition - parity with a Mayor**: Configure 2 wolves vs 2 villagers with a village Mayor (and no witch with both potions) and verify the game continues (the Mayor's tie-breaking power keeps the village in the game). The same holds for a mixed couple against 2 free Werewolves when one of the Lovers is Mayor.
 - **Mayor decides a tie**: Day vote 2-2-2 with the Mayor voting for one of the tied players: that player is eliminated (3-2-2). With the Mayor voting outside the tie: revote among the tied players.

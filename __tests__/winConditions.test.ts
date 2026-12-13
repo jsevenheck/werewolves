@@ -1,0 +1,117 @@
+import { checkWinners } from '../server/src/managers/deathManager';
+import type { Player, Role, Room, Team } from '../core/src/types';
+
+// Mirrors the example matrix in docs/win-conditions.md: keep both in sync.
+
+type Spec = string; // e.g. 'W', 'V*', 'L(W)', 'Wi'
+const ROLE: Record<string, Role> = {
+  W: 'werewolf',
+  V: 'villager',
+  Wi: 'witch',
+  H: 'hunter',
+  J: 'joker',
+};
+const TEAM: Record<Role, Team> = {
+  werewolf: 'wolves',
+  joker: 'neutral',
+  villager: 'village',
+  witch: 'village',
+  hunter: 'village',
+  seer: 'village',
+  armor: 'village',
+  guard: 'village',
+  harlot: 'village',
+};
+
+const play = (
+  alive: Spec[],
+  opts: { potions?: 'both' | 'poison' | 'none'; phase?: Room['phase'] } = {}
+) => {
+  const players: Record<string, Player> = {};
+  const lovers: string[] = [];
+  let mayorId: string | null = null;
+  alive.forEach((spec, i) => {
+    const id = `p${i}`;
+    const lover = spec.startsWith('L(');
+    const code = spec
+      .replace(/^L\(|\)$/g, '')
+      .replace('*', '')
+      .replace(')', '');
+    const role = ROLE[code];
+    if (lover) lovers.push(id);
+    if (spec.includes('*')) mayorId = id;
+    players[id] = {
+      id,
+      name: id,
+      role,
+      team: TEAM[role],
+      alive: true,
+      connected: true,
+      socketId: null,
+      resumeToken: 't',
+      isHost: false,
+      ready: false,
+      seerResult: null,
+    };
+  });
+  const potions = opts.potions ?? 'none';
+  const room = {
+    phase: opts.phase ?? 'day',
+    players,
+    lovers: lovers.length === 2 ? { aId: lovers[0], bId: lovers[1] } : null,
+    mayorId,
+    witchState: { healAvailable: potions === 'both', poisonAvailable: potions !== 'none' },
+    awaitingMayorSelection: null,
+    mayorSelectionQueue: [],
+    hunterShotQueue: [],
+    winner: null,
+    transitionTimer: null,
+    phaseTimer: null,
+    hunterShotTimer: null,
+    mayorSelectionTimer: null,
+  } as unknown as Room;
+  checkWinners(room);
+  if (!room.winner) return 'Continue';
+  if (room.winner.coWinner) return 'Village and Lovers';
+  return {
+    draw: 'Draw',
+    village: 'Village',
+    wolves: 'Werewolves',
+    lovers: 'Lovers',
+    joker: 'Joker',
+    neutral: 'Neutral',
+  }[room.winner.team];
+};
+
+describe('docs/win-conditions.md example matrix', () => {
+  test.each([
+    [1, [], {}, 'Draw'],
+    [2, ['W', 'V'], {}, 'Werewolves'],
+    [3, ['W', 'Wi'], { potions: 'both' }, 'Village'],
+    [4, ['W', 'Wi'], { potions: 'both', phase: 'night' }, 'Continue'],
+    [5, ['W', 'Wi'], { potions: 'poison' }, 'Continue'],
+    [6, ['W', 'H'], {}, 'Werewolves'],
+    [7, ['W', 'V', 'V'], {}, 'Continue'],
+    [8, ['W', 'W', 'V', 'V'], {}, 'Werewolves'],
+    [9, ['W', 'W', 'V', 'H'], {}, 'Continue'],
+    [10, ['W', 'W', 'V', 'Wi'], { potions: 'both' }, 'Continue'],
+    [11, ['W', 'W', 'V', 'V*'], {}, 'Continue'],
+    [12, ['W', 'W', 'V', 'J*'], {}, 'Werewolves'],
+    [13, ['W*', 'W', 'V', 'V'], {}, 'Werewolves'],
+    [14, ['W', 'W', 'W', 'V', 'V'], {}, 'Werewolves'],
+    [15, ['V', 'V'], {}, 'Village'],
+    [16, ['L(W)', 'L(V)'], {}, 'Lovers'],
+    [17, ['L(W)', 'L(V)', 'V'], {}, 'Lovers'],
+    [18, ['L(W)', 'L(V)', 'W'], {}, 'Lovers'],
+    [19, ['L(W)', 'L(V)', 'V', 'V'], {}, 'Continue'],
+    [20, ['L(W)', 'L(V)', 'W', 'V'], {}, 'Continue'],
+    [21, ['L(W)', 'L(V)', 'W', 'W'], {}, 'Werewolves'],
+    [22, ['L(W)', 'L(V*)', 'W', 'W'], {}, 'Continue'],
+    [23, ['L(J)', 'L(V)', 'V', 'V'], {}, 'Village and Lovers'],
+    [24, ['L(J)', 'L(V)', 'V'], {}, 'Lovers'],
+    [25, ['L(V)', 'L(V)', 'V'], {}, 'Village'],
+    [26, ['L(W)', 'L(W)', 'V'], {}, 'Werewolves'],
+  ] as const)('row %i: %j %j -> %s', (_row, alive, opts, expected) => {
+    expect(play([...alive], opts as Parameters<typeof play>[1])).toBe(expected);
+  });
+});
