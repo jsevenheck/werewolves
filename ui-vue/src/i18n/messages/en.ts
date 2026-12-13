@@ -127,13 +127,13 @@ export const en = {
       village:
         'Village: all Werewolves are dead (including a Werewolf in love), unless a mixed couple then outnumbers everyone else (see Lovers).',
       wolves:
-        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come; with one Werewolf against the Witch, her poison.',
+        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come. One Werewolf against one player: the Mayor wins if a day vote comes next (the vote is 1-1 and the Mayor breaks the tie), against the Hunter it is a draw, against the Witch her potions decide.',
       witch:
         'One Werewolf against the Witch with both potions when a night comes next: the village wins, because she can save herself and poison the Werewolf.',
       lovers:
         'Lovers: a couple from different teams outnumbers everyone else (2 against 1). If all Werewolves are dead and such a couple without a Werewolf (e.g. Joker and Villager) survived among at least two other players, the village and the Lovers win together; with only one other player left, the couple wins alone.',
       joker: 'Joker: voted out by the village.',
-      draw: 'Draw: nobody is left alive.',
+      draw: 'Draw: nobody is left alive, or the last Werewolf stands against the Hunter (they take each other down).',
     },
   },
   lobby: {
@@ -369,6 +369,8 @@ export const en = {
       loversLastStanding: 'The Lovers are the last ones standing.',
       loversMajority: 'The Lovers outnumber everyone else.',
       allWerewolvesDeadLovers: 'All Werewolves are dead and the Lovers survived together.',
+      mayorDecidesLastVote: 'The Mayor decides the last vote against the Werewolf.',
+      wolfAndHunterDraw: 'The Werewolf and the Hunter take each other down.',
       witchSavesHerself: 'The Witch saves herself and poisons the last Werewolf.',
       jokerVotedOut: 'Joker was voted out and laughs last!',
     },

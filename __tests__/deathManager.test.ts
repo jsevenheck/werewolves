@@ -1,5 +1,5 @@
 import { queueDeath, resolveDeaths, checkWinners } from '../server/src/managers/deathManager';
-import type { Player, Room, RoleConfig } from '../core/src/types';
+import type { Player, Role, Room, RoleConfig } from '../core/src/types';
 import type { Mock } from 'vitest';
 
 type IoStub = { sockets: Map<string, { emit: Mock }> };
@@ -208,18 +208,45 @@ describe('deathManager', () => {
     expect(room.phase).toBe('ended');
   });
 
-  test('checkWinners ends a one-versus-one game with a Werewolf win', () => {
-    const room = makeRoom();
-    room.mayorId = 'villager';
-    room.players = {
-      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves', alive: true }),
-      villager: buildPlayer({ id: 'villager', role: 'villager', team: 'village', alive: true }),
+  test('checkWinners: one Werewolf against one player', () => {
+    const play = (opts: {
+      mayor?: boolean;
+      role?: Role;
+      phase?: Room['phase'];
+      voted?: boolean;
+    }) => {
+      const room = makeRoom();
+      room.phase = opts.phase ?? 'night';
+      room.dayVoteResolved = opts.voted ?? false;
+      room.mayorId = opts.mayor ? 'other' : null;
+      const role = opts.role ?? 'villager';
+      room.players = {
+        wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+        other: buildPlayer({ id: 'other', role, team: role === 'joker' ? 'neutral' : 'village' }),
+      };
+      checkWinners(room);
+      return room.winner;
     };
 
-    checkWinners(room);
-
-    expect(room.winner).toEqual({ team: 'wolves', reason: 'Werewolves reached parity.' });
-    expect(room.phase).toBe('ended');
+    // Without a Mayor or Hunter the Werewolf wins.
+    expect(play({})).toEqual({ team: 'wolves', reason: 'Werewolves reached parity.' });
+    // A Mayor wins the coming 1-1 day vote: during the night or by day before the vote.
+    expect(play({ mayor: true })?.team).toBe('village');
+    expect(play({ mayor: true, phase: 'day' })?.reason).toBe(
+      'The Mayor decides the last vote against the Werewolf.'
+    );
+    // After the day vote the night comes next: the Werewolf kills the Mayor.
+    expect(play({ mayor: true, phase: 'day', voted: true })?.team).toBe('wolves');
+    // A Joker Mayor does not count.
+    expect(play({ mayor: true, role: 'joker' })?.team).toBe('wolves');
+    // Against the Hunter both die: draw, by day and by night.
+    expect(play({ role: 'hunter' })).toEqual({
+      team: 'draw',
+      reason: 'The Werewolf and the Hunter take each other down.',
+    });
+    expect(play({ role: 'hunter', phase: 'day', voted: true })?.team).toBe('draw');
+    // A Hunter who is Mayor wins the coming vote first.
+    expect(play({ role: 'hunter', mayor: true })?.team).toBe('village');
   });
 
   test('checkWinners declares a draw when nobody is left', () => {
@@ -490,7 +517,10 @@ describe('deathManager', () => {
             checkWinners(room);
 
             if (!alive.length) continue;
-            if (room.winner?.team === 'village') expect(wolves).toBe(0);
+            // Village with a Werewolf alive only via the 1-1 Mayor rule (phase night:
+            // a day vote comes next).
+            const mayorSave = wolves === 1 && others === 1 && room.mayorId === 'villager';
+            if (room.winner?.team === 'village') expect(wolves === 0 || mayorSave).toBe(true);
             if (room.winner?.team === 'wolves') expect(wolves).toBeGreaterThanOrEqual(others);
             if (wolves === 0) expect(room.winner?.team).toBe('village');
             if (wolves > others) expect(room.winner?.team).toBe('wolves');

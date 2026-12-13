@@ -280,7 +280,15 @@ function checkWinners(room: Room) {
     witchAlive && room.witchState.healAvailable && room.witchState.poisonAvailable;
 
   if (pack.length === 1) {
-    // One Werewolf versus one player is decided, except against a Witch.
+    // One Werewolf versus one player is decided at once.
+    const other = alive.find((p) => p.id !== pack[0]?.id);
+    // A day vote comes next (checked during the night, or by day before the
+    // vote resolved): the vote is 1-1 and the Mayor breaks the tie.
+    const dayVoteNext = room.phase === 'night' || (room.phase === 'day' && !room.dayVoteResolved);
+    if (dayVoteNext && other && room.mayorId === other.id && other.role !== 'joker') {
+      endGame(room, 'village', 'The Mayor decides the last vote against the Werewolf.');
+      return;
+    }
     if (witchAlive) {
       // Next phase is a night: the Werewolf must attack the Witch, who heals
       // herself and poisons the Werewolf.
@@ -290,6 +298,11 @@ function checkWinners(room: Room) {
       }
       // Otherwise the poison can still change the outcome: play it out.
       if (room.witchState.poisonAvailable) return;
+    }
+    // The Werewolf kills the Hunter, who shoots the Werewolf: nobody is left.
+    if (other?.role === 'hunter') {
+      endGame(room, 'draw', 'The Werewolf and the Hunter take each other down.');
+      return;
     }
     endGame(room, 'wolves', 'Werewolves reached parity.');
     return;

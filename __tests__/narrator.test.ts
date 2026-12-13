@@ -175,6 +175,15 @@ describe('computeNarrationKey', () => {
     expect(ended('joker')).toBe('ended_joker');
     expect(ended('draw')).toBe('ended_draw');
     expect(ended(null)).toBe('ended');
+    // Werewolf vs Hunter: both are still alive, so not "nobody is left".
+    expect(
+      computeNarrationKey(
+        buildRoom({
+          phase: 'ended',
+          winner: { team: 'draw', reason: 'server.winnerReasons.wolfAndHunterDraw' } as never,
+        })
+      )
+    ).toBe('ended');
   });
 
   test('Hunter shot and Mayor succession interrupt, without replaying the day afterwards', () => {

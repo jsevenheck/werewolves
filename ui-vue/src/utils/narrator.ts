@@ -74,6 +74,9 @@ function toBaseAudioKey(audioKey: string): string {
 function computeNarrationKey(room: RoomView): NarrationKey {
   if (room.phase === 'ended') {
     const team = room.winner?.team;
+    // ended_draw says nobody is alive; the Werewolf-vs-Hunter draw ends with both
+    // still alive, so it gets the generic game-over clip.
+    if (room.winner?.reason === 'server.winnerReasons.wolfAndHunterDraw') return 'ended';
     return team && WINNER_NARRATION_TEAMS.has(team) ? `ended_${team}` : 'ended';
   }
   // A Hunter shot / Mayor succession interrupts day or night for everyone.
