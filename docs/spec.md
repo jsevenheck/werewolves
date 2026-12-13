@@ -361,6 +361,11 @@ onPlayerLeave(playerId):
   if room is in lobby phase -> simply remove and broadcast
   if room is mid-game:
     - clean up stale votes targeting the departed player (day votes)
+    - actions already fixed for this night stay in effect: the Werewolves' attack, the
+      Witch's poison and the Guard's protection (only the Guard's "not twice in a row"
+      memory goes with them); targets that point to the departed player are cleared
+    - a departed Mayor leaves the office empty: no succession and no new election
+      (also when they leave right after the Mayor election)
     - remove departed player's own wolf/day vote entries and every wolf/day vote on them
       (those voters choose again)
     - remove player from revoteFromTie list if present

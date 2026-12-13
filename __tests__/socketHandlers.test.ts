@@ -392,6 +392,48 @@ describe('socketHandlers room entry and state events', () => {
     expect(schedulePhaseTransition).not.toHaveBeenCalled();
   });
 
+  test("leaveRoom keeps the Guard's chosen protection and an empty Mayor office", () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'v1',
+      phase: 'night',
+      phaseStep: 'harlot',
+      phaseTransition: null,
+      players: {
+        guard: { id: 'guard', role: 'guard', alive: true, connected: true, socketId: 'socket-1' },
+        w1: { id: 'w1', role: 'werewolf', alive: true, connected: true },
+        v1: { id: 'v1', role: 'villager', alive: true, connected: true },
+        v2: { id: 'v2', role: 'villager', alive: true, connected: true },
+      },
+      guardedTarget: 'v1',
+      lastGuardedTarget: 'v2',
+      wolfTarget: 'v1',
+      poisonTarget: null,
+      mayorId: 'guard',
+      lovers: null,
+      wolfVotes: {},
+      awaitingHunterShot: null,
+      awaitingMayorSelection: null,
+      hunterShotQueue: [],
+      mayorSelectionQueue: [],
+      voteState: { votes: {}, revoteFromTie: null },
+      winner: null,
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    setSocketIndex('socket-1', 'ABCD', 'guard');
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    handlers.leaveRoom({ roomCode: 'ABCD', playerId: 'guard' }, vi.fn());
+
+    // The protection still blocks tonight's attack on v1.
+    expect(room.guardedTarget).toBe('v1');
+    // The Mayor office stays empty (no new election, no succession).
+    expect(room.mayorId).toBeNull();
+    expect(room.awaitingMayorSelection).toBeNull();
+  });
+
   test('leaveRoom clears Werewolf votes on the player who left', () => {
     const room = {
       code: 'ABCD',

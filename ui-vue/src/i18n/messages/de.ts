@@ -120,7 +120,7 @@ export const de = {
         'Neutral. Wird der Joker vom Dorf herausgewählt, gewinnt er sofort. Stirbt er nachts, ist er einfach tot.',
       villager: 'Keine Spezialfähigkeit. Diskutieren, die Werwölfe finden und herauswählen.',
       mayor:
-        'Optional, vom Host aktivierbar. Wird zu Beginn von allen gewählt. Bei Gleichstand in der Tagesabstimmung zählt seine Stimme doppelt: Hat er für einen der Gleichplatzierten gestimmt, scheidet dieser aus (z. B. wird aus 2-2-2 ein 3-2-2). Das gilt unabhängig von seiner Rolle. Stirbt der Bürgermeister, bestimmt er innerhalb von 60 Sekunden einen Nachfolger, danach übernimmt ein zufälliger lebender Spieler. Überspringt der Host die Nachfolge, bleibt das Amt leer. Ist das Spiel schon entschieden, entfällt die Nachfolge.',
+        'Optional, vom Host aktivierbar. Wird zu Beginn von allen gewählt. Bei Gleichstand in der Tagesabstimmung zählt seine Stimme doppelt: Hat er für einen der Gleichplatzierten gestimmt, scheidet dieser aus (z. B. wird aus 2-2-2 ein 3-2-2). Das gilt unabhängig von seiner Rolle. Stirbt der Bürgermeister, bestimmt er innerhalb von 60 Sekunden einen Nachfolger, danach übernimmt ein zufälliger lebender Spieler. Überspringt der Host die Nachfolge oder verlässt der Bürgermeister das Spiel, bleibt das Amt leer. Ist das Spiel schon entschieden, entfällt die Nachfolge.',
     },
     winTitle: 'Wer gewinnt',
     win: {
