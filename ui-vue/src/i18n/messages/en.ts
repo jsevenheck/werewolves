@@ -6,6 +6,7 @@ export const en = {
       postReveal: 'The village falls asleep.',
       postMayor: 'Mayor elected. Preparing the next phase...',
       postMayorWithName: 'Mayor elected: {name}. Preparing the next phase...',
+      postArmorNoLovers: 'Everyone keep your eyes closed, the night begins.',
       postArmor:
         'Everyone, open your eyes and check your screen: are you in love? Then close your eyes again.',
       nightToDay: 'Dawn is breaking. Day phase begins soon...',
@@ -123,7 +124,8 @@ export const en = {
     },
     winTitle: 'Who wins',
     win: {
-      village: 'Village: all Werewolves are dead (including a Werewolf in love).',
+      village:
+        'Village: all Werewolves are dead (including a Werewolf in love), unless a mixed couple then outnumbers everyone else (see Lovers).',
       wolves:
         'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come; with one Werewolf against the Witch, her poison.',
       witch:

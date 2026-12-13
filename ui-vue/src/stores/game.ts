@@ -112,7 +112,8 @@ export const useGameStore = defineStore('werewolves-game', {
       const resync = this.resyncPrompts;
       this.resyncPrompts = false;
 
-      const roleOpen = room.phase === 'roleReveal' && !room.self?.ready;
+      // The role popup ends with the postReveal transition (timeout or all ready).
+      const roleOpen = room.phase === 'roleReveal' && !room.phaseTransition && !room.self?.ready;
       if (resync) {
         this.roleRevealPrompt = roleOpen;
       } else if (this.room?.phase !== 'roleReveal' && roleOpen) {
@@ -131,9 +132,13 @@ export const useGameStore = defineStore('werewolves-game', {
       } else if (this.room?.phaseTransition !== 'postArmor' && loversOpen) {
         this.loversRevealPrompt = true;
       }
-      // A Lover left and the couple dissolved: nothing is left to confirm.
-      if (room.phaseTransition === 'postArmor' && !room.loversReveal) {
+      // A Lover left and the couple dissolved: nothing is left to confirm,
+      // also if the first night has already begun.
+      if (!room.loversAssigned) {
         this.loversRevealPrompt = false;
+      }
+      if (room.phaseTransition === 'postReveal') {
+        this.roleRevealPrompt = false;
       }
 
       this.room = room;

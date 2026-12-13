@@ -36,6 +36,8 @@ const yourVote = computed(() => room.value?.voteState?.yourVote);
 const hasVoted = computed(() => yourVote.value !== undefined);
 const submitted = computed(() => room.value?.voteState?.submitted || 0);
 const required = computed(() => room.value?.voteState?.required || 0);
+// The server only accepts ending the vote early while more than half have not voted.
+const canEndVoteEarly = computed(() => (required.value - submitted.value) * 2 > required.value);
 const isRevote = computed(() => !!room.value?.voteState?.revoteFromTie);
 const showVoteProgress = computed(() => required.value > 0 && submitted.value < required.value);
 
@@ -192,7 +194,7 @@ function proceedToNight() {
 
     <div v-if="isHost" class="actions host-actions">
       <button
-        v-if="!dayVoteResolved && votingEnabled"
+        v-if="!dayVoteResolved && votingEnabled && canEndVoteEarly"
         id="end-vote-btn"
         type="button"
         @click="endVoting"

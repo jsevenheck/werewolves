@@ -71,7 +71,7 @@ function cancelPendingDisconnect(playerId: string) {
 
 // Exported so the admin close-session handler can cancel grace timers for
 // every player in a room it is about to tear down.
-export { cancelPendingDisconnect };
+export { cancelPendingDisconnect, removePlayerFromGame };
 
 function getPlayerForSocket(room: Room, playerId: string, socketId: string) {
   const player = room.players[playerId];
@@ -134,6 +134,184 @@ function detachSocketFromRoom(
   if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
   if (tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) return;
   broadcastRoom(room, io);
+}
+
+/**
+ * Removes a player from a running game and continues the flow, as if they left:
+ * clears every reference (Lovers, targets, votes, prompts), re-evaluates votes,
+ * night steps and popup quorums, and checks the winner. Used by leaveRoom and the
+ * admin / host mid-game kicks. Returns true if the room was emptied and deleted.
+ */
+function removePlayerFromGame(
+  io: Namespace<ClientToServerEvents, ServerToClientEvents>,
+  room: Room,
+  playerId: string
+): boolean {
+  const player = room.players[playerId];
+  if (!player) return false;
+  const wasAlive = player.alive;
+  const playerRole = player.role;
+  const playerPhaseStep = room.phaseStep;
+  const wasPromptOwner =
+    room.awaitingHunterShot === playerId || room.awaitingMayorSelection === playerId;
+
+  delete room.players[playerId];
+
+  // Clean up any references to this player
+  if (room.mayorId === playerId) room.mayorId = null;
+  if (room.wolfTarget === playerId) room.wolfTarget = null;
+  if (room.healedTarget === playerId) room.healedTarget = null;
+  if (room.poisonTarget === playerId) room.poisonTarget = null;
+  if (room.guardedTarget === playerId) room.guardedTarget = null;
+  if (playerRole === 'guard') {
+    room.guardedTarget = null;
+    room.lastGuardedTarget = null;
+  }
+  if (room.lovers && (room.lovers.aId === playerId || room.lovers.bId === playerId)) {
+    room.lovers = null;
+  }
+  room.hunterShotQueue = room.hunterShotQueue.filter((id) => id !== playerId);
+  room.mayorSelectionQueue = room.mayorSelectionQueue.filter((id) => id !== playerId);
+  delete room.wolfVotes[playerId];
+  delete room.voteState.votes[playerId];
+  // Remove stale votes targeting the departed player
+  for (const [voterId, targetId] of Object.entries(room.voteState.votes)) {
+    if (targetId === playerId) {
+      delete room.voteState.votes[voterId];
+    }
+  }
+  // Remove from revote tie list
+  if (room.voteState.revoteFromTie) {
+    room.voteState.revoteFromTie = room.voteState.revoteFromTie.filter((id) => id !== playerId);
+    if (room.voteState.revoteFromTie.length === 0) {
+      room.voteState.revoteFromTie = null;
+    }
+  }
+  updateHostIfNeeded(room);
+
+  // If no players remain, tear the empty room down immediately so it does
+  // not linger in the admin room list. Notify admin observers and delete.
+  if (!Object.keys(room.players).length) {
+    notifyAdminObserversRoomClosed(room.code, io);
+    deleteRoom(room.code);
+    return true;
+  }
+
+  // --- Game flow continuation after player removal ---
+  // If the game hasn't started yet or already ended, just broadcast
+  if (room.phase === 'lobby' || room.phase === 'ended') {
+    broadcastRoom(room, io);
+    return false;
+  }
+
+  // Clear timers for awaiting actions that belonged to this player
+  if (room.awaitingHunterShot === playerId) {
+    room.awaitingHunterShot = null;
+    if (room.hunterShotTimer) {
+      clearTimeout(room.hunterShotTimer);
+      room.hunterShotTimer = null;
+    }
+    room.hunterShotEndsAt = null;
+    // Process remaining hunter/mayor queues
+    if (!startNextHunterShot(room, (r) => broadcastRoom(r, io), io)) {
+      if (!startNextMayorSelection(room, (r) => broadcastRoom(r, io), io)) {
+        checkWinners(room);
+      }
+    }
+  }
+  if (room.awaitingMayorSelection === playerId) {
+    room.awaitingMayorSelection = null;
+    if (room.mayorSelectionTimer) {
+      clearTimeout(room.mayorSelectionTimer);
+      room.mayorSelectionTimer = null;
+    }
+    if (!startNextMayorSelection(room, (r) => broadcastRoom(r, io), io)) {
+      if (!startNextHunterShot(room, (r) => broadcastRoom(r, io), io)) {
+        checkWinners(room);
+      }
+    }
+  }
+
+  // Check win conditions after removing the player. A pending Hunter shot and
+  // an already fixed night attack / poison come first: their resolution checks
+  // the winner afterwards. If nobody is left, the draw is decided at once.
+  const anyoneAlive = Object.values(room.players).some((p) => p.alive);
+  // wolfTarget stays set after the night resolved, so only wait before it.
+  const nightActionPending =
+    room.phase === 'night' &&
+    room.phaseStep !== 'resolve' &&
+    !room.phaseTransition &&
+    (!!room.wolfTarget || !!room.poisonTarget);
+  if (!room.winner && (!anyoneAlive || (!room.awaitingHunterShot && !nightActionPending))) {
+    checkWinners(room);
+  }
+  if (room.winner) {
+    broadcastRoom(room, io);
+    return false;
+  }
+
+  // If the removed player was the last pending hunter/mayor action and no
+  // winner was declared, resume the phase that was paused for that prompt.
+  // A living player leaving mid-vote is not a prompt owner: the vote must
+  // be re-evaluated with the remaining players instead of being skipped.
+  if (wasPromptOwner && !room.awaitingHunterShot && !room.awaitingMayorSelection) {
+    if (room.phase === 'night' && room.phaseStep === 'resolve') {
+      schedulePhaseTransition(room, 'nightToDay', (r) => broadcastRoom(r, io));
+    } else if (room.phase === 'day') {
+      room.dayVoteResolved = true;
+    }
+  }
+
+  // Continue game flow based on current phase if the departed player was alive
+  if (wasAlive) {
+    if (room.phase === 'day' && !room.phaseTransition && !room.awaitingHunterShot) {
+      tryResolveDayVote(room, (r) => broadcastRoom(r, io), io);
+    }
+
+    if (room.phase === 'mayor') {
+      tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
+    }
+
+    if (room.phase === 'night') {
+      // If the departing player was the active night role, advance the step
+      if (playerPhaseStep === 'wolves' && playerRole === 'werewolf') {
+        tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io, { allowNoKill: true });
+      } else if (playerPhaseStep === 'seer' && playerRole === 'seer') {
+        room.seerActed = true;
+        room.seerAwaitingDismiss = false;
+        scheduleNightStep(room, 'witch', (r) => broadcastRoom(r, io), io);
+      } else if (playerPhaseStep === 'witch' && playerRole === 'witch') {
+        scheduleNightStep(room, 'guard', (r) => broadcastRoom(r, io), io);
+      } else if (playerPhaseStep === 'guard' && playerRole === 'guard') {
+        room.guardActed = true;
+        scheduleNightStep(room, 'harlot', (r) => broadcastRoom(r, io), io);
+      } else if (playerPhaseStep === 'harlot' && playerRole === 'harlot') {
+        room.harlotActed = true;
+        scheduleNightStep(room, 'resolve', (r) => broadcastRoom(r, io), io);
+      }
+    }
+
+    // After Amor chose, the running Lovers popup is kept (not restarted).
+    if (room.phase === 'armor' && playerRole === 'armor' && room.phaseTransition !== 'postArmor') {
+      addLog(
+        room,
+        'Armor left the game. Skipping armor phase.',
+        null,
+        localizedMessage('server.logs.armorLeft')
+      );
+      schedulePhaseTransition(room, 'postArmor', (r) => broadcastRoom(r, io));
+    }
+  }
+
+  // The departed player no longer blocks the Lovers or role popup.
+  if (
+    tryFinishLoversReveal(room, (r) => broadcastRoom(r, io)) ||
+    tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))
+  ) {
+    return false;
+  }
+  broadcastRoom(room, io);
+  return false;
 }
 
 function setupSocketHandlers(
@@ -204,7 +382,14 @@ function setupSocketHandlers(
     setSocketIndex(socket.id, roomCode, playerId);
     updateHostIfNeeded(room);
     cb?.({ ok: true });
-    broadcastRoom(room, io);
+    // The returning player may complete a popup quorum (e.g. everyone else is
+    // offline and they had confirmed); only now, after the rebind, check it.
+    if (
+      !tryFinishLoversReveal(room, (r) => broadcastRoom(r, io)) &&
+      !tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))
+    ) {
+      broadcastRoom(room, io);
+    }
     if (room.awaitingHunterShot === playerId && player.role === 'hunter' && !player.alive) {
       socket.emit('hunterPrompt', { roomCode: room.code });
     }
@@ -265,7 +450,8 @@ function setupSocketHandlers(
   socket.on('markReady', ({ roomCode, playerId }, cb) => {
     const room = getRoom(roomCode);
     if (!room) return cb?.(errorResponse('Room missing', 'server.errors.roomMissing'));
-    if (room.phase !== 'roleReveal') {
+    // The role popup ends when everyone confirmed or after the timeout.
+    if (room.phase !== 'roleReveal' || room.phaseTransition) {
       return cb?.(errorResponse('Not in roleReveal phase', 'server.errors.notRoleReveal'));
     }
     const player = room.players[playerId];
@@ -944,178 +1130,14 @@ function setupSocketHandlers(
     const player = getPlayerForSocket(room, playerId, socket.id);
     if (!player) return cb?.(errorResponse('Player not found', 'server.errors.playerNotFound'));
 
-    const wasAlive = player.alive;
-    const playerRole = player.role;
-    const playerPhaseStep = room.phaseStep;
-    const wasPromptOwner =
-      room.awaitingHunterShot === playerId || room.awaitingMayorSelection === playerId;
-
-    // Remove player completely from the room
     addLog(
       room,
       `${player.name} left the game.`,
       null,
       localizedMessage('server.logs.leftGame', { name: player.name })
     );
-    delete room.players[playerId];
     deleteSocketIndex(socket.id);
-
-    // Clean up any references to this player
-    if (room.mayorId === playerId) room.mayorId = null;
-    if (room.wolfTarget === playerId) room.wolfTarget = null;
-    if (room.healedTarget === playerId) room.healedTarget = null;
-    if (room.poisonTarget === playerId) room.poisonTarget = null;
-    if (room.guardedTarget === playerId) room.guardedTarget = null;
-    if (playerRole === 'guard') {
-      room.guardedTarget = null;
-      room.lastGuardedTarget = null;
-    }
-    if (room.lovers && (room.lovers.aId === playerId || room.lovers.bId === playerId)) {
-      room.lovers = null;
-    }
-    room.hunterShotQueue = room.hunterShotQueue.filter((id) => id !== playerId);
-    room.mayorSelectionQueue = room.mayorSelectionQueue.filter((id) => id !== playerId);
-    delete room.wolfVotes[playerId];
-    delete room.voteState.votes[playerId];
-    // Remove stale votes targeting the departed player
-    for (const [voterId, targetId] of Object.entries(room.voteState.votes)) {
-      if (targetId === playerId) {
-        delete room.voteState.votes[voterId];
-      }
-    }
-    // Remove from revote tie list
-    if (room.voteState.revoteFromTie) {
-      room.voteState.revoteFromTie = room.voteState.revoteFromTie.filter((id) => id !== playerId);
-      if (room.voteState.revoteFromTie.length === 0) {
-        room.voteState.revoteFromTie = null;
-      }
-    }
-    updateHostIfNeeded(room);
-
-    // --- Game flow continuation after player removal ---
-    // If the game hasn't started yet or already ended, just broadcast
-    if (room.phase === 'lobby' || room.phase === 'ended') {
-      broadcastRoom(room, io);
-      cb?.({ ok: true });
-      return;
-    }
-
-    // If no players remain, tear the empty room down immediately so it does
-    // not linger in the admin room list. Notify admin observers and delete.
-    if (!Object.keys(room.players).length) {
-      notifyAdminObserversRoomClosed(room.code, io);
-      deleteRoom(room.code);
-      cb?.({ ok: true });
-      return;
-    }
-
-    // Clear timers for awaiting actions that belonged to this player
-    if (room.awaitingHunterShot === playerId) {
-      room.awaitingHunterShot = null;
-      if (room.hunterShotTimer) {
-        clearTimeout(room.hunterShotTimer);
-        room.hunterShotTimer = null;
-      }
-      room.hunterShotEndsAt = null;
-      // Process remaining hunter/mayor queues
-      if (!startNextHunterShot(room, (r) => broadcastRoom(r, io), io)) {
-        if (!startNextMayorSelection(room, (r) => broadcastRoom(r, io), io)) {
-          checkWinners(room);
-        }
-      }
-    }
-    if (room.awaitingMayorSelection === playerId) {
-      room.awaitingMayorSelection = null;
-      if (room.mayorSelectionTimer) {
-        clearTimeout(room.mayorSelectionTimer);
-        room.mayorSelectionTimer = null;
-      }
-      if (!startNextMayorSelection(room, (r) => broadcastRoom(r, io), io)) {
-        if (!startNextHunterShot(room, (r) => broadcastRoom(r, io), io)) {
-          checkWinners(room);
-        }
-      }
-    }
-
-    // Check win conditions after removing the player; a pending Hunter shot
-    // comes first (its resolution checks the winner afterwards), unless nobody
-    // is left to shoot: then the draw is decided at once.
-    const anyoneAlive = Object.values(room.players).some((p) => p.alive);
-    if (!room.winner && (!room.awaitingHunterShot || !anyoneAlive)) {
-      checkWinners(room);
-    }
-    if (room.winner) {
-      broadcastRoom(room, io);
-      cb?.({ ok: true });
-      return;
-    }
-
-    // If the removed player was the last pending hunter/mayor action and no
-    // winner was declared, resume the phase that was paused for that prompt.
-    // A living player leaving mid-vote is not a prompt owner: the vote must
-    // be re-evaluated with the remaining players instead of being skipped.
-    if (wasPromptOwner && !room.awaitingHunterShot && !room.awaitingMayorSelection) {
-      if (room.phase === 'night' && room.phaseStep === 'resolve') {
-        schedulePhaseTransition(room, 'nightToDay', (r) => broadcastRoom(r, io));
-      } else if (room.phase === 'day') {
-        room.dayVoteResolved = true;
-      }
-    }
-
-    // Continue game flow based on current phase if the departed player was alive
-    if (wasAlive) {
-      if (room.phase === 'day' && !room.phaseTransition && !room.awaitingHunterShot) {
-        tryResolveDayVote(room, (r) => broadcastRoom(r, io), io);
-      }
-
-      if (room.phase === 'mayor') {
-        tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
-      }
-
-      if (room.phase === 'night') {
-        // If the departing player was the active night role, advance the step
-        if (playerPhaseStep === 'wolves' && playerRole === 'werewolf') {
-          tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io, { allowNoKill: true });
-        } else if (playerPhaseStep === 'seer' && playerRole === 'seer') {
-          room.seerActed = true;
-          room.seerAwaitingDismiss = false;
-          scheduleNightStep(room, 'witch', (r) => broadcastRoom(r, io), io);
-        } else if (playerPhaseStep === 'witch' && playerRole === 'witch') {
-          scheduleNightStep(room, 'guard', (r) => broadcastRoom(r, io), io);
-        } else if (playerPhaseStep === 'guard' && playerRole === 'guard') {
-          room.guardActed = true;
-          scheduleNightStep(room, 'harlot', (r) => broadcastRoom(r, io), io);
-        } else if (playerPhaseStep === 'harlot' && playerRole === 'harlot') {
-          room.harlotActed = true;
-          scheduleNightStep(room, 'resolve', (r) => broadcastRoom(r, io), io);
-        }
-      }
-
-      // After Amor chose, the running Lovers popup is kept (not restarted).
-      if (
-        room.phase === 'armor' &&
-        playerRole === 'armor' &&
-        room.phaseTransition !== 'postArmor'
-      ) {
-        addLog(
-          room,
-          'Armor left the game. Skipping armor phase.',
-          null,
-          localizedMessage('server.logs.armorLeft')
-        );
-        schedulePhaseTransition(room, 'postArmor', (r) => broadcastRoom(r, io));
-      }
-    }
-
-    // The departed player no longer blocks the Lovers or role popup.
-    if (
-      tryFinishLoversReveal(room, (r) => broadcastRoom(r, io)) ||
-      tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))
-    ) {
-      cb?.({ ok: true });
-      return;
-    }
-    broadcastRoom(room, io);
+    removePlayerFromGame(io, room, playerId);
     cb?.({ ok: true });
   });
 

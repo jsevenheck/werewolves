@@ -6,6 +6,7 @@ export const de = {
       postReveal: 'Das Dorf schläft ein.',
       postMayor: 'Bürgermeister gewählt. Die nächste Phase wird vorbereitet...',
       postMayorWithName: 'Bürgermeister gewählt: {name}. Die nächste Phase wird vorbereitet...',
+      postArmorNoLovers: 'Alle lassen die Augen geschlossen, die Nacht beginnt.',
       postArmor:
         'Alle öffnen kurz die Augen und schauen auf ihr Gerät: Bist du verliebt? Danach wieder die Augen schließen.',
       nightToDay: 'Die Morgendämmerung bricht an. Die Tagphase beginnt gleich...',
@@ -123,7 +124,8 @@ export const de = {
     },
     winTitle: 'Wer gewinnt',
     win: {
-      village: 'Dorf: Alle Werwölfe sind tot (auch ein verliebter Werwolf).',
+      village:
+        'Dorf: Alle Werwölfe sind tot (auch ein verliebter Werwolf), außer ein gemischtes Liebespaar ist dann in der Überzahl (siehe Liebespaar).',
       wolves:
         'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge; bei einem Werwolf gegen die Hexe ihr Gifttrank.',
       witch:

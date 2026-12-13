@@ -142,3 +142,29 @@ describe('game store popups follow the server', () => {
     expect(store.loversRevealPrompt).toBe(false);
   });
 });
+
+describe('game store popups close with their phase', () => {
+  test('the role popup closes when the role reveal ends (timeout or all ready)', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(view({ phase: 'roleReveal', self: { ready: false } as RoomView['self'] }));
+    expect(store.roleRevealPrompt).toBe(true);
+    store.updateRoom(
+      view({
+        phase: 'roleReveal',
+        phaseTransition: 'postReveal',
+        self: { ready: false } as RoomView['self'],
+      })
+    );
+    expect(store.roleRevealPrompt).toBe(false);
+  });
+
+  test('a dissolved couple closes the Lovers popup also after the night began', () => {
+    const store = useGameStore(createPinia());
+    store.updateRoom(
+      view({ phaseTransition: 'postArmor', loversAssigned: true, loversReveal: progress })
+    );
+    expect(store.loversRevealPrompt).toBe(true);
+    store.updateRoom(view({ phase: 'night', phaseStep: 'transition', loversAssigned: false }));
+    expect(store.loversRevealPrompt).toBe(false);
+  });
+});

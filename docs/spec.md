@@ -145,8 +145,11 @@ loop:
         state (open if not confirmed yet, closed if confirmed, e.g. in another
         tab). The popup closes on "Got it" or when the Werewolves are woken; the
         partner also stays on the role card.
-        Without Lovers (Amor skipped) postArmor keeps its ~10s delay and the
-        narrator plays the "everyone close your eyes" clip instead.
+        Without Lovers (Amor skipped, or a Lover left) postArmor keeps its ~10s
+        delay; the narrator plays the "everyone close your eyes" clip and the
+        transition screen says the same ("keep your eyes closed").
+        Without Lovers the Lovers popup never opens; a dissolved couple closes it
+        at once, also if the first night has already begun.
     night (step machine):
       if step='wolves':
         collect werewolf votes until all submitted
@@ -234,7 +237,10 @@ loop:
       explicit abstentions do not count toward either side. A strict
       majority of abstentions always skips the day, including when the host
       ends voting early; players who have not voted yet count as abstaining
-      for that early-resolution check. Otherwise the day is skipped (no
+      for that early-resolution check. The host may only end voting early
+      while more than half of the living players have not voted yet (the
+      "End voting" button is shown only then); otherwise the remaining votes
+      could still decide the day. Otherwise the day is skipped (no
       elimination, no revote).
       once winner target established:
         if role(target)=='joker':
@@ -354,7 +360,10 @@ onAdminKickPlayer(roomCode, targetId):
   can kick any player, including the host and the last remaining player
   target socket is disconnected, player record removed, host fallback applied
   a localized 'kicked' log entry is added; admins never appear in room.players
-  no phase continuation is triggered (this is an emergency stop, not a leave)
+  in a running game the player is removed like one who left (same cleanup as
+    leaveRoom): Lovers dissolved, targets/votes/prompts cleared, votes, night
+    steps and popup quorums re-evaluated, winner checked (same for the host
+    mid-game kick)
   if the kick empties the room (0 players left), the room is torn down
     immediately: admin observers receive roomClosed, the room is deleted
 

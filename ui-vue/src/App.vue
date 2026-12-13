@@ -94,7 +94,7 @@ const hasRoom = computed(() => !!store.room);
 const hunterPrompt = computed(() => store.hunterPrompt && store.room?.awaitingHunterShot);
 const mayorPrompt = computed(() => store.mayorPrompt && store.room?.awaitingMayorSelection);
 const roleRevealPrompt = computed(
-  () => store.roleRevealPrompt && store.room?.phase === 'roleReveal'
+  () => store.roleRevealPrompt && store.room?.phase === 'roleReveal' && !store.room.phaseTransition
 );
 const loversRevealPrompt = computed(
   () => store.loversRevealPrompt && !!store.room && store.room.phase !== 'ended'
@@ -120,6 +120,11 @@ const transitionMessage = computed(() => {
     return mayorName.value
       ? t('app.transition.postMayorWithName', { name: mayorName.value })
       : t('app.transition.postMayor');
+  }
+  // Without a couple (Amor skipped or a Lover left) everyone keeps their eyes
+  // closed, as the narrator says (computeNarrationKey plays 'night').
+  if (phaseTransition.value === 'postArmor' && !store.room?.loversAssigned) {
+    return t('app.transition.postArmorNoLovers');
   }
   const transitionKey = `app.transition.${phaseTransition.value}`;
   return t(transitionKey, t('app.transition.fallback'));

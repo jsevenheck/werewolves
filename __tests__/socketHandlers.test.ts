@@ -215,6 +215,54 @@ describe('socketHandlers resumePlayer socket handoff', () => {
     expect(cb).toHaveBeenCalledWith({ ok: true });
   });
 
+  test('a resume that completes the role quorum ends the role popup at once', () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'p1',
+      phase: 'roleReveal',
+      phaseStep: null,
+      phaseTransition: null,
+      players: {
+        // Confirmed before everyone went offline; returns first.
+        p1: { id: 'p1', connected: false, ready: true, socketId: null, resumeToken: 'tok' },
+        p2: { id: 'p2', connected: false, ready: false, socketId: null },
+      },
+      voteState: { votes: {}, revoteFromTie: null },
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    const { io } = makeIo();
+    const { handlers, socket } = makeSocket();
+    socket.id = 'socket-new';
+    setupSocketHandlers(io, socket as any);
+
+    handlers.resumePlayer({ roomCode: room.code, playerId: 'p1', resumeToken: 'tok' }, vi.fn());
+
+    expect(room.phaseTransition).toBe('postReveal');
+    clearTimeout(room.phaseTimer ?? undefined);
+    deleteSocketIndex('socket-new');
+  });
+
+  test('markReady is refused once the role popup has ended', () => {
+    const room = {
+      code: 'ABCD',
+      phase: 'roleReveal',
+      phaseTransition: 'postReveal',
+      players: { p1: { id: 'p1', connected: true, ready: false, socketId: 'socket-new' } },
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    const { io } = makeIo();
+    const { handlers, socket } = makeSocket();
+    socket.id = 'socket-new';
+    setupSocketHandlers(io, socket as any);
+    const cb = vi.fn();
+
+    handlers.markReady({ roomCode: 'ABCD', playerId: 'p1' }, cb);
+
+    expect(room.players.p1.ready).toBe(false);
+    expect(cb).toHaveBeenCalledWith(expect.objectContaining({ error: expect.any(String) }));
+  });
+
   // The last unconfirmed player switching tabs must not count as having left.
   test('a socket handoff does not finish the role or Lovers popup', () => {
     for (const kind of ['role', 'lovers'] as const) {
@@ -319,6 +367,53 @@ describe('socketHandlers room entry and state events', () => {
     expect(room.players['mock-id'].name).toBe('Alice');
     expect(getSocketIndex('socket-joiner')).toEqual({ roomCode: 'ABCD', playerId: 'mock-id' });
     expect(broadcastRoom).toHaveBeenCalledWith(room, io);
+  });
+
+  test('leaveRoom waits for a fixed night attack before deciding the game', () => {
+    const makeNightRoom = (phaseStep: string) =>
+      ({
+        code: 'ABCD',
+        hostId: 'w',
+        phase: 'night',
+        phaseStep,
+        phaseTransition: null,
+        nextNightStep: null,
+        players: {
+          loverWolf: { id: 'loverWolf', role: 'werewolf', alive: true, connected: true },
+          loverV: { id: 'loverV', role: 'villager', alive: true, connected: true },
+          w: { id: 'w', role: 'werewolf', alive: true, connected: true, socketId: 'socket-w' },
+          v: { id: 'v', role: 'villager', alive: true, connected: true, socketId: 'socket-1' },
+        },
+        lovers: { aId: 'loverWolf', bId: 'loverV' },
+        wolfTarget: 'loverV',
+        poisonTarget: null,
+        awaitingHunterShot: null,
+        awaitingMayorSelection: null,
+        hunterShotQueue: [],
+        mayorSelectionQueue: [],
+        wolfVotes: {},
+        voteState: { votes: {}, revoteFromTie: null },
+        winner: null,
+        logs: [],
+      }) as unknown as Room;
+
+    // Before the night resolved: the fixed attack decides first.
+    const before = makeNightRoom('witch');
+    (getRoom as Mock).mockReturnValue(before);
+    setSocketIndex('socket-1', 'ABCD', 'v');
+    const first = makeSocket();
+    setupSocketHandlers(io, first.socket as any);
+    first.handlers.leaveRoom({ roomCode: 'ABCD', playerId: 'v' }, vi.fn());
+    expect(checkWinners).not.toHaveBeenCalled();
+
+    // After the night resolved, a leave is checked at once again.
+    const after = makeNightRoom('resolve');
+    (getRoom as Mock).mockReturnValue(after);
+    setSocketIndex('socket-1', 'ABCD', 'v');
+    const second = makeSocket();
+    setupSocketHandlers(io, second.socket as any);
+    second.handlers.leaveRoom({ roomCode: 'ABCD', playerId: 'v' }, vi.fn());
+    expect(checkWinners).toHaveBeenCalledWith(after);
   });
 
   test("leaveRoom does not decide the game while another player's Hunter shot is pending", () => {
