@@ -154,6 +154,10 @@ function getWinnerReasonMessage(winner: Winner | null): LocalizedMessage | null 
       return localizedMessage('server.winnerReasons.noPlayersRemainDraw');
     case 'The Lovers are the last ones standing.':
       return localizedMessage('server.winnerReasons.loversLastStanding');
+    case 'The Lovers outnumber everyone else.':
+      return localizedMessage('server.winnerReasons.loversMajority');
+    case 'All Werewolves are dead and the Lovers survived together.':
+      return localizedMessage('server.winnerReasons.allWerewolvesDeadLovers');
     case 'The Witch saves herself and poisons the last Werewolf.':
       return localizedMessage('server.winnerReasons.witchSavesHerself');
     case 'Joker was voted out and laughs last!':

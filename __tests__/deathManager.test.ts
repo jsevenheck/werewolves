@@ -307,24 +307,66 @@ describe('deathManager', () => {
     expect(room.winner?.team).toBe('village');
   });
 
-  test('checkWinners: a Werewolf in a mixed couple does not count for the pack', () => {
-    const room = makeRoom();
-    room.players = {
-      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+  test('checkWinners: a mixed couple wins as soon as it outnumbers everyone else', () => {
+    const couple = () => ({
       loverWolf: buildPlayer({ id: 'loverWolf', role: 'werewolf', team: 'wolves' }),
       loverV: buildPlayer({ id: 'loverV', role: 'villager', team: 'village' }),
+    });
+    const play = (others: Room['players']) => {
+      const room = makeRoom();
+      room.players = { ...couple(), ...others };
+      room.lovers = { aId: 'loverWolf', bId: 'loverV' };
+      checkWinners(room);
+      return room.winner;
     };
-    room.lovers = { aId: 'loverWolf', bId: 'loverV' };
 
-    // Pack: 1 Werewolf against the couple (2). No Werewolf majority yet.
-    checkWinners(room);
-    expect(room.winner).toBeNull();
+    // 2 against 1: a Villager or even a free Werewolf.
+    expect(play({ v: buildPlayer({ id: 'v' }) })).toMatchObject({
+      team: 'lovers',
+      reason: 'The Lovers outnumber everyone else.',
+    });
+    expect(play({ w: buildPlayer({ id: 'w', role: 'werewolf', team: 'wolves' }) })?.team).toBe(
+      'lovers'
+    );
+    // 2 against 2 Villagers: the village can still vote the Werewolf out.
+    expect(play({ v1: buildPlayer({ id: 'v1' }), v2: buildPlayer({ id: 'v2' }) })).toBeNull();
+    // The Werewolf Lover is not in the pack: 1 free Werewolf vs the couple + 1 is open.
+    expect(
+      play({
+        w: buildPlayer({ id: 'w', role: 'werewolf', team: 'wolves' }),
+        v: buildPlayer({ id: 'v' }),
+      })
+    ).toBeNull();
+  });
 
-    // Lover Werewolf with only villagers left: no pack, game continues.
-    room.players.wolf.alive = false;
-    room.players.extra = buildPlayer({ id: 'extra', role: 'villager', team: 'village' });
+  test('checkWinners: a surviving mixed couple without a Werewolf wins together with the village', () => {
+    const room = makeRoom();
+    room.players = {
+      joker: buildPlayer({ id: 'joker', role: 'joker', team: 'neutral' }),
+      loverV: buildPlayer({ id: 'loverV' }),
+      v1: buildPlayer({ id: 'v1' }),
+      v2: buildPlayer({ id: 'v2' }),
+    };
+    room.lovers = { aId: 'joker', bId: 'loverV' };
+
     checkWinners(room);
-    expect(room.winner).toBeNull();
+
+    expect(room.winner).toMatchObject({ team: 'village', coWinner: 'lovers' });
+  });
+
+  test('checkWinners: a same-team couple simply wins with its team', () => {
+    const room = makeRoom();
+    room.players = {
+      a: buildPlayer({ id: 'a' }),
+      b: buildPlayer({ id: 'b' }),
+      c: buildPlayer({ id: 'c' }),
+    };
+    room.lovers = { aId: 'a', bId: 'b' };
+
+    checkWinners(room);
+
+    expect(room.winner?.team).toBe('village');
+    expect(room.winner?.coWinner).toBeUndefined();
   });
 
   test('checkWinners: 1 Werewolf vs a Witch with both potions before a night -> village', () => {
@@ -437,6 +479,8 @@ describe('deathManager', () => {
   // Same invariant with every possible Lovers pair and both phases. The only
   // village win with a Werewolf alive is the Witch (both potions) against one
   // Werewolf before a night; a Werewolf in a mixed couple is not in the pack.
+  // A mixed couple wins as soon as it outnumbers the rest (2 against 1), and a
+  // surviving couple without a Werewolf shares the village's win.
   test('checkWinners stays consistent with Lovers in every combination', () => {
     const roles = ['villager', 'seer', 'witch', 'hunter', 'harlot', 'joker'] as const;
     for (let wolves = 0; wolves <= 2; wolves += 1) {
@@ -479,11 +523,14 @@ describe('deathManager', () => {
               checkWinners(room);
               const team = room.winner?.team ?? null;
 
-              if (mixed && alive.length === 2) {
+              if (mixed && alive.length <= 3) {
                 expect(team).toBe('lovers');
                 continue;
               }
               expect(team).not.toBe('lovers');
+              expect(room.winner?.coWinner === 'lovers').toBe(
+                team === 'village' && wolves === 0 && mixed
+              );
               if (team === 'village') expect(wolves === 0 || witchSave).toBe(true);
               if (team === 'wolves') expect(pack).toBeGreaterThanOrEqual(others);
               if (wolves === 0) expect(team).toBe('village');

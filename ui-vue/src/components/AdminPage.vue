@@ -46,7 +46,7 @@ import type { Phase, RoomSummary, RoomView } from '@shared/types';
 type View = 'list' | 'detail' | 'observer';
 
 const store = useAdminStore();
-const { t, localizeError, localizeMessage, nightStepName, teamName } = useGameI18n();
+const { t, localizeError, localizeMessage, nightStepName, winnerName } = useGameI18n();
 const {
   token: _token,
   connected,
@@ -521,7 +521,7 @@ onBeforeUnmount(() => {
           </div>
           <div v-if="observingRoom.winner">
             <dt>{{ t('gameOver.winner') }}</dt>
-            <dd>{{ teamName(observingRoom.winner.team) }}</dd>
+            <dd>{{ winnerName(observingRoom.winner) }}</dd>
           </div>
         </dl>
         <p class="observer-hint">

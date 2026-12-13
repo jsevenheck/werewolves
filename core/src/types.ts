@@ -106,6 +106,8 @@ export interface NightDeathAnnouncement {
 
 export interface Winner {
   team: Team;
+  /** Wins together with `team`: the Lovers of a mixed couple in a village win. */
+  coWinner?: 'lovers';
   reason: string;
   reasonMessage?: LocalizedMessage | null;
 }

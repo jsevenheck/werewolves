@@ -3,7 +3,7 @@ title: "When nobody is left alive the game ends in a draw at once, even if a Hun
 author: Claude
 date: 2026-12-11
 branch: claude/eloquent-gates-4qmxww
-cost: { minutes: 64, tokens: 881910 }
+cost: { minutes: 71, tokens: 928031 }
 id: l-a6acdf5d
 scope: repo
 status: active
@@ -28,6 +28,9 @@ touches:
 - The dying Mayor's popup shows a countdown like the Hunter's.
 - A new narrator cue stops the running clip. Where an instruction must be heard in full, the server waits long enough instead: the post-Mayor transition is 7s for the ~6s "close your eyes", and early Lovers confirmations still wait until ~10s after Amor's choice for the ~9s Lovers instruction.
 - A tab switch (socket handoff) is not a leave: the old socket is only unindexed and closed, so popup quorums are not evaluated in between.
+- Owner's rules for Lovers (extends the earlier "last two alive" rule): a mixed couple wins as soon as it outnumbers everyone else, i.e. 2 against 1, also against a free Werewolf. With two or more others alive the game goes on (the village can still vote the Werewolf Lover out).
+- The Werewolf Lover still wakes and votes with the pack (the other Werewolves do not know about the love); Werewolves can never target a Werewolf. The Werewolf Lover is not counted in the pack, so the pack wins only when it outnumbers the couple plus everyone else.
+- A mixed couple without a Werewolf (in practice Joker + village) that survives when all Werewolves are dead wins together with the village (shared win, Winner.coWinner = 'lovers', shown as "Village and Lovers"). A same-team couple just wins with its team.
 
 ## Watch out
 - Unit-test rooms that contain only the dying Hunter (or the Hunter and their Lover) now end in a draw instead of opening a Hunter prompt. Give such fixtures one surviving player when the test is about the prompt.
@@ -49,6 +52,9 @@ In the code: startNextMayorSelection in server/src/managers/mayorManager.ts (che
 - Remaining, accepted cut-offs: Hunter / Mayor succession clips at night (~7s DE) and the end of night_wolves (~9s DE) if players act within a few seconds; the end of roleReveal when everyone confirmed quickly without a Mayor.
 
 In the code: POST_MAYOR_DELAY_MS in core/src/constants.ts; tryFinishLoversReveal in server/src/managers/phaseManager.ts; resumePlayer in server/src/handlers/socketHandlers.ts; resyncPrompts in ui-vue/src/stores/game.ts.
+- The German ended_lovers clip says "only the Lovers are left", which is wrong for the 2-against-1 win; it needs a new recording (TTS is blocked from the cloud container).
+
+In the code: checkWinners in server/src/managers/deathManager.ts; Winner.coWinner in core/src/types.ts; winnerName in ui-vue/src/composables/useGameI18n.ts.
 
 ## Tried and ruled out
 - A general play-after-current queue in the narrator: it would make cues lag behind the real game state (an independent review advised against it too).

@@ -84,7 +84,7 @@ Werewolves is a social deduction game where:
 - `transitionTimer`: timeout for night-step transitions.
 - `phaseTimer`: timeout for phase transitions (postReveal/postMayor/postArmor/nightToDay/dayToNight).
 - `dayVoteResolved`: boolean, true after day vote resolves and all pending actions are done.
-- `winner`: `{team: 'village' | 'wolves' | 'joker' | 'lovers' | 'draw', reason, reasonMessage?}` when ended.
+- `winner`: `{team: 'village' | 'wolves' | 'joker' | 'lovers' | 'draw', coWinner?: 'lovers', reason, reasonMessage?}` when ended (`coWinner` marks the shared village + Lovers win).
   `reasonMessage` is an optional localization key + params for the winner reason.
 - `createdAt`: timestamp when room was created.
 - `lastActivityAt`: timestamp of last room activity (updated on each broadcast; used for automatic cleanup).
@@ -257,7 +257,17 @@ resolveDeaths():
       or Joker + anyone)
     if mixedCouple and the Lovers are the only players alive
       -> endGame('lovers', 'The Lovers are the last ones standing')
-    if all wolves dead (including a Werewolf Lover) -> endGame('village', 'All wolves dead')
+    if mixedCouple and at most one other player is alive (the couple outnumbers
+      everyone else, 2 against 1, even against a free Werewolf)
+      -> endGame('lovers', 'The Lovers outnumber everyone else')
+    if all wolves dead (including a Werewolf Lover):
+      if mixedCouple (a couple without a Werewolf, e.g. Joker + Villager)
+        -> endGame('village', 'All Werewolves are dead and the Lovers survived
+           together', coWinner='lovers'): the village and the Lovers win together
+      else -> endGame('village', 'All wolves dead')
+    a couple from the same team simply wins with its team (no separate win)
+    a Werewolf in a mixed couple still wakes and votes with the Werewolves (they
+      do not know about the love); Werewolves can never target a Werewolf
     pack = living Werewolves, excluding a Werewolf in a mixed couple (it plays
       for the couple, not the pack); others = all other living players
     if pack is empty -> game continues (the village still has to find the Werewolf Lover)

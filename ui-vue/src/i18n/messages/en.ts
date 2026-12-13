@@ -114,7 +114,7 @@ export const en = {
       hunter:
         'When the Hunter dies, at night or by vote, they shoot one living player (60 seconds to choose, otherwise no shot). A shot Hunter shoots as well.',
       armor:
-        'Amor links two other players as Lovers before the first night. If one Lover dies, the other dies of heartbreak. Lovers from different teams play for themselves and win as the last two alive; a Werewolf in such a couple no longer counts for the pack.',
+        'Amor links two other players as Lovers before the first night. If one Lover dies, the other dies of heartbreak. Lovers from different teams play for themselves: they win when they outnumber everyone else (2 against 1, even against a Werewolf). A Werewolf in such a couple still wakes and votes with the other Werewolves, who do not know about the love, but no longer counts for the pack. Lovers from the same team win with their team.',
       joker:
         'Neutral. If the village votes the Joker out, the Joker wins at once. Dying at night is just a death.',
       villager: 'No special ability. Discuss, find the Werewolves and vote them out.',
@@ -123,12 +123,13 @@ export const en = {
     },
     winTitle: 'Who wins',
     win: {
-      village: 'Village: all Werewolves are dead.',
+      village: 'Village: all Werewolves are dead (including a Werewolf in love).',
       wolves:
         'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter or a living village Mayor; with one Werewolf against the Witch, her poison.',
       witch:
         'One Werewolf against the Witch with both potions when a night comes next: the village wins, because she can save herself and poison the Werewolf.',
-      lovers: 'Lovers: a couple from different teams are the last two alive.',
+      lovers:
+        'Lovers: a couple from different teams outnumbers everyone else (2 against 1). If all Werewolves are dead and such a couple without a Werewolf survived (e.g. Joker and Villager), the village and the Lovers win together.',
       joker: 'Joker: voted out by the village.',
       draw: 'Draw: nobody is left alive.',
     },
@@ -230,6 +231,7 @@ export const en = {
   gameOver: {
     title: 'Game Over',
     winner: 'Winner:',
+    coWinners: '{first} and {second}',
     returnToLobby: 'Return to lobby',
     onlyHostRestart: 'Only the host can restart the game.',
     restartOnlyEnded: 'The game can only be restarted after it has ended.',
@@ -363,6 +365,8 @@ export const en = {
       wolvesParity: 'Werewolves reached parity.',
       noPlayersRemainDraw: 'No players remain; the game is a draw.',
       loversLastStanding: 'The Lovers are the last ones standing.',
+      loversMajority: 'The Lovers outnumber everyone else.',
+      allWerewolvesDeadLovers: 'All Werewolves are dead and the Lovers survived together.',
       witchSavesHerself: 'The Witch saves herself and poisons the last Werewolf.',
       jokerVotedOut: 'Joker was voted out and laughs last!',
     },

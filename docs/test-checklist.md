@@ -42,7 +42,8 @@ Manual and automated testing expectations for the Werewolves game.
 - **Win condition - parity with non-village Mayor**: Repeat parity with a Werewolf Mayor and with a Joker Mayor; neither provides village counterplay, so verify the Werewolves win.
 - **Win condition - parity without abilities**: Configure 2 wolves vs 2 villagers with no hunter, no pending mayor selection, no mayor, and no witch with both potions, and verify the game ends with wolves winning.
 - **Win condition - parity with witch**: Configure 2 wolves vs a Witch with both potions plus 1 villager and verify the game continues (counterplay) instead of the village being declared the winner.
-- **Win condition - mixed Lovers**: Link a Werewolf and a Villager as Lovers; when they are the last two alive, verify the Lovers win. A Werewolf Lover does not count toward the pack's majority.
+- **Win condition - mixed Lovers**: Link a Werewolf and a Villager as Lovers; when they are the last two alive, or only one other player is left (2 against 1, also a free Werewolf), verify the Lovers win; with two others left the game goes on. The Werewolf Lover still votes with the Werewolves and does not count toward the pack's majority.
+- **Win condition - village and Lovers**: Link the Joker and a Villager; when all Werewolves are dead and the couple is alive among more players, verify the end screen shows "Village and Lovers". A same-team couple wins only with its team.
 - **Win condition - Witch one versus one**: One Werewolf vs the Witch with both potions after a day vote: the village wins. With only the poison left, the game continues; if both die that night, it is a draw.
 - **Win condition - draw**: Everyone dead at once (e.g. the Hunter shoots the last Werewolf whose Lover is the last villager): verify a draw.
 - **Win condition - one versus one**: With one Werewolf and one remaining village player, verify the game ends immediately with a Werewolf win.

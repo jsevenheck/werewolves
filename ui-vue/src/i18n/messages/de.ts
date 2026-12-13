@@ -114,7 +114,7 @@ export const de = {
       hunter:
         'Stirbt der Jäger, nachts oder durch die Abstimmung, erschießt er einen lebenden Spieler (60 Sekunden Zeit, sonst kein Schuss). Ein erschossener Jäger schießt ebenfalls.',
       armor:
-        'Amor verbindet vor der ersten Nacht zwei andere Spieler als Liebespaar. Stirbt einer, stirbt der andere aus Liebeskummer. Verliebte aus verschiedenen Teams spielen für sich und gewinnen als die letzten zwei Lebenden; ein Werwolf in so einem Paar zählt nicht mehr zum Rudel.',
+        'Amor verbindet vor der ersten Nacht zwei andere Spieler als Liebespaar. Stirbt einer, stirbt der andere aus Liebeskummer. Verliebte aus verschiedenen Teams spielen für sich: Sie gewinnen, sobald sie in der Überzahl sind (2 gegen 1, auch gegen einen Werwolf). Ein Werwolf in so einem Paar erwacht weiter mit den anderen Werwölfen und stimmt mit ab, die nichts von der Liebe wissen, zählt aber nicht mehr zum Rudel. Verliebte aus demselben Team gewinnen mit ihrem Team.',
       joker:
         'Neutral. Wird der Joker vom Dorf herausgewählt, gewinnt er sofort. Stirbt er nachts, ist er einfach tot.',
       villager: 'Keine Spezialfähigkeit. Diskutieren, die Werwölfe finden und herauswählen.',
@@ -123,12 +123,13 @@ export const de = {
     },
     winTitle: 'Wer gewinnt',
     win: {
-      village: 'Dorf: Alle Werwölfe sind tot.',
+      village: 'Dorf: Alle Werwölfe sind tot (auch ein verliebter Werwolf).',
       wolves:
         'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger oder ein lebender Dorf-Bürgermeister; bei einem Werwolf gegen die Hexe ihr Gifttrank.',
       witch:
         'Ein Werwolf gegen die Hexe mit beiden Tränken, wenn als Nächstes eine Nacht kommt: Das Dorf gewinnt, weil sie sich retten und den Werwolf vergiften kann.',
-      lovers: 'Liebespaar: Ein Paar aus verschiedenen Teams ist als Letztes übrig.',
+      lovers:
+        'Liebespaar: Ein Paar aus verschiedenen Teams ist in der Überzahl (2 gegen 1). Sind alle Werwölfe tot und hat so ein Paar ohne Werwolf überlebt (z. B. Joker und Dorfbewohner), gewinnen Dorf und Liebespaar gemeinsam.',
       joker: 'Joker: vom Dorf herausgewählt.',
       draw: 'Unentschieden: Niemand lebt mehr.',
     },
@@ -232,6 +233,7 @@ export const de = {
   gameOver: {
     title: 'Spiel vorbei',
     winner: 'Gewinner:',
+    coWinners: '{first} und {second}',
     returnToLobby: 'Zurück zur Lobby',
     onlyHostRestart: 'Nur der Host kann das Spiel neu starten.',
     restartOnlyEnded: 'Das Spiel kann nur neu gestartet werden, nachdem es beendet wurde.',
@@ -369,6 +371,8 @@ export const de = {
       wolvesParity: 'Die Werwölfe haben Gleichstand erreicht.',
       noPlayersRemainDraw: 'Niemand ist mehr übrig; das Spiel endet unentschieden.',
       loversLastStanding: 'Das Liebespaar ist als Letztes übrig.',
+      loversMajority: 'Das Liebespaar ist in der Überzahl.',
+      allWerewolvesDeadLovers: 'Alle Werwölfe sind tot, und das Liebespaar hat gemeinsam überlebt.',
       witchSavesHerself: 'Die Hexe rettet sich selbst und vergiftet den letzten Werwolf.',
       jokerVotedOut: 'Der Joker wurde herausgewählt und lacht zuletzt!',
     },

@@ -202,8 +202,8 @@ function resolveDeaths(
   broadcastRoom(room);
 }
 
-function endGame(room: Room, team: Team, reason: string) {
-  room.winner = { team, reason };
+function endGame(room: Room, team: Team, reason: string, coWinner?: 'lovers') {
+  room.winner = coWinner ? { team, coWinner, reason } : { team, reason };
   room.phase = 'ended';
   room.phaseStep = null;
   room.nextNightStep = null;
@@ -231,12 +231,31 @@ function checkWinners(room: Room) {
   const loverB = room.lovers ? room.players[room.lovers.bId] : undefined;
   const mixedCouple =
     !!loverA && !!loverB && loverA.alive && loverB.alive && loverA.team !== loverB.team;
-  if (mixedCouple && alive.length === 2) {
-    endGame(room, 'lovers', 'The Lovers are the last ones standing.');
+  // ...or as soon as they outnumber everyone else (2 against 1), even a free
+  // Werewolf: like the pack, a majority decides the game.
+  if (mixedCouple && alive.length <= 3) {
+    endGame(
+      room,
+      'lovers',
+      alive.length === 2
+        ? 'The Lovers are the last ones standing.'
+        : 'The Lovers outnumber everyone else.'
+    );
     return;
   }
 
   if (!wolves.length) {
+    // A mixed couple without a Werewolf (e.g. Joker + Villager) that survived
+    // reached its goal too: the village and the Lovers win together.
+    if (mixedCouple) {
+      endGame(
+        room,
+        'village',
+        'All Werewolves are dead and the Lovers survived together.',
+        'lovers'
+      );
+      return;
+    }
     endGame(room, 'village', 'All Werewolves are dead.');
     return;
   }
