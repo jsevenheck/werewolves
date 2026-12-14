@@ -142,6 +142,8 @@ export interface Room {
   lastGuardedTarget: string | null;
   guardActed: boolean;
   harlotVisitedTarget: string | null;
+  // Player the Harlot visited last night (not herself), for the "not twice in a row" rule.
+  lastHarlotVisitedTarget?: string | null;
   harlotActed: boolean;
   voteState: VoteState;
   pendingDeaths: PendingDeath[];
@@ -238,6 +240,8 @@ export interface RoomView {
   guardedTarget: string | null;
   lastGuardedTarget: string | null;
   harlotVisitedTarget: string | null;
+  // Player the Harlot visited last night (not herself), for the "not twice in a row" rule.
+  lastHarlotVisitedTarget?: string | null;
   nextNightStep: NightStep;
   phaseTransition: PhaseTransition;
   seerResult: SeerResult | null;

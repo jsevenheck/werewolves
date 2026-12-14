@@ -392,6 +392,39 @@ describe('socketHandlers room entry and state events', () => {
     expect(schedulePhaseTransition).not.toHaveBeenCalled();
   });
 
+  test("submitHarlotVisit rejects last night's host but always allows staying home", () => {
+    const room = {
+      code: 'ABCD',
+      phase: 'night',
+      phaseStep: 'harlot',
+      players: {
+        h: { id: 'h', role: 'harlot', alive: true, connected: true, socketId: 'socket-1' },
+        v1: { id: 'v1', role: 'villager', alive: true, connected: true },
+        v2: { id: 'v2', role: 'villager', alive: true, connected: true },
+      },
+      harlotVisitedTarget: null,
+      lastHarlotVisitedTarget: 'v1',
+      harlotActed: false,
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    setSocketIndex('socket-1', 'ABCD', 'h');
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    const rejected = vi.fn();
+    handlers.submitHarlotVisit({ roomCode: 'ABCD', playerId: 'h', targetId: 'v1' }, rejected);
+    expect(rejected).toHaveBeenCalledWith(
+      expect.objectContaining({ error: 'server.errors.cannotVisitSame' })
+    );
+    expect(room.harlotActed).toBe(false);
+
+    const home = vi.fn();
+    handlers.submitHarlotVisit({ roomCode: 'ABCD', playerId: 'h', targetId: 'h' }, home);
+    expect(home).toHaveBeenCalledWith({ ok: true });
+    expect(room.harlotVisitedTarget).toBe('h');
+  });
+
   test("leaveRoom keeps the Guard's chosen protection and an empty Mayor office", () => {
     const room = {
       code: 'ABCD',

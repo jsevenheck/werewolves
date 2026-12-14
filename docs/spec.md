@@ -59,6 +59,7 @@ Werewolves is a social deduction game where:
 - `guardActed`: boolean, true if guard has submitted protection this night.
 - `harlotVisitedTarget`: player visited by harlot this night, or null.
 - `harlotActed`: boolean, true if harlot has submitted a visit this night.
+- `lastHarlotVisitedTarget`: player the harlot visited last night (null if she stayed home or did not act), for the consecutive visit rule; sent only to the harlot.
 - `wolfVotes`: map playerId -> targetId (null for no vote, undefined = not voted yet).
 - `wolfTarget`: chosen target after wolf vote resolves.
 - `healedTarget`: player healed by Witch (usually wolf target), or null.
@@ -185,6 +186,9 @@ loop:
       if step='harlot':
         if harlot alive:
           wait for harlot to select a player to visit, or herself to stay home
+          she cannot visit the same player two nights in a row (rejected with
+            server.errors.cannotVisitSame); staying home is always allowed and
+            does not lock anyone for the next night
           away from home (visited someone else): a wolf attack on the harlot
             finds an empty house and fails (the Witch's poison still hits her)
           at home: a wolf attack kills her as usual
@@ -354,7 +358,8 @@ AdminObserver:
   they receive sanitized roomUpdate events built by buildAdminRoomView on every room
     broadcast (live, like the players), which strips
     self, all player.role, mayorId, seerResult, witchState, wolfVotes, wolfPeers,
-    wolfIds, guardedTarget, harlotVisitedTarget, loverName, loversKnown, and
+    wolfIds, guardedTarget, harlotVisitedTarget, lastGuardedTarget,
+    lastHarlotVisitedTarget, loverName, loversKnown, and
     Hunter/Mayor identity (only boolean *Pending flags remain)
   adminLeaveRoom (or disconnect) removes the observer mapping
   one socket observes at most one room at a time

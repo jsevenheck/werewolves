@@ -109,6 +109,22 @@ describe('phaseManager', () => {
     expect(room.awaitingHunterShot).toBeNull();
   });
 
+  test("startNight remembers the Harlot's host, not a night at home", () => {
+    const room = makeRoom();
+    room.players = {
+      h: buildPlayer({ id: 'h', role: 'harlot' }),
+      v1: buildPlayer({ id: 'v1' }),
+    };
+    room.harlotVisitedTarget = 'v1';
+    startNight(room);
+    expect(room.lastHarlotVisitedTarget).toBe('v1');
+    expect(room.harlotVisitedTarget).toBeNull();
+
+    room.harlotVisitedTarget = 'h';
+    startNight(room);
+    expect(room.lastHarlotVisitedTarget).toBeNull();
+  });
+
   test('scheduleNightStep transitions after the night delay', () => {
     vi.useFakeTimers();
     const room = makeRoom();

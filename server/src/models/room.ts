@@ -53,6 +53,7 @@ function createRoom(
     lastGuardedTarget: null,
     guardActed: false,
     harlotVisitedTarget: null,
+    lastHarlotVisitedTarget: null,
     harlotActed: false,
     voteState: createVoteState(),
     pendingDeaths: [],

@@ -82,6 +82,7 @@ function buildAdminRoomView(room: Room): RoomView {
     guardedTarget: null,
     lastGuardedTarget: null,
     harlotVisitedTarget: null,
+    lastHarlotVisitedTarget: null,
     nextNightStep: room.phaseStep === 'transition' ? room.nextNightStep : null,
     phaseTransition: room.phaseTransition,
     seerResult: null,
@@ -264,6 +265,8 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     guardedTarget: viewer?.role === 'guard' ? room.guardedTarget : null,
     lastGuardedTarget: viewer?.role === 'guard' ? room.lastGuardedTarget : null,
     harlotVisitedTarget: viewer?.role === 'harlot' ? room.harlotVisitedTarget : null,
+    lastHarlotVisitedTarget:
+      viewer?.role === 'harlot' ? (room.lastHarlotVisitedTarget ?? null) : null,
     nextNightStep: room.phaseStep === 'transition' ? room.nextNightStep : null,
     phaseTransition: room.phaseTransition,
     seerResult: viewer?.role === 'seer' ? viewer.seerResult : null,

@@ -46,7 +46,7 @@ export const ROLE_DETAILS: Record<Role, RoleDetail> & Record<string, RoleDetail 
   harlot: {
     name: 'Harlot',
     description:
-      'Visit a player or stay home each night. Away from home the wolves miss you, but if they successfully kill your host, you die too.',
+      'Visit a player or stay home each night (not the same player two nights in a row). Away from home the wolves miss you, but if they successfully kill your host, you die too.',
     color: '#ec4899',
   },
   villager: {

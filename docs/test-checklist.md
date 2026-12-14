@@ -30,6 +30,7 @@ Manual and automated testing expectations for the Werewolves game.
 - **Guard consecutive protection restriction**: Guard protects player A on night 1; on night 2, confirm player A is not available in the target list (guard cannot protect the same player two nights in a row).
 - **Guard cannot self-protect**: Confirm guard cannot select themselves as protection target.
 - **Harlot dies visiting wolf victim**: Configure a Harlot, let them visit the wolf's target during night; confirm the Harlot dies along with the wolf's victim.
+- **Harlot not twice in a row**: The next night last night's host is missing from the Harlot's list and a hint names them; staying home is offered every night and does not lock anyone.
 - **Harlot survives visiting non-victim**: Harlot visits someone who is not the wolf's target; confirm the Harlot survives.
 - **Harlot away from home**: Wolves target the Harlot while she visits someone else; confirm nobody dies. If she stays home (picks herself), the wolves kill her.
 - **Narrator order**: With the narrator on, play through Mayor election → Amor → first night → day vote → night. Verify: "close your eyes" after the Mayor election before Amor wakes; the Lovers clip only when Lovers were chosen; "day" is not replayed after a Hunter shot during the day; "night falls" plays when the host proceeds to night; the end clip names the winner.

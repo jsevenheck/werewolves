@@ -737,6 +737,14 @@ function setupSocketHandlers(
     if (!target || !target.alive) {
       return cb?.(errorResponse('Invalid target', 'server.errors.invalidTarget'));
     }
+    if (targetId !== playerId && room.lastHarlotVisitedTarget === targetId) {
+      return cb?.(
+        errorResponse(
+          'Cannot visit the same player two nights in a row',
+          'server.errors.cannotVisitSame'
+        )
+      );
+    }
 
     room.harlotVisitedTarget = targetId;
     room.harlotActed = true;
@@ -1060,6 +1068,7 @@ function setupSocketHandlers(
     room.lastGuardedTarget = null;
     room.guardActed = false;
     room.harlotVisitedTarget = null;
+    room.lastHarlotVisitedTarget = null;
     room.harlotActed = false;
     room.voteState = createVoteState();
     room.pendingDeaths = [];

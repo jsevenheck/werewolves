@@ -121,8 +121,16 @@ const lastProtectedName = computed(() =>
 const isHarlot = computed(
   () => room.value?.phaseStep === 'harlot' && self.value?.role === 'harlot' && self.value.alive
 );
-// The Harlot may pick herself to stay at home.
-const harlotTargets = computed(() => (room.value?.players ?? []).filter((p) => p.alive));
+// The Harlot may pick herself to stay at home, but not last night's host again.
+const lastHarlotVisitedTarget = computed(() => room.value?.lastHarlotVisitedTarget || null);
+const harlotTargets = computed(() =>
+  (room.value?.players ?? []).filter((p) => p.alive && p.id !== lastHarlotVisitedTarget.value)
+);
+const lastVisitedName = computed(() =>
+  lastHarlotVisitedTarget.value && room.value
+    ? getPlayerName(room.value, lastHarlotVisitedTarget.value, t('common.unknown'))
+    : null
+);
 
 const showHostSkip = computed(
   () =>
@@ -451,6 +459,7 @@ watch(
     <template v-else-if="isHarlot">
       <form id="harlot-form" class="actions" @submit.prevent="submitHarlotVisit">
         <p>{{ t('night.harlotPrompt') }}</p>
+        <p v-if="lastVisitedName">{{ t('night.lastVisited', { name: lastVisitedName }) }}</p>
         <label>
           <span>{{ t('night.visitPlayer') }}</span>
           <select v-model="harlotTarget" name="target" required>

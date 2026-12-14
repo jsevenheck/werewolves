@@ -111,7 +111,7 @@ export const de = {
       guard:
         'Beschützt jede Nacht einen anderen Spieler vor den Werwölfen und vor dem Gift. Nicht sich selbst und nie zweimal hintereinander dieselbe Person.',
       harlot:
-        'Besucht jede Nacht einen anderen Spieler oder bleibt zu Hause (indem sie sich selbst wählt). Ist sie unterwegs, verfehlen sie die Werwölfe. Töten die Werwölfe ihren Gastgeber, stirbt sie mit, außer er wurde beschützt oder geheilt. Ein Besuch bei einem Werwolf ist folgenlos. Das Gift trifft sie trotzdem.',
+        'Besucht jede Nacht einen anderen Spieler oder bleibt zu Hause (indem sie sich selbst wählt); dieselbe Person darf sie nicht zwei Nächte hintereinander besuchen, zu Hause bleiben geht immer. Ist sie unterwegs, verfehlen sie die Werwölfe. Töten die Werwölfe ihren Gastgeber, stirbt sie mit, außer er wurde beschützt oder geheilt. Ein Besuch bei einem Werwolf ist folgenlos. Das Gift trifft sie trotzdem.',
       hunter:
         'Stirbt der Jäger, nachts oder durch die Abstimmung, erschießt er einen lebenden Spieler (60 Sekunden Zeit, sonst kein Schuss). Ein erschossener Jäger schießt ebenfalls.',
       armor:
@@ -205,6 +205,8 @@ export const de = {
     skip: 'Überspringen',
     lastProtected:
       'Letzte Nacht hast du {name} beschützt. Du kannst diese Person nicht erneut schützen.',
+    lastVisited:
+      'Letzte Nacht hast du {name} besucht. Du kannst diese Person heute nicht erneut besuchen.',
     protectPlayer: 'Spieler beschützen',
     protect: 'Beschützen',
     harlotPrompt:
@@ -293,6 +295,7 @@ export const de = {
       invalidTarget: 'Ungültiges Ziel',
       cannotProtectSelf: 'Du kannst dich nicht selbst beschützen',
       cannotProtectSame: 'Du kannst dieselbe Person nicht zwei Nächte hintereinander beschützen',
+      cannotVisitSame: 'Du kannst dieselbe Person nicht zwei Nächte hintereinander besuchen',
       needPlayers: 'Mindestens {count} Spieler erforderlich',
       playersDisconnected:
         '{count} Spieler sind nicht verbunden. Warte auf die Rückverbindung oder entferne sie vor dem Start.',
@@ -418,7 +421,7 @@ export const de = {
     harlot: {
       name: 'Hure',
       description:
-        'Besuche jede Nacht eine Person oder bleib zu Hause. Bist du unterwegs, verfehlen dich die Wölfe; töten sie aber deinen Gastgeber, stirbst du mit.',
+        'Besuche jede Nacht eine Person oder bleib zu Hause (nicht zwei Nächte hintereinander dieselbe Person). Bist du unterwegs, verfehlen dich die Wölfe; töten sie aber deinen Gastgeber, stirbst du mit.',
     },
     villager: {
       name: 'Dorfbewohner',

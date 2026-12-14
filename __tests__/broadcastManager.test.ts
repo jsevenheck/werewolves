@@ -143,6 +143,19 @@ describe('broadcastManager', () => {
     expect(sanitizeRoom(room, 'other').mayorSelectionEndsAt).toBeNull();
   });
 
+  test("sanitizeRoom sends last night's Harlot host only to the Harlot", () => {
+    const room = makeRoom();
+    room.phase = 'night';
+    room.players = {
+      h: buildPlayer({ id: 'h', role: 'harlot' }),
+      other: buildPlayer({ id: 'other' }),
+    };
+    room.lastHarlotVisitedTarget = 'other';
+
+    expect(sanitizeRoom(room, 'h').lastHarlotVisitedTarget).toBe('other');
+    expect(sanitizeRoom(room, 'other').lastHarlotVisitedTarget).toBeNull();
+  });
+
   test('sanitizeRoom restores a pending Seer result only for the acting Seer', () => {
     const room = makeRoom();
     room.phase = 'night';

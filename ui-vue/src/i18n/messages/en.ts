@@ -111,7 +111,7 @@ export const en = {
       guard:
         'Protects another player each night from the Werewolves and from the poison. Cannot protect themselves and not the same player two nights in a row.',
       harlot:
-        'Visits another player each night or stays home (by choosing herself). Away from home the Werewolves miss her. If the Werewolves kill her host, she dies too, unless the host was protected or healed. Visiting a Werewolf is harmless. The poison still finds her.',
+        'Visits another player each night or stays home (by choosing herself); she cannot visit the same player two nights in a row, staying home is always allowed. Away from home the Werewolves miss her. If the Werewolves kill her host, she dies too, unless the host was protected or healed. Visiting a Werewolf is harmless. The poison still finds her.',
       hunter:
         'When the Hunter dies, at night or by vote, they shoot one living player (60 seconds to choose, otherwise no shot). A shot Hunter shoots as well.',
       armor:
@@ -203,6 +203,7 @@ export const en = {
     usePoison: 'Use poison',
     skip: 'Skip',
     lastProtected: 'Last night you protected {name}. You cannot protect them again tonight.',
+    lastVisited: 'Last night you visited {name}. You cannot visit them again tonight.',
     protectPlayer: 'Protect a player',
     protect: 'Protect',
     harlotPrompt:
@@ -290,6 +291,7 @@ export const en = {
       invalidTarget: 'Invalid target',
       cannotProtectSelf: 'Cannot protect yourself',
       cannotProtectSame: 'Cannot protect the same player two nights in a row',
+      cannotVisitSame: 'Cannot visit the same player two nights in a row',
       needPlayers: 'Need at least {count} players',
       playersDisconnected:
         '{count} player(s) are disconnected. Wait for them to reconnect or remove them before starting.',
@@ -411,7 +413,7 @@ export const en = {
     harlot: {
       name: 'Harlot',
       description:
-        'Visit a player or stay home each night. Away from home the wolves miss you, but if they successfully kill your host, you die too.',
+        'Visit a player or stay home each night (not the same player two nights in a row). Away from home the wolves miss you, but if they successfully kill your host, you die too.',
     },
     villager: {
       name: 'Villager',

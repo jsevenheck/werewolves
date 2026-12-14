@@ -30,6 +30,10 @@ function startNight(room: Room) {
   room.lastGuardedTarget = room.guardedTarget;
   room.guardedTarget = null;
   room.guardActed = false;
+  // Staying at home does not lock anyone for the next night.
+  const harlotId = Object.values(room.players).find((p) => p.role === 'harlot')?.id;
+  room.lastHarlotVisitedTarget =
+    room.harlotVisitedTarget !== harlotId ? room.harlotVisitedTarget : null;
   room.harlotVisitedTarget = null;
   room.harlotActed = false;
   room.pendingDeaths = [];
