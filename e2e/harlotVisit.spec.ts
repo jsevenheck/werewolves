@@ -3,6 +3,7 @@ import {
   closeContexts,
   configureRoles,
   createLobbyWithPlayers,
+  proceedToNight,
   startGameAndReady,
 } from './helpers';
 
@@ -222,6 +223,82 @@ test('harlot survives when wolf kill is blocked by guard', async ({ browser }) =
     // Check night report: no one should have died (guard blocked the kill)
     const report = host.locator('section.panel:has(h3:has-text("Night Report"))');
     await expect(report).toContainText('No one died last night.', { timeout: 20000 });
+  } finally {
+    await closeContexts(contexts);
+  }
+});
+
+test('harlot cannot visit the same player two nights in a row', async ({ browser }) => {
+  const names = ['Host', 'Player2', 'Player3', 'Player4', 'Player5', 'Player6'];
+  const { contexts, pages } = await createLobbyWithPlayers(browser, names);
+  const [host] = pages;
+
+  try {
+    await configureRoles(host, {
+      werewolf: 1,
+      seer: 0,
+      hunter: 0,
+      witch: 0,
+      armor: 0,
+      joker: 0,
+      guard: 0,
+      harlot: 1,
+      passiveRoles: { mayor: false },
+    });
+
+    await startGameAndReady(pages);
+
+    const { byRole, roles } = await mapRolesToPages(pages, names);
+    const wolf = byRole.get('werewolf');
+    const harlot = byRole.get('harlot');
+    if (!wolf || !harlot) {
+      throw new Error('Expected werewolf and harlot roles to be assigned.');
+    }
+    // Villagers other than the host (the host must stay alive to proceed).
+    const villagers = names.filter(
+      (_, i) => i !== 0 && roles[i] !== 'werewolf' && roles[i] !== 'harlot'
+    );
+    const [firstVictim, host1, secondVictim] = villagers;
+    if (!firstVictim || !host1 || !secondVictim) throw new Error('Expected three villagers.');
+
+    const attack = async (target: string) => {
+      await wolf.page.waitForSelector('#wolf-form', { timeout: 15000 });
+      await wolf.page.locator('#wolf-form select[name="target"]').selectOption({ label: target });
+      await wolf.page.locator('#wolf-form button[type="submit"]').click();
+      await wolf.page.locator('#wolf-form').waitFor({ state: 'detached', timeout: 15000 });
+    };
+    const harlotSelect = harlot.page.locator('#harlot-form select[name="target"]');
+
+    // Night 1: the Harlot visits host1, who is not attacked.
+    await attack(firstVictim);
+    await harlot.page.waitForSelector('#harlot-form', { timeout: 15000 });
+    await harlotSelect.selectOption({ label: host1 });
+    await harlot.page.locator('#harlot-form button[type="submit"]').click();
+    await harlot.page.locator('#harlot-form').waitFor({ state: 'detached', timeout: 15000 });
+
+    // Day: everyone abstains, then the host proceeds to night 2.
+    await host.waitForSelector('#vote-form', { timeout: 20000 });
+    for (const page of pages) {
+      const form = page.locator('#vote-form');
+      if (await form.isVisible()) {
+        await form.locator('select[name="target"]').selectOption('__abstain__');
+        await page.locator('#vote-submit').click();
+      }
+    }
+    await proceedToNight(host);
+
+    // Night 2: last night's host is not offered and is named; staying home is.
+    await attack(secondVictim);
+    await harlot.page.waitForSelector('#harlot-form', { timeout: 15000 });
+    const options = await harlotSelect.locator('option').allTextContents();
+    expect(options).not.toContain(host1);
+    expect(options.some((o) => o.startsWith('Stay home'))).toBe(true);
+    await expect(harlot.page.locator('#harlot-form')).toContainText(
+      `Last night you visited ${host1}.`
+    );
+    await harlotSelect.selectOption({ label: `Stay home (${harlot.name})` });
+    await harlot.page.locator('#harlot-form button[type="submit"]').click();
+    await harlot.page.locator('#harlot-form').waitFor({ state: 'detached', timeout: 15000 });
   } finally {
     await closeContexts(contexts);
   }

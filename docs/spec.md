@@ -139,7 +139,7 @@ loop:
         CONNECTED player confirmed, but no earlier than POST_ARMOR_DELAY_MS
         (~10s, 0 in E2E) after Amor's choice so the narrator's instruction is
         not cut off, and at the latest after 30 seconds (LOVERS_REVEAL_TIMEOUT_MS;
-        0 in E2E). When that minimum pause ends the quorum is checked again: a
+        also 30s in E2E, so the E2E specs confirm the popup on every page). When that minimum pause ends the quorum is checked again: a
         player who came back unconfirmed keeps the popup open until all
         confirmed or the 30 seconds are over.
         Disconnected/leaving players never block it; the host can still skip.
