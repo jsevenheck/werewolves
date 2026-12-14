@@ -194,6 +194,7 @@ describe('voteManager', () => {
       b: buildPlayer({ id: 'b', alive: true, role: 'joker', team: 'joker' }),
       c: buildPlayer({ id: 'c', alive: true }),
       d: buildPlayer({ id: 'd', alive: true }),
+      w: buildPlayer({ id: 'w', alive: true, role: 'werewolf', team: 'wolves' }),
     };
     const room = makeRoom(players);
     room.voteState.votes = { a: 'b' };
@@ -292,6 +293,20 @@ describe('voteManager', () => {
 
     // The day vote is over: the Werewolf kills the Mayor in the coming night.
     expect(room.winner?.team).toBe('wolves');
+  });
+
+  test('a vote without elimination checks the winner: the night comes next', () => {
+    const players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      witch: buildPlayer({ id: 'witch', role: 'witch' }),
+    };
+    const room = makeRoom(players);
+    room.voteState.votes = { wolf: null, witch: null };
+
+    tryResolveDayVote(room, vi.fn(), undefined as never);
+
+    // The Witch heals herself and poisons the Werewolf in the coming night.
+    expect(room.winner?.team).toBe('village');
   });
 
   test('resolveDayKill ends the game when Joker is voted out', () => {

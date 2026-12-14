@@ -2,7 +2,7 @@ import type { Namespace } from 'socket.io';
 import { addLog, clearRoomTimers, getPlayerRoleLabel, localizedMessage } from '../utils/helpers';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
 import type { Room } from '../../../core/src/types';
-import { queueDeath, resolveDeaths } from './deathManager';
+import { checkWinners, queueDeath, resolveDeaths } from './deathManager';
 
 function tryResolveDayVote(
   room: Room,
@@ -87,6 +87,8 @@ function tryResolveDayVote(
     room.lastDayMessage = 'No one was eliminated.';
     room.lastDayMessageI18n = localizedMessage('server.dayResults.noElimination');
     room.dayVoteResolved = true;
+    // The night comes next now, which can already decide one against one.
+    checkWinners(room);
     broadcastRoom(room);
     return true;
   }
@@ -109,6 +111,8 @@ function tryResolveDayVote(
     room.lastDayMessage = 'No one was eliminated.';
     room.lastDayMessageI18n = localizedMessage('server.dayResults.noElimination');
     room.dayVoteResolved = true;
+    // The night comes next now, which can already decide one against one.
+    checkWinners(room);
     broadcastRoom(room);
     return true;
   }
@@ -193,6 +197,8 @@ function tryResolveDayVote(
     room.lastDayMessage = 'No one was eliminated.';
     room.lastDayMessageI18n = localizedMessage('server.dayResults.noElimination');
     room.dayVoteResolved = true;
+    // The night comes next now, which can already decide one against one.
+    checkWinners(room);
     broadcastRoom(room);
     return true;
   }

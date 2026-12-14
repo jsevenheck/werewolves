@@ -277,13 +277,13 @@ test('harlot cannot visit the same player two nights in a row', async ({ browser
     await harlot.page.locator('#harlot-form').waitFor({ state: 'detached', timeout: 15000 });
 
     // Day: everyone abstains, then the host proceeds to night 2.
-    await host.waitForSelector('#vote-form', { timeout: 20000 });
-    for (const page of pages) {
+    // Every living player (all but the first victim) gets the vote form.
+    for (const [index, page] of pages.entries()) {
+      if (names[index] === firstVictim) continue;
       const form = page.locator('#vote-form');
-      if (await form.isVisible()) {
-        await form.locator('select[name="target"]').selectOption('__abstain__');
-        await page.locator('#vote-submit').click();
-      }
+      await form.waitFor({ state: 'visible', timeout: 20000 });
+      await form.locator('select[name="target"]').selectOption('__abstain__');
+      await page.locator('#vote-submit').click();
     }
     await proceedToNight(host);
 

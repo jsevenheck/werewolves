@@ -467,6 +467,50 @@ describe('socketHandlers room entry and state events', () => {
     expect(room.awaitingMayorSelection).toBeNull();
   });
 
+  test('leaveRoom clears Harlot and Guard references to the player who left', () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'v1',
+      phase: 'night',
+      phaseStep: 'resolve',
+      phaseTransition: 'nightToDay',
+      players: {
+        bob: { id: 'bob', role: 'villager', alive: true, connected: true, socketId: 'socket-1' },
+        h: { id: 'h', role: 'harlot', alive: true, connected: true },
+        g: { id: 'g', role: 'guard', alive: true, connected: true },
+        w1: { id: 'w1', role: 'werewolf', alive: true, connected: true },
+        v1: { id: 'v1', role: 'villager', alive: true, connected: true },
+        v2: { id: 'v2', role: 'villager', alive: true, connected: true },
+      },
+      harlotVisitedTarget: 'bob',
+      lastHarlotVisitedTarget: 'bob',
+      guardedTarget: null,
+      lastGuardedTarget: 'bob',
+      wolfTarget: null,
+      poisonTarget: null,
+      mayorId: null,
+      lovers: null,
+      wolfVotes: {},
+      awaitingHunterShot: null,
+      awaitingMayorSelection: null,
+      hunterShotQueue: [],
+      mayorSelectionQueue: [],
+      voteState: { votes: {}, revoteFromTie: null },
+      winner: null,
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    setSocketIndex('socket-1', 'ABCD', 'bob');
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+
+    handlers.leaveRoom({ roomCode: 'ABCD', playerId: 'bob' }, vi.fn());
+
+    expect(room.harlotVisitedTarget).toBeNull();
+    expect(room.lastHarlotVisitedTarget).toBeNull();
+    expect(room.lastGuardedTarget).toBeNull();
+  });
+
   test('leaveRoom clears Werewolf votes on the player who left', () => {
     const room = {
       code: 'ABCD',

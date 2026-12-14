@@ -127,13 +127,13 @@ export const en = {
       village:
         'Village: all Werewolves are dead (including a Werewolf in love), unless a mixed couple then outnumbers everyone else (see Lovers).',
       wolves:
-        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come. One Werewolf against one player: the Mayor wins if a day vote comes next (the vote is 1-1 and the Mayor breaks the tie), against the Hunter it is a draw, against the Witch her potions decide.',
+        'Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come. One Werewolf against one player: the Mayor (not the Joker) wins if a day vote comes next (the vote is 1-1 and the Mayor breaks the tie); if a dead Mayor still names a successor first, the game goes on; against the Hunter it is a draw, against the Witch her potions decide.',
       witch:
         'One Werewolf against the Witch with both potions when a night comes next: the village wins, because she can save herself and poison the Werewolf.',
       lovers:
         'Lovers: a couple from different teams outnumbers everyone else (2 against 1). If all Werewolves are dead and such a couple without a Werewolf (e.g. Joker and Villager) survived among at least two other players, the village and the Lovers win together; with only one other player left, the couple wins alone.',
       joker: 'Joker: voted out by the village.',
-      draw: 'Draw: nobody is left alive, or the last Werewolf stands against the Hunter (they take each other down).',
+      draw: 'Draw: nobody is left alive, or the last Werewolf stands against the Hunter (they take each other down), unless the Hunter is Mayor and a day vote comes next.',
     },
   },
   lobby: {

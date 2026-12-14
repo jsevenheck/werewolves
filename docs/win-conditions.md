@@ -56,14 +56,15 @@ Werewolves' attack comes next: by day after the vote (also while a Hunter shot
 or Mayor succession caused by the vote is still open), and during a night before
 the Werewolves chose their victim (e.g. someone leaves while they vote).
 
-| The other player                                                                | Situation                                        | Result                                                    |
-| ------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------- |
-| Mayor (not the Joker), any role                                                 | a day vote comes next                            | **Village**: the vote is 1-1 and the Mayor breaks the tie |
-| Witch with heal + poison                                                        | the night comes next (checked outside the night) | **Village**: she heals herself and poisons the Werewolf   |
-| Witch with heal + poison                                                        | otherwise (night, or day before the vote)        | Continue (the vote or the poison can still decide)        |
-| Witch with poison only                                                          | any                                              | Continue (if both die it is a draw)                       |
-| Hunter                                                                          | any                                              | **Draw**: the Werewolf kills the Hunter, who shoots it    |
-| anyone else (incl. Witch without poison, Mayor before an attack, Joker, Harlot) | any                                              | **Werewolves**                                            |
+| The other player                                                                | Situation                                        | Result                                                          |
+| ------------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------- |
+| Mayor (not the Joker), any role                                                 | a day vote comes next                            | **Village**: the vote is 1-1 and the Mayor breaks the tie       |
+| anyone but the Joker, while a dead Mayor's successor is still to come           | a day vote comes next                            | Continue: the successor (possibly this player) decides the vote |
+| Witch with heal + poison                                                        | the night comes next (checked outside the night) | **Village**: she heals herself and poisons the Werewolf         |
+| Witch with heal + poison                                                        | otherwise (night, or day before the vote)        | Continue (the vote or the poison can still decide)              |
+| Witch with poison only                                                          | any                                              | Continue (if both die it is a draw)                             |
+| Hunter                                                                          | any                                              | **Draw**: the Werewolf kills the Hunter, who shoots it          |
+| anyone else (incl. Witch without poison, Mayor before an attack, Joker, Harlot) | any                                              | **Werewolves**                                                  |
 
 ### Counterplay at parity
 
@@ -89,13 +90,15 @@ The result can depend on the moment of the check, so these rules matter:
 - **Mayor succession after the check**: before a succession prompt opens, the
   game is checked. If it is already decided (e.g. the Mayor was the last
   Werewolf), it ends without a successor. Otherwise the pending succession
-  counts as counterplay until it is done.
+  counts as counterplay until it is done (with one Werewolf left only when a
+  day vote comes next and the other player is not the Joker).
 - **Leaving or being kicked** checks at once, except while a Hunter shot is
   pending or during a night whose attack or poison is already fixed (before the
   night resolved): then the shot / the night resolution decides first. A day
   vote or Mayor election that is complete without the removed player is
   resolved before the check (e.g. a Joker voted out wins). If nobody is left,
   it is a draw at once.
+- **After every day vote**, also when nobody was eliminated (the night comes next).
 - **Before every night** (the host's "Proceed to Night").
 - When the game ends, every pending Hunter / Mayor prompt and timer is cleared.
 
@@ -107,44 +110,48 @@ Unless noted: checked by day after the day vote (the night comes next), Witch
 without potions. "During the night" means after the Werewolves' attack (a day
 vote comes next).
 
-| #   | Alive             | Note                                      | Result             | Why (step)                               |
-| --- | ----------------- | ----------------------------------------- | ------------------ | ---------------------------------------- |
-| 1   | nobody            |                                           | Draw               | 1                                        |
-| 2   | W, V              |                                           | Werewolves         | 8                                        |
-| 3   | W, Wi             | Witch with both potions, day              | Village            | 8                                        |
-| 4   | W, Wi             | Witch with both potions, during the night | Continue           | 8                                        |
-| 5   | W, Wi             | Witch with poison only                    | Continue           | 8                                        |
-| 6   | W, H              |                                           | Draw               | 8 (they take each other down)            |
-| 7   | W, V, V           |                                           | Continue           | 7                                        |
-| 8   | W, W, V, V        |                                           | Werewolves         | 10                                       |
-| 9   | W, W, V, H        |                                           | Continue           | 9 (Hunter)                               |
-| 10  | W, W, V, Wi       | Witch with both potions                   | Continue           | 9 (Witch)                                |
-| 11  | W, W, V, V*       |                                           | Continue           | 9 (Mayor)                                |
-| 12  | W, W, V, J*       |                                           | Werewolves         | 10 (Joker Mayor does not count)          |
-| 13  | W*, W, V, V       |                                           | Werewolves         | 10 (Mayor from the pack)                 |
-| 14  | W, W, W, V, V     |                                           | Werewolves         | 6                                        |
-| 15  | V, V              |                                           | Village            | 4                                        |
-| 16  | L(W), L(V)        |                                           | Lovers             | 2                                        |
-| 17  | L(W), L(V), V     |                                           | Lovers             | 2                                        |
-| 18  | L(W), L(V), W     |                                           | Lovers             | 2 (also against a free Werewolf)         |
-| 19  | L(W), L(V), V, V  |                                           | Continue           | 5                                        |
-| 20  | L(W), L(V), W, V  |                                           | Continue           | 7                                        |
-| 21  | L(W), L(V), W, W  |                                           | Werewolves         | 10                                       |
-| 22  | L(W), L(V*), W, W |                                           | Continue           | 9 (Mayor in the couple)                  |
-| 23  | L(J), L(V), V, V  |                                           | Village and Lovers | 3                                        |
-| 24  | L(J), L(V), V     |                                           | Lovers             | 2 (before the shared win)                |
-| 25  | L(V), L(V), V     |                                           | Village            | 4 (same-team couple)                     |
-| 26  | L(W), L(W), V     |                                           | Werewolves         | 6 (same-team couple counts for the pack) |
-| 27  | W, V*             | during the night (day vote next)          | Village            | 8 (the Mayor breaks the 1-1 vote)        |
-| 28  | W, V*             | by day before the vote                    | Village            | 8                                        |
-| 29  | W, V*             |                                           | Werewolves         | 8 (the night comes next)                 |
-| 30  | W, H              | during the night                          | Draw               | 8                                        |
-| 31  | W, H*             | during the night (day vote next)          | Village            | 8 (Mayor rule first)                     |
-| 32  | W, J*             | during the night                          | Werewolves         | 8 (Joker Mayor does not count)           |
-| 33  | W, V*             | night, before the Werewolves' attack      | Werewolves         | 8 (the Werewolf kills the Mayor first)   |
-| 34  | W, H*             | night, before the Werewolves' attack      | Draw               | 8 (Hunter rule, the attack comes first)  |
-| 35  | W, Wi             | Witch with both potions, before the vote  | Continue           | 8 (the 1-1 day vote comes first)         |
-| 36  | W, Ha             |                                           | Werewolves         | 8 (the Harlot has no counterplay)        |
+| #   | Alive             | Note                                           | Result             | Why (step)                               |
+| --- | ----------------- | ---------------------------------------------- | ------------------ | ---------------------------------------- |
+| 1   | nobody            |                                                | Draw               | 1                                        |
+| 2   | W, V              |                                                | Werewolves         | 8                                        |
+| 3   | W, Wi             | Witch with both potions, day                   | Village            | 8                                        |
+| 4   | W, Wi             | Witch with both potions, during the night      | Continue           | 8                                        |
+| 5   | W, Wi             | Witch with poison only                         | Continue           | 8                                        |
+| 6   | W, H              |                                                | Draw               | 8 (they take each other down)            |
+| 7   | W, V, V           |                                                | Continue           | 7                                        |
+| 8   | W, W, V, V        |                                                | Werewolves         | 10                                       |
+| 9   | W, W, V, H        |                                                | Continue           | 9 (Hunter)                               |
+| 10  | W, W, V, Wi       | Witch with both potions                        | Continue           | 9 (Witch)                                |
+| 11  | W, W, V, V*       |                                                | Continue           | 9 (Mayor)                                |
+| 12  | W, W, V, J*       |                                                | Werewolves         | 10 (Joker Mayor does not count)          |
+| 13  | W*, W, V, V       |                                                | Werewolves         | 10 (Mayor from the pack)                 |
+| 14  | W, W, W, V, V     |                                                | Werewolves         | 6                                        |
+| 15  | V, V              |                                                | Village            | 4                                        |
+| 16  | L(W), L(V)        |                                                | Lovers             | 2                                        |
+| 17  | L(W), L(V), V     |                                                | Lovers             | 2                                        |
+| 18  | L(W), L(V), W     |                                                | Lovers             | 2 (also against a free Werewolf)         |
+| 19  | L(W), L(V), V, V  |                                                | Continue           | 5                                        |
+| 20  | L(W), L(V), W, V  |                                                | Continue           | 7                                        |
+| 21  | L(W), L(V), W, W  |                                                | Werewolves         | 10                                       |
+| 22  | L(W), L(V*), W, W |                                                | Continue           | 9 (Mayor in the couple)                  |
+| 23  | L(J), L(V), V, V  |                                                | Village and Lovers | 3                                        |
+| 24  | L(J), L(V), V     |                                                | Lovers             | 2 (before the shared win)                |
+| 25  | L(V), L(V), V     |                                                | Village            | 4 (same-team couple)                     |
+| 26  | L(W), L(W), V     |                                                | Werewolves         | 6 (same-team couple counts for the pack) |
+| 27  | W, V*             | during the night (day vote next)               | Village            | 8 (the Mayor breaks the 1-1 vote)        |
+| 28  | W, V*             | by day before the vote                         | Village            | 8                                        |
+| 29  | W, V*             |                                                | Werewolves         | 8 (the night comes next)                 |
+| 30  | W, H              | during the night                               | Draw               | 8                                        |
+| 31  | W, H*             | during the night (day vote next)               | Village            | 8 (Mayor rule first)                     |
+| 32  | W, J*             | during the night                               | Werewolves         | 8 (Joker Mayor does not count)           |
+| 33  | W, V*             | night, before the Werewolves' attack           | Werewolves         | 8 (the Werewolf kills the Mayor first)   |
+| 34  | W, H*             | night, before the Werewolves' attack           | Draw               | 8 (Hunter rule, the attack comes first)  |
+| 35  | W, Wi             | Witch with both potions, before the vote       | Continue           | 8 (the 1-1 day vote comes first)         |
+| 36  | W, Ha             |                                                | Werewolves         | 8 (the Harlot has no counterplay)        |
+| 37  | W, V              | during the night, dead Mayor's succession open | Continue           | 8 (the successor breaks the 1-1 vote)    |
+| 38  | W, H              | during the night, dead Mayor's succession open | Continue           | 8 (succession first)                     |
+| 39  | W, J              | during the night, dead Mayor's succession open | Werewolves         | 8 (a Joker Mayor does not count)         |
+| 40  | W, V              | succession open after the day vote             | Werewolves         | 8 (the night comes next)                 |
 
 ## Result on screen and in the narrator
 

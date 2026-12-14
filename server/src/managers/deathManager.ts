@@ -278,6 +278,8 @@ function checkWinners(room: Room) {
   const witchAlive = alive.some((p) => p.role === 'witch');
   const witchWithBothPotions =
     witchAlive && room.witchState.healAvailable && room.witchState.poisonAvailable;
+  const hasPendingMayorSelection =
+    !!room.awaitingMayorSelection || room.mayorSelectionQueue.length > 0;
 
   if (pack.length === 1) {
     // One Werewolf versus one player is decided at once.
@@ -296,6 +298,9 @@ function checkWinners(room: Room) {
       endGame(room, 'village', 'The Mayor decides the last vote against the Werewolf.');
       return;
     }
+    // A dead Mayor's successor is still to come: appointed before the vote, the
+    // other player wins it (not the Joker, who wants to be voted out).
+    if (dayVoteNext && other && other.role !== 'joker' && hasPendingMayorSelection) return;
     if (witchAlive) {
       // Next phase is a night: the Werewolf must attack the Witch, who heals
       // herself and poisons the Werewolf.
@@ -316,8 +321,6 @@ function checkWinners(room: Room) {
   }
 
   const hunterAlive = alive.some((p) => p.role === 'hunter');
-  const hasPendingMayorSelection =
-    !!room.awaitingMayorSelection || room.mayorSelectionQueue.length > 0;
   const mayor = room.mayorId ? room.players[room.mayorId] : null;
   // A living Mayor breaks ties against the pack unless they belong to it, also
   // a Mayor in a mixed couple (incl. the Werewolf Lover). A Joker Mayor does

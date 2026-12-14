@@ -172,8 +172,8 @@ loop:
         advance step='witch'
       if step='witch':
         if witch alive:
-          show wolves' target; let witch save/poison (one potion per night)
-          witch can use both potions in the same night
+          show wolves' target; let witch save and/or poison (each potion once per game;
+            both may be used in the same night)
           button shows 'Continue' after using any potion, otherwise 'Skip'
           update potion flags
         advance step='guard'
@@ -371,7 +371,9 @@ onPlayerLeave(playerId):
     - clean up stale votes targeting the departed player (day votes)
     - actions already fixed for this night stay in effect: the Werewolves' attack, the
       Witch's poison and the Guard's protection (only the Guard's "not twice in a row"
-      memory goes with them); targets that point to the departed player are cleared
+      memory goes with them); targets that point to the departed player are cleared,
+      incl. the Harlot's visit (she then counts as at home tonight) and the Guard's /
+      Harlot's "not twice in a row" lock on them
     - a departed Mayor leaves the office empty: no succession and no new election
       (also when they leave right after the Mayor election)
     - remove departed player's own wolf/day vote entries and every wolf/day vote on them

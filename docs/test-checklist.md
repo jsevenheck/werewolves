@@ -112,6 +112,9 @@ Expected narrator keys:
 - `night_harlot.mp3`
 - `day.mp3`
 - `dayToNight.mp3`
+- `hunter.mp3`
+- `mayorSuccession.mp3`
 - `ended.mp3`
+- `ended_village.mp3`, `ended_wolves.mp3`, `ended_lovers.mp3`, `ended_joker.mp3`, `ended_draw.mp3`
 
 See `ui-vue/public/audio/README.md` for per-file meanings and timing.

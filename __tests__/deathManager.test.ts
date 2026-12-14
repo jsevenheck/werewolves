@@ -256,6 +256,27 @@ describe('deathManager', () => {
     expect(play({ role: 'hunter', mayor: true })?.team).toBe('village');
   });
 
+  test('a Mayor killed at night still names a successor in one against one', () => {
+    vi.useFakeTimers();
+    const room = makeRoom();
+    room.phase = 'night';
+    room.phaseStep = 'resolve';
+    room.mayorId = 'mayor';
+    room.players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      v1: buildPlayer({ id: 'v1' }),
+      mayor: buildPlayer({ id: 'mayor' }),
+    };
+
+    queueDeath(room, 'mayor', 'killed by werewolves');
+    resolveDeaths(room, 'night', vi.fn());
+
+    // A successor appointed before the day vote decides the game: not over yet.
+    expect(room.winner).toBeNull();
+    expect(room.awaitingMayorSelection).toBe('mayor');
+    vi.useRealTimers();
+  });
+
   test('checkWinners declares a draw when nobody is left', () => {
     const room = makeRoom();
     room.players = {

@@ -127,13 +127,13 @@ export const de = {
       village:
         'Dorf: Alle Werwölfe sind tot (auch ein verliebter Werwolf), außer ein gemischtes Liebespaar ist dann in der Überzahl (siehe Liebespaar).',
       wolves:
-        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge. Ein Werwolf gegen einen Spieler: Der Bürgermeister gewinnt, wenn als Nächstes abgestimmt wird (1 zu 1, er entscheidet den Gleichstand), gegen den Jäger ist es unentschieden, gegen die Hexe entscheiden ihre Tränke.',
+        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge. Ein Werwolf gegen einen Spieler: Der Bürgermeister (nicht der Joker) gewinnt, wenn als Nächstes abgestimmt wird (1 zu 1, er entscheidet den Gleichstand); muss ein toter Bürgermeister erst noch einen Nachfolger bestimmen, geht das Spiel weiter; gegen den Jäger ist es unentschieden, gegen die Hexe entscheiden ihre Tränke.',
       witch:
         'Ein Werwolf gegen die Hexe mit beiden Tränken, wenn als Nächstes eine Nacht kommt: Das Dorf gewinnt, weil sie sich retten und den Werwolf vergiften kann.',
       lovers:
         'Liebespaar: Ein Paar aus verschiedenen Teams ist in der Überzahl (2 gegen 1). Sind alle Werwölfe tot und hat so ein Paar ohne Werwolf (z. B. Joker und Dorfbewohner) zusammen mit mindestens zwei weiteren Spielern überlebt, gewinnen Dorf und Liebespaar gemeinsam; lebt außer dem Paar nur noch eine Person, gewinnt das Paar allein.',
       joker: 'Joker: vom Dorf herausgewählt.',
-      draw: 'Unentschieden: Niemand lebt mehr, oder der letzte Werwolf steht dem Jäger gegenüber (sie reißen sich gegenseitig mit).',
+      draw: 'Unentschieden: Niemand lebt mehr, oder der letzte Werwolf steht dem Jäger gegenüber (sie reißen sich gegenseitig mit), außer der Jäger ist Bürgermeister und als Nächstes wird abgestimmt.',
     },
   },
   lobby: {

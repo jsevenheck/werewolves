@@ -163,6 +163,10 @@ function removePlayerFromGame(
   if (room.healedTarget === playerId) room.healedTarget = null;
   if (room.poisonTarget === playerId) room.poisonTarget = null;
   if (room.guardedTarget === playerId) room.guardedTarget = null;
+  if (room.harlotVisitedTarget === playerId) room.harlotVisitedTarget = null;
+  // A "not twice in a row" lock on someone who is gone would show as "Unknown".
+  if (room.lastGuardedTarget === playerId) room.lastGuardedTarget = null;
+  if (room.lastHarlotVisitedTarget === playerId) room.lastHarlotVisitedTarget = null;
   // A protection the Guard already chose stays in effect for this night (like
   // a fixed attack); only the "not twice in a row" memory goes with the Guard.
   if (playerRole === 'guard') {

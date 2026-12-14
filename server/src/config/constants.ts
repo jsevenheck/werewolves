@@ -66,7 +66,7 @@ const ROLE_INFO: RoleInfo = {
     label: 'Armor',
     team: 'village',
     description:
-      'On the first night choose two players to be Lovers. If one Lover dies, the other dies too.',
+      'Before the first night choose two players to be Lovers. If one Lover dies, the other dies too.',
   },
   joker: {
     label: 'Joker',
@@ -83,7 +83,7 @@ const ROLE_INFO: RoleInfo = {
     label: 'Harlot',
     team: 'village',
     description:
-      'Each night visit a player or stay home. While you are away, the Werewolves cannot kill you; but if they kill the player you visit, you die too.',
+      'Each night visit a player (not the same one two nights in a row) or stay home. While you are away, the Werewolves cannot kill you; but if they kill the player you visit, you die too.',
   },
   villager: {
     label: 'Villager',

@@ -31,6 +31,7 @@ const play = (
     phase?: Room['phase'];
     voted?: boolean;
     step?: Room['phaseStep'];
+    succession?: boolean;
   } = {}
 ) => {
   const players: Record<string, Player> = {};
@@ -73,7 +74,8 @@ const play = (
     mayorId,
     witchState: { healAvailable: potions === 'both', poisonAvailable: potions !== 'none' },
     awaitingMayorSelection: null,
-    mayorSelectionQueue: [],
+    // A dead Mayor still has to name a successor.
+    mayorSelectionQueue: opts.succession ? ['deadMayor'] : [],
     hunterShotQueue: [],
     lastDayDeaths: [],
     winner: null,
@@ -133,6 +135,10 @@ describe('docs/win-conditions.md example matrix', () => {
     [34, ['W', 'H*'], { phase: 'night', step: 'wolves' }, 'Draw'],
     [35, ['W', 'Wi'], { potions: 'both', voted: false }, 'Continue'],
     [36, ['W', 'Ha'], {}, 'Werewolves'],
+    [37, ['W', 'V'], { phase: 'night', succession: true }, 'Continue'],
+    [38, ['W', 'H'], { phase: 'night', succession: true }, 'Continue'],
+    [39, ['W', 'J'], { phase: 'night', succession: true }, 'Werewolves'],
+    [40, ['W', 'V'], { succession: true }, 'Werewolves'],
   ] as const)('row %i: %j %j -> %s', (_row, alive, opts, expected) => {
     expect(play([...alive], opts as Parameters<typeof play>[1])).toBe(expected);
   });
