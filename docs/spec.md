@@ -125,6 +125,8 @@ loop:
       collect votes from alive players to elect the Mayor
       if tie: revote among tied candidates
       if tie again: choose random among tied candidates
+      the host may end the election early (button or skip) only while more than half of
+        the living players have not voted; the votes cast decide
       once mayor elected -> go phase=armor if armor alive else startNight (phase=night, step='wolves')
     armor:
       wait for armor player to choose two targets
@@ -162,7 +164,9 @@ loop:
         locked once every CONNECTED living Werewolf voted and at least one vote exists:
           a disconnected Werewolf does not block the others (checked again when a
           Werewolf's connection is lost after the grace period); with no vote at all
-          (e.g. the only Werewolf is offline) the night waits for a return or the host
+          (e.g. the only Werewolf is offline) the night waits for a return or the host;
+          a vote cast before its Werewolf went offline keeps counting (leaving the game
+          removes it)
         once locked, compute target using majority (ties random)
         if host skipped wolf step, the votes cast count; without any vote no-kill
           (wolfTarget = null)
@@ -256,7 +260,8 @@ loop:
       for that early-resolution check. The host may only end voting early
       while more than half of the living players have not voted yet (the
       "End voting" button is shown only then); otherwise the remaining votes
-      could still decide the day. Otherwise the day is skipped (no
+      could still decide the day. The same limit applies to ending the Mayor
+      election early (button and host skip). Otherwise the day is skipped (no
       elimination, no revote).
       once winner target established:
         if role(target)=='joker':

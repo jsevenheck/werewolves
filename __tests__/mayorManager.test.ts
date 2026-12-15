@@ -255,7 +255,7 @@ describe('mayorManager', () => {
       }
     });
 
-    test('allows early resolution when host finalizes', () => {
+    test('host may end the election early only while more than half have not voted', () => {
       const room = {
         phase: 'mayor',
         mayorId: null,
@@ -267,9 +267,14 @@ describe('mayorManager', () => {
         },
         logs: [],
       } as unknown as Room;
-      room.voteState.votes = { p1: 'p3', p2: 'p3' };
+      // 2 of 3 voted: the last vote could still change the result.
+      room.voteState.votes = { p1: 'p3', p2: 'p2' };
       const broadcastRoom = vi.fn();
+      expect(tryResolveMayorVote(room, broadcastRoom, { allowEarly: true })).toBe(false);
+      expect(room.mayorId).toBeNull();
 
+      // 1 of 3 voted: more than half are missing, the host may end the election.
+      room.voteState.votes = { p1: 'p3' };
       const resolved = tryResolveMayorVote(room, broadcastRoom, { allowEarly: true });
 
       expect(resolved).toBe(true);

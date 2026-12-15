@@ -9,8 +9,7 @@ import { queueDeath, resolveDeaths } from './deathManager';
 function tryFinalizeWolfVote(
   room: Room,
   broadcastRoom: (room: Room) => void,
-  io: Namespace<ClientToServerEvents, ServerToClientEvents>,
-  options: { allowNoKill?: boolean } = {}
+  io: Namespace<ClientToServerEvents, ServerToClientEvents>
 ): boolean {
   const wolves = Object.values(room.players).filter((p) => p.role === 'werewolf' && p.alive);
   if (!wolves.length) {
@@ -43,7 +42,8 @@ function tryFinalizeWolfVote(
   if (tied.length > 1) {
     chosen = tied[Math.floor(Math.random() * tied.length)] ?? null;
   }
-  if (!chosen && options.allowNoKill) {
+  // Only after a host skip without any vote (all null) or when every target is gone.
+  if (!chosen) {
     room.wolfTarget = null;
     addLog(
       room,
@@ -55,15 +55,6 @@ function tryFinalizeWolfVote(
     );
     scheduleNightStep(room, 'seer', broadcastRoom, io);
     return true;
-  }
-  if (!chosen && wolves.length) {
-    const aliveNonWolves = Object.values(room.players).filter(
-      (p) => p.alive && p.role !== 'werewolf'
-    );
-    if (aliveNonWolves.length) {
-      const pick = aliveNonWolves[Math.floor(Math.random() * aliveNonWolves.length)];
-      if (pick) chosen = pick.id;
-    }
   }
   room.wolfTarget = chosen;
   const wolfTargetName = chosen ? (room.players[chosen]?.name ?? null) : null;

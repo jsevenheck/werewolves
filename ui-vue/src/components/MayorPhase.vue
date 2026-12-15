@@ -32,6 +32,8 @@ const eligible = computed(() => {
 
 const submitted = computed(() => room.value?.voteState?.submitted || 0);
 const required = computed(() => room.value?.voteState?.required || 0);
+// The server only accepts ending the election early while more than half have not voted.
+const canEndVoteEarly = computed(() => (required.value - submitted.value) * 2 > required.value);
 const isRevote = computed(() => !!room.value?.voteState?.revoteFromTie);
 const showVoteProgress = computed(() => required.value > 0 && submitted.value < required.value);
 
@@ -105,7 +107,7 @@ function endVoting() {
     </template>
     <p v-else>{{ t('mayor.deadCannotVote') }}</p>
 
-    <div v-if="isHost" class="actions host-actions">
+    <div v-if="isHost && canEndVoteEarly" class="actions host-actions">
       <button id="end-mayor-vote-btn" type="button" @click="endVoting">
         {{ t('mayor.endVoting') }}
       </button>

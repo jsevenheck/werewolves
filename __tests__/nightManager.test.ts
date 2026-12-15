@@ -120,12 +120,13 @@ describe('nightManager', () => {
       w2: buildPlayer({ id: 'w2', role: 'werewolf', team: 'wolves', alive: true }),
       v1: buildPlayer({ id: 'v1', role: 'villager', team: 'village', alive: true }),
     };
-    // w1 voted for a player who has left; w2 abstained.
+    // w1 voted for a player who has left; w2's vote was cleared by a host skip.
     room.wolfVotes = { w1: 'gone', w2: null };
 
     tryFinalizeWolfVote(room, vi.fn(), undefined as never);
 
-    expect(room.wolfTarget).toBe('v1');
+    // No random victim any more: without a valid vote nobody is attacked.
+    expect(room.wolfTarget).toBeNull();
   });
 
   test('tryFinalizeWolfVote advances when no wolves are alive', () => {

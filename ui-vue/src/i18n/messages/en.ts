@@ -100,13 +100,13 @@ export const en = {
         'Morning: the night victims are announced together with their role. Then a discussion time runs (set by the host, 60 seconds by default) before voting opens.',
       vote: "Day vote: every living player votes for a player or abstains. If more than half abstain, nobody is eliminated. Otherwise the leader needs a simple majority of the votes cast. On a tie the Mayor decides: if they voted for one of the tied players, that player is eliminated (the Mayor's vote counts double, no majority needed). Otherwise there is a revote among the tied players with the same Mayor rule; a second tie is decided at random.",
       next: 'The eliminated player reveals their role. Once a possible Hunter shot or Mayor succession is done, the host starts the next night.',
-      host: 'The host can skip waiting times, night steps, Amor, the Hunter shot and the Mayor succession if a player does not react, and can end a vote early once more than half have not voted (they count as abstentions). Disconnected players do not block the popups, the day vote or the Mayor election; at night the host skips a missing role; with several Werewolves the votes of the connected ones count once one of them voted.',
+      host: 'The host can skip waiting times, night steps, Amor, the Hunter shot and the Mayor succession if a player does not react, and can end a vote early once more than half have not voted (they count as abstentions). Disconnected players do not block the popups, the day vote or the Mayor election; at night the host skips a missing role; with several Werewolves, an offline Werewolf is not waited for once at least one vote was cast (votes already cast still count).',
     },
     activeTitle: 'Roles',
     passiveTitle: 'Additional role',
     roles: {
       werewolf:
-        'Wakes up with the other Werewolves every night; they know each other. Together they pick a victim: the player with the most votes, a tie is decided at random. They must pick a victim. If a Werewolf has no connection, the votes of the others count; if the host skips their step, the votes already cast count, without any vote nobody is attacked. Werewolves cannot attack each other.',
+        'Wakes up with the other Werewolves every night; they know each other. Together they pick a victim: the player with the most votes, a tie is decided at random. They must pick a victim. A Werewolf without a connection is not waited for once at least one vote was cast; votes already cast (also by Werewolves who went offline) count; if the host skips their step, the votes already cast count, without any vote nobody is attacked. Werewolves cannot attack each other.',
       seer: 'Each night inspects another living player and learns whether they are a Werewolf. The result stays on screen until "Got it" is tapped.',
       witch:
         "Sees the Werewolves' victim. Has one healing potion (saves the victim, also herself) and one poison (kills any other player) for the whole game; both can be used in the same night. She cannot poison herself.",
@@ -342,7 +342,6 @@ export const en = {
       voteSkipped: 'Vote skipped. No one eliminated.',
       majorityAbstained: 'Majority abstained. No one eliminated.',
       voteTieMayorDouble: "Vote tied. Mayor's vote counted double and decided the outcome.",
-      voteStillTiedAfterMayorDouble: "Vote still tied after Mayor's doubled vote.",
       voteTiedRevote: 'Vote tied. Revote among highlighted players.',
       voteTiedRandom: 'Vote tied again. Randomly selected {name}.',
       voteTiedRandomFallback: 'Vote tied again. Randomly selected a player.',

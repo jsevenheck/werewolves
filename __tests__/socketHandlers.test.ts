@@ -1056,9 +1056,7 @@ describe('socketHandlers room entry and state events', () => {
 
     handlers.leaveRoom({ roomCode: room.code, playerId: 'p1' }, vi.fn());
 
-    expect(tryFinalizeWolfVote).toHaveBeenCalledWith(room, expect.any(Function), io, {
-      allowNoKill: true,
-    });
+    expect(tryFinalizeWolfVote).toHaveBeenCalledWith(room, expect.any(Function), io);
   });
 
   test('leaveRoom advances from witch and armor roles correctly', () => {
@@ -1294,9 +1292,7 @@ describe('socketHandlers hostSkipStep', () => {
     handlers.hostSkipStep({ roomCode: 'ABCD', playerId: 'host' });
 
     expect(room.wolfVotes).toEqual({ w1: null, w2: null });
-    expect(tryFinalizeWolfVote).toHaveBeenCalledWith(room, expect.any(Function), io, {
-      allowNoKill: true,
-    });
+    expect(tryFinalizeWolfVote).toHaveBeenCalledWith(room, expect.any(Function), io);
   });
 
   test('host skips seer step even when seer is alive', () => {

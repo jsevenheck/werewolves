@@ -131,17 +131,8 @@ function tryResolveDayVote(
   if (!newTop) return true;
   const tied = workingEntries.filter(([, count]) => count === newTop[1]).map(([id]) => id);
   if (tied.length > 1) {
-    // Tie persists (e.g. 3-way tie becomes 2-way tie, or 2-way tie stays
-    // tied because the mayor did not vote for either tied candidate).
-    if (mayorDoubled) {
-      addLog(
-        room,
-        `Vote still tied after Mayor's doubled vote.`,
-        `Vote still tied after Mayor's doubled vote.`,
-        localizedMessage('server.logs.voteStillTiedAfterMayorDouble'),
-        localizedMessage('server.logs.voteStillTiedAfterMayorDouble')
-      );
-    }
+    // Tie persists: the Mayor did not vote for a tied candidate (after a doubled
+    // Mayor vote the top is always unique).
     if (!room.voteState.revoteFromTie) {
       room.voteState.revoteFromTie = tied;
       room.voteState.votes = {};

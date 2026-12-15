@@ -160,6 +160,13 @@ function tryResolveMayorVote(
     }
     const everyoneVoted = alivePlayers.every((p) => room.voteState.votes[p.id] !== undefined);
     if (!everyoneVoted) return false;
+  } else {
+    // Same rule as the day vote: the host may only end the election early while more
+    // than half of the living players have not voted (they could still change the result).
+    const missingVotes = alivePlayers.filter(
+      (p) => room.voteState.votes[p.id] === undefined
+    ).length;
+    if (missingVotes > 0 && missingVotes <= alivePlayers.length / 2) return false;
   }
 
   const votes = Object.values(room.voteState.votes);

@@ -316,7 +316,7 @@ function removePlayerFromGame(
     if (room.phase === 'night') {
       // If the departing player was the active night role, advance the step
       if (playerPhaseStep === 'wolves' && playerRole === 'werewolf') {
-        tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io, { allowNoKill: true });
+        tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io);
       } else if (playerPhaseStep === 'seer' && playerRole === 'seer') {
         room.seerActed = true;
         room.seerAwaitingDismiss = false;
@@ -936,7 +936,7 @@ function setupSocketHandlers(
           room.wolfVotes[wolf.id] = null;
         }
       });
-      tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io, { allowNoKill: true });
+      tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io);
       return;
     }
 
