@@ -128,6 +128,8 @@ loop:
       once mayor elected -> go phase=armor if armor alive else startNight (phase=night, step='wolves')
     armor:
       wait for armor player to choose two targets
+      a mixed couple that already outnumbers everyone else (players left earlier)
+        wins at once: no Lovers popup, no first night
       set lovers; notify both
       host may skip armor if the player is offline or unresponsive
       schedule transition to night (postArmor)
@@ -227,7 +229,9 @@ loop:
       a configurable `discussionTimerSeconds` countdown runs first (default 60s);
         day voting (`submitDayVote` / `hostFinalizeDayVote`) is rejected until it
         elapses, so players can discuss before anyone votes. 0 disables the lock.
-      abstain requires explicit selection; majority abstain -> no elimination
+      abstain requires explicit selection; a vote is null (abstain) or a living player's
+        id, anything else (no selection, empty string, unknown id) is rejected;
+        majority abstain -> no elimination
       if tie:
         if mayor (alive, any role) voted for a tied candidate: mayor's vote
           counts double (+1 to their candidate) and that candidate is
@@ -273,7 +277,8 @@ resolveDeaths():
     if role is hunter -> add to hunterShotQueue (only queued; the prompt starts after
       the whole chain incl. heartbreak has resolved, see below)
     if player is mayorId -> add to mayorSelectionQueue (only queued; the succession starts after
-      the chain and any Hunter shots, and only if the game is not decided yet, see below)
+      the chain and every Hunter shot, also one fired by a Hunter at another Hunter, and only
+      if the game is not decided yet, see below)
     if player is lover -> enqueue other lover death reason='died of heartbreak'
   if nobody is alive after the chain -> endGame('draw') at once (no Hunter shot
     or Mayor succession prompt without possible targets)
@@ -360,7 +365,8 @@ AdminObserver:
     self, all player.role, mayorId, seerResult, witchState, wolfVotes, wolfPeers,
     wolfIds, guardedTarget, harlotVisitedTarget, lastGuardedTarget,
     lastHarlotVisitedTarget, loverName, loversKnown, and
-    Hunter/Mayor identity (only boolean *Pending flags remain)
+    Hunter/Mayor identity (only boolean *Pending flags remain); logs are the public
+    versions a living player sees (no private names, no deadOnly entries)
   adminLeaveRoom (or disconnect) removes the observer mapping
   one socket observes at most one room at a time
 

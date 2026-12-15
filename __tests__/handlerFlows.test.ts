@@ -155,4 +155,28 @@ describe('handler flows with real managers', () => {
     expect(room.winner).toBeNull();
     expect(room.phaseTransition).toBe('postArmor');
   });
+
+  test('a day vote that is neither abstain nor a living player is rejected', () => {
+    const game = startDay(
+      { a: 'villager', b: 'villager', c: 'villager', d: 'villager', w: 'werewolf' },
+      null
+    );
+    room = game.room;
+    const vote = (id: string, targetId: unknown) =>
+      game.handlersFor(id).submitDayVote({ roomCode: room!.code, playerId: id, targetId });
+
+    vote('a', '');
+    vote('b', 'nobody');
+    vote('c', undefined);
+    expect(room.voteState.votes).toEqual({});
+
+    vote('a', 'w');
+    vote('b', 'w');
+    vote('c', null);
+    vote('d', null);
+    vote('w', null);
+    // Three of five abstain: nobody is eliminated.
+    expect(room.players.w.alive).toBe(true);
+    expect(room.dayVoteResolved).toBe(true);
+  });
 });

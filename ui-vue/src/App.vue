@@ -126,6 +126,10 @@ const transitionMessage = computed(() => {
   if (phaseTransition.value === 'postArmor' && !store.room?.loversAssigned) {
     return t('app.transition.postArmorNoLovers');
   }
+  // With the Mayor enabled the Mayor election comes next, not the night.
+  if (phaseTransition.value === 'postReveal' && store.room?.passiveRoleConfig?.mayor) {
+    return t('app.transition.postRevealMayor');
+  }
   const transitionKey = `app.transition.${phaseTransition.value}`;
   return t(transitionKey, t('app.transition.fallback'));
 });
@@ -282,7 +286,18 @@ onBeforeUnmount(() => {
         <section class="panel">
           <h2>{{ t('app.transition.title') }}</h2>
           <p>{{ transitionMessage }}</p>
-          <p>{{ t('app.transition.duration', { seconds: transitionDurationSeconds }) }}</p>
+          <p>
+            {{
+              t(
+                store.room?.loversReveal
+                  ? 'app.transition.durationUpTo'
+                  : 'app.transition.duration',
+                {
+                  seconds: transitionDurationSeconds,
+                }
+              )
+            }}
+          </p>
           <template v-if="dayResults">
             <h3>{{ t('app.voteResults.title') }}</h3>
             <template v-if="dayResults.type === 'deaths'">

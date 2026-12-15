@@ -3,7 +3,9 @@ export const de = {
     transition: {
       title: 'Übergang...',
       duration: 'Dauer: {seconds}s.',
+      durationUpTo: 'Dauer: bis zu {seconds}s.',
       postReveal: 'Das Dorf schläft ein.',
+      postRevealMayor: 'Alle bleiben wach: Gleich wird der Bürgermeister gewählt.',
       postMayor: 'Bürgermeister gewählt. Die nächste Phase wird vorbereitet...',
       postMayorWithName: 'Bürgermeister gewählt: {name}. Die nächste Phase wird vorbereitet...',
       postArmorNoLovers: 'Alle lassen die Augen geschlossen, die Nacht beginnt.',
@@ -98,13 +100,13 @@ export const de = {
         'Morgen: Die Opfer der Nacht werden mit ihrer Rolle bekanntgegeben. Danach läuft eine Diskussionszeit (vom Host einstellbar, Standard 60 Sekunden), bevor die Abstimmung beginnt.',
       vote: 'Tagesabstimmung: Jeder Lebende stimmt für einen Spieler oder enthält sich. Enthält sich mehr als die Hälfte, scheidet niemand aus. Sonst braucht der Führende die einfache Mehrheit der abgegebenen Stimmen. Bei Gleichstand entscheidet der Bürgermeister: Hat er für einen der Gleichplatzierten gestimmt, scheidet dieser aus (seine Stimme zählt doppelt, eine Mehrheit ist dann nicht nötig). Sonst gibt es eine Stichwahl unter den Gleichplatzierten mit derselben Bürgermeister-Regel; bei erneutem Gleichstand entscheidet der Zufall.',
       next: 'Wer ausscheidet, deckt seine Rolle auf. Sobald ein eventueller Jägerschuss oder eine Bürgermeister-Nachfolge erledigt ist, startet der Host die nächste Nacht.',
-      host: 'Der Host kann Wartezeiten, Nacht-Schritte, Amor, den Jägerschuss und die Bürgermeister-Nachfolge überspringen, wenn jemand nicht reagiert, und eine Abstimmung vorzeitig beenden, solange mehr als die Hälfte noch nicht abgestimmt hat (sie zählen dann als Enthaltung). Spieler ohne Verbindung blockieren weder die Pop-ups noch die Abstimmungen.',
+      host: 'Der Host kann Wartezeiten, Nacht-Schritte, Amor, den Jägerschuss und die Bürgermeister-Nachfolge überspringen, wenn jemand nicht reagiert, und eine Abstimmung vorzeitig beenden, solange mehr als die Hälfte noch nicht abgestimmt hat (sie zählen dann als Enthaltung). Spieler ohne Verbindung blockieren weder die Pop-ups noch die Tagesabstimmung oder die Bürgermeisterwahl; nachts überspringt der Host eine fehlende Rolle oder einen fehlenden Werwolf.',
     },
     activeTitle: 'Rollen',
     passiveTitle: 'Zusätzliche Rolle',
     roles: {
       werewolf:
-        'Erwacht jede Nacht mit den anderen Werwölfen; sie kennen sich. Gemeinsam wählen sie ein Opfer: Wer die meisten Stimmen hat, bei Gleichstand entscheidet der Zufall. Enthalten sich alle, wird ein zufälliger Nicht-Werwolf angegriffen. Werwölfe können sich nicht gegenseitig angreifen.',
+        'Erwacht jede Nacht mit den anderen Werwölfen; sie kennen sich. Gemeinsam wählen sie ein Opfer: Wer die meisten Stimmen hat, bei Gleichstand entscheidet der Zufall. Überspringt der Host ihren Schritt, zählen die schon abgegebenen Stimmen; ohne Stimme wird niemand angegriffen. Werwölfe können sich nicht gegenseitig angreifen.',
       seer: 'Prüft jede Nacht einen anderen lebenden Spieler und erfährt, ob er ein Werwolf ist. Das Ergebnis bleibt sichtbar, bis „Verstanden“ gedrückt wird.',
       witch:
         'Sieht das Opfer der Werwölfe. Hat für das ganze Spiel einen Heiltrank (rettet das Opfer, auch sich selbst) und einen Gifttrank (tötet einen beliebigen anderen Spieler); beide sind in derselben Nacht einsetzbar. Sich selbst kann sie nicht vergiften.',
@@ -127,13 +129,13 @@ export const de = {
       village:
         'Dorf: Alle Werwölfe sind tot (auch ein verliebter Werwolf), außer ein gemischtes Liebespaar ist dann in der Überzahl (siehe Liebespaar).',
       wolves:
-        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge. Ein Werwolf gegen einen Spieler: Der Bürgermeister (nicht der Joker) gewinnt, wenn als Nächstes abgestimmt wird (1 zu 1, er entscheidet den Gleichstand); muss ein toter Bürgermeister erst noch einen Nachfolger bestimmen, geht das Spiel weiter; gegen den Jäger ist es unentschieden, gegen die Hexe entscheiden ihre Tränke.',
+        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge. Ein Werwolf gegen einen Spieler: Der Bürgermeister (nicht der Joker) gewinnt, wenn als Nächstes abgestimmt wird (1 zu 1, er entscheidet den Gleichstand); eine offene Nachfolge eines toten Bürgermeisters wird nur abgewartet, wenn als Nächstes eine Tagesabstimmung ansteht und der Gegner des Werwolfs nicht der Joker ist (das gilt auch für den Jäger); gegen den Jäger ist es unentschieden, gegen die Hexe entscheiden ihre Tränke.',
       witch:
         'Ein Werwolf gegen die Hexe mit beiden Tränken, wenn als Nächstes eine Nacht kommt: Das Dorf gewinnt, weil sie sich retten und den Werwolf vergiften kann.',
       lovers:
         'Liebespaar: Ein Paar aus verschiedenen Teams ist in der Überzahl (2 gegen 1). Sind alle Werwölfe tot und hat so ein Paar ohne Werwolf (z. B. Joker und Dorfbewohner) zusammen mit mindestens zwei weiteren Spielern überlebt, gewinnen Dorf und Liebespaar gemeinsam; lebt außer dem Paar nur noch eine Person, gewinnt das Paar allein.',
       joker: 'Joker: vom Dorf herausgewählt.',
-      draw: 'Unentschieden: Niemand lebt mehr, oder der letzte Werwolf steht dem Jäger gegenüber (sie reißen sich gegenseitig mit), außer der Jäger ist Bürgermeister und als Nächstes wird abgestimmt.',
+      draw: 'Unentschieden: Niemand lebt mehr, oder der letzte Werwolf steht dem Jäger gegenüber (sie reißen sich gegenseitig mit), außer der Jäger ist Bürgermeister (oder wird es durch eine offene Nachfolge) und als Nächstes wird abgestimmt.',
     },
   },
   lobby: {

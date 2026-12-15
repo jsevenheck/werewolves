@@ -86,7 +86,10 @@ The result can depend on the moment of the check, so these rules matter:
   the draw comes at once.
 - **Hunter shots first**: while a Hunter shot is pending the check waits; it
   runs after the shot (or its timeout / host skip). Several Hunters shoot one
-  after another.
+  after another; a Mayor succession only starts once no Hunter shot is left,
+  also when a Hunter shot another Hunter.
+- **After Amor's choice**: a mixed couple that already outnumbers everyone else
+  (players left during Amor's turn) wins at once.
 - **Mayor succession after the check**: before a succession prompt opens, the
   game is checked. If it is already decided (e.g. the Mayor was the last
   Werewolf), it ends without a successor. Otherwise the pending succession

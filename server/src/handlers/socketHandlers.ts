@@ -955,9 +955,11 @@ function setupSocketHandlers(
     if (!player || !player.alive) return;
     if (player.socketId !== socket.id) return;
     if (room.voteState.votes[playerId] !== undefined) return;
-    // Require explicit selection: targetId must be provided (string for player, null for abstain)
-    // Reject undefined which indicates no selection was made
-    if (targetId === undefined) return;
+    // Only null (abstain) or a living player counts as a vote; anything else
+    // (no selection, an empty string, an unknown id) is rejected.
+    if (targetId !== null && (typeof targetId !== 'string' || !room.players[targetId]?.alive)) {
+      return;
+    }
     if (
       room.voteState.revoteFromTie &&
       targetId &&
@@ -965,7 +967,6 @@ function setupSocketHandlers(
     ) {
       return;
     }
-    if (targetId && !room.players[targetId]?.alive) return;
     room.voteState.votes[playerId] = targetId;
     if (!tryResolveDayVote(room, (r) => broadcastRoom(r, io), io)) {
       broadcastRoom(room, io);
