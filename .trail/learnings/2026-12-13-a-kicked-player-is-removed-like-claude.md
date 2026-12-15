@@ -15,6 +15,8 @@ touches:
   - server/src/managers/nightManager.ts
   - server/src/managers/deathManager.ts
   - "__tests__/voteManager.test.ts"
+  - server/src/managers/mayorManager.ts
+  - "__tests__/handlerFlows.test.ts"
 ---
 
 ## Decided
@@ -31,6 +33,7 @@ touches:
 
 In the code: removePlayerFromGame in server/src/handlers/socketHandlers.ts (only lastGuardedTarget is cleared for a departing Guard; mayorId is set to null).
 For win rules that depend on what comes next (one Werewolf against the Mayor or the Witch), the day vote counts as done once anyone died by day: every death by day comes from the vote or its chain. Why: the host's "Proceed to Night" flag is set only after the vote's Hunter shot and Mayor succession end, so a check right after the vote read the vote as still open and gave the village a false Mayor tie-break win.
+The succession guards itself: it does not start (and does not run its early win check) while any Hunter shot is awaiting. Why: a Hunter who shoots another Hunter starts that Hunter's prompt inside the death resolution, so the shot handler's "no next Hunter shot" answer did not mean "all shots done"; the succession then ended the game before the second Hunter could shoot.
 
 ## Watch out
 - wolfTarget stays set after the night resolved, until the next night starts; a "night action pending" check must stop at the resolve step.
@@ -45,6 +48,10 @@ In the code: broadcastRoom in server/src/managers/broadcastManager.ts; removePla
 During the night the Werewolves' attack is still to come while the step is, or is about to be, the wolves' step; a player leaving then must not trigger the Mayor's day-vote win.
 
 In the code: checkWinners in server/src/managers/deathManager.ts (dayVoteDone = dayVoteResolved || lastDayDeaths.length > 0; nightAttackPending = phaseStep or nextNightStep === 'wolves'); regression test in __tests__/voteManager.test.ts; matrix rows 29 and 33-35 in docs/win-conditions.md.
+Tests that only call checkWinners cannot catch ordering bugs like this; game flows go through the real handlers and managers in the handler flow tests.
+
+In the code: startNextMayorSelection in server/src/managers/mayorManager.ts (guard on awaitingHunterShot); hunterShoot in server/src/handlers/socketHandlers.ts; __tests__/handlerFlows.test.ts.
 
 ## Tried and ruled out
 Setting that flag earlier, when the vote eliminates someone. Why not: the day screen and the narrator read it to show results and play the day-end clip, so prompts would change order.
+Fixing only the shot handler. Why not: several paths (shot, timeout, host skip, leave) continue with the succession after a shot, and the shared start function is the one place all of them pass.
