@@ -253,7 +253,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="werewolves-root app">
+  <!-- While a popup is open the game behind it takes no focus or clicks. -->
+  <div
+    class="werewolves-root app"
+    :inert="!!(roleRevealPrompt || loversRevealPrompt || hunterPrompt || mayorPrompt)"
+  >
     <!-- Admin route (`?admin=1`) replaces the entire phase UI with a
          self-contained admin console. The admin page uses its own socket
          connection and Pinia store; it never touches the game state. -->

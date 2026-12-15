@@ -1,4 +1,9 @@
-import { broadcastRoom, sanitizeRoom } from '../server/src/managers/broadcastManager';
+import {
+  broadcastRoom,
+  buildAdminRoomView,
+  sanitizeRoom,
+} from '../server/src/managers/broadcastManager';
+import { addLog, localizedMessage } from '../server/src/utils/helpers';
 import {
   registerAdminObserver,
   _resetAdminManagerForTests,
@@ -127,6 +132,33 @@ describe('broadcastManager', () => {
     expect(adminView?.self).toBeNull();
     expect(adminView?.players[0].role).toBeNull();
     _resetAdminManagerForTests();
+  });
+
+  test('admin observers get only public log texts, never private names', () => {
+    const room = makeRoom();
+    room.phase = 'night';
+    room.players = { p1: buildPlayer({ id: 'p1' }) };
+    addLog(
+      room,
+      'Clara linked two souls together as Lovers.',
+      'The Lovers have been chosen.',
+      localizedMessage('server.logs.loversChosen', { name: 'Clara' }),
+      localizedMessage('server.logs.loversChosenPublic')
+    );
+    addLog(
+      room,
+      'Werewolves chose to attack Ben.',
+      null,
+      localizedMessage('server.logs.wolfAttackTarget', { target: 'Ben' }),
+      null,
+      true
+    );
+
+    const logs = JSON.stringify(buildAdminRoomView(room).logs);
+
+    expect(logs).toContain('server.logs.loversChosenPublic');
+    expect(logs).not.toContain('Clara');
+    expect(logs).not.toContain('Ben');
   });
 
   test('sanitizeRoom sends the succession countdown only to the dying Mayor', () => {

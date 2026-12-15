@@ -576,6 +576,12 @@ function setupSocketHandlers(
       localizedMessage('server.logs.loversChosen', { name: player.name }),
       localizedMessage('server.logs.loversChosenPublic')
     );
+    // A mixed couple can already outnumber everyone else (players left earlier).
+    checkWinners(room);
+    if (room.winner) {
+      broadcastRoom(room, io);
+      return;
+    }
     schedulePhaseTransition(room, 'postArmor', (r) => broadcastRoom(r, io));
   });
 

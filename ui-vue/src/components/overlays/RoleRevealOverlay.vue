@@ -6,6 +6,7 @@ import { ROLE_DETAILS } from '../../utils/roleDetails';
 import { notify } from '../../utils/helpers';
 import { useGameI18n } from '../../composables/useGameI18n';
 import type { TypedSocket } from '../../composables/useSocket';
+import { useDialogFocus } from '../../composables/useDialogFocus';
 
 const props = defineProps<{ socket: TypedSocket }>();
 const store = useGameStore();
@@ -32,6 +33,9 @@ const remainingSeconds = computed(() => {
   return Math.max(0, Math.ceil((endsAt - now.value) / 1000));
 });
 
+const confirmButton = ref<HTMLButtonElement | null>(null);
+useDialogFocus(confirmButton);
+
 // "Got it" marks the player ready; the game starts once everyone is ready
 // (or when the server's 30s timeout runs out).
 function confirm() {
@@ -57,11 +61,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="role-reveal-overlay">
+  <div
+    class="role-reveal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="role-reveal-title"
+  >
     <div class="panel role-reveal-panel">
       <div v-if="remainingSeconds !== null" class="overlay-timer">{{ remainingSeconds }}s</div>
       <p class="role-reveal-greeting">{{ t('overlays.roleRevealGreeting') }}</p>
-      <h2 class="role-reveal-name" :style="{ color: info?.color ?? '#f8fafc' }">
+      <h2
+        id="role-reveal-title"
+        class="role-reveal-name"
+        :style="{ color: info?.color ?? '#f8fafc' }"
+      >
         {{ roleName(selfRole) }}
       </h2>
       <p class="role-reveal-description">{{ roleDescription(selfRole) }}</p>
@@ -71,7 +84,7 @@ onBeforeUnmount(() => {
       <p class="role-reveal-player-name">
         {{ t('roleReveal.playersReady', { ready: readyCount, total: totalCount }) }}
       </p>
-      <button type="button" class="role-reveal-btn" @click="confirm">
+      <button ref="confirmButton" type="button" class="role-reveal-btn" @click="confirm">
         {{ t('common.gotIt') }}
       </button>
     </div>
@@ -102,6 +115,10 @@ onBeforeUnmount(() => {
   box-shadow: 0 10px 35px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(8px);
   text-align: center;
+  /* Small landscape screens: the panel scrolls instead of pushing the button off-screen. */
+  max-height: 100%;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 
 .role-reveal-greeting {

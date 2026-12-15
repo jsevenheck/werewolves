@@ -159,8 +159,15 @@ test('every player gets the Lovers popup and the night waits for all confirmatio
       }
     }
 
+    // A keyboard user starts on "Got it"; the game behind the popup is inert.
+    await expect(host.locator('#lovers-confirm-btn')).toBeFocused();
+    await expect(host.locator('.werewolves-root')).toHaveAttribute('inert', '');
+    await host.keyboard.press('Enter');
+    await expect(host.locator('#lovers-overlay')).toBeHidden();
+    await expect(host.locator('.werewolves-root')).not.toHaveAttribute('inert', '');
+
     // "Got it" closes the popup; the night waits until everyone confirmed.
-    for (const page of pages.slice(0, -1)) {
+    for (const page of pages.slice(1, -1)) {
       await page.locator('#lovers-confirm-btn').click();
       await expect(page.locator('#lovers-overlay')).toBeHidden();
     }

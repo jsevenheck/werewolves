@@ -95,7 +95,9 @@ function startNextMayorSelection(
   broadcastRoom: (room: Room) => void,
   io?: Namespace<ClientToServerEvents, ServerToClientEvents>
 ) {
+  // Hunter shots come first: their completion starts the succession.
   if (
+    room.awaitingHunterShot ||
     room.awaitingMayorSelection ||
     !room.mayorSelectionQueue ||
     !room.mayorSelectionQueue.length

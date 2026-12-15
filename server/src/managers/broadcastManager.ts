@@ -33,6 +33,22 @@ function notifyAdminObserversRoomClosed(
   }
 }
 
+// Private texts and deadOnly entries only for the dead and after the game.
+function visibleLogs(room: Room, showPrivate: boolean) {
+  return room.logs
+    .slice(-MAX_VISIBLE_LOGS)
+    .filter((log) => showPrivate || !log.deadOnly)
+    .map((log) => {
+      const usePublic = !showPrivate && !!log.publicText;
+      const message = usePublic ? (log.publicMessage ?? null) : (log.message ?? null);
+      return {
+        ts: log.ts,
+        text: message?.key ?? (usePublic ? log.publicText! : log.text),
+        message,
+      };
+    });
+}
+
 /**
  * Build a sanitized room view for an admin observer.
  *
@@ -44,6 +60,7 @@ function notifyAdminObserversRoomClosed(
  *   - All role-specific fields (seerResult, witchState, wolfVotes, etc.) are
  *     zeroed so admins see game state but no role secrets.
  *   - `loversKnown` is always false (admins don't learn who the lovers are).
+ *   - Logs are the public versions a living player sees (no private or deadOnly entries).
  */
 function buildAdminRoomView(room: Room): RoomView {
   const players = Object.values(room.players).map((player) => ({
@@ -103,11 +120,8 @@ function buildAdminRoomView(room: Room): RoomView {
     loversReveal: null,
     dayVoteResolved: room.dayVoteResolved,
     winner: localizeWinner(room.winner),
-    logs: room.logs.slice(-MAX_VISIBLE_LOGS).map((log) => ({
-      ts: log.ts,
-      text: log.text,
-      message: log.message ?? null,
-    })),
+    // Like a living player during the game: public texts only, no deadOnly entries.
+    logs: visibleLogs(room, false),
     self: null,
   };
 }
@@ -197,22 +211,7 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     ...(room.phase === 'roleReveal' ? { ready: player.ready } : {}),
   }));
   const viewerAlive = viewer ? viewer.alive : false;
-  const logs = room.logs
-    .slice(-MAX_VISIBLE_LOGS)
-    .filter((log) => {
-      // deadOnly logs are hidden from alive viewers until the game ends.
-      if (log.deadOnly && viewerAlive && !gameEnded) return false;
-      return true;
-    })
-    .map((log) => {
-      const usePublic = viewerAlive && !gameEnded && !!log.publicText;
-      const message = usePublic ? (log.publicMessage ?? null) : (log.message ?? null);
-      return {
-        ts: log.ts,
-        text: message?.key ?? (usePublic ? log.publicText! : log.text),
-        message,
-      };
-    });
+  const logs = visibleLogs(room, !viewerAlive || gameEnded);
   return {
     code: room.code,
     phase: room.phase,
