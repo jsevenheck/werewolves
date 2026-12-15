@@ -145,6 +145,10 @@ test('mayor election revote resolves a tie', async ({ browser }) => {
     await host.waitForSelector('text=Revote among tied candidates.', {
       timeout: 10000,
     });
+    // Player5 chose Player3, who is not in the revote: no stale choice can be submitted.
+    const player5Form = pages[4].locator('#mayor-vote-form');
+    await expect(player5Form.locator('select[name="target"]')).toHaveValue('');
+    await expect(player5Form.locator('#mayor-vote-submit')).toBeDisabled();
 
     const revotePlan: VotePlan = {
       Host: 'Host',
