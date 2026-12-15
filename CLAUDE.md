@@ -35,7 +35,7 @@ Keep detailed guidance in docs/ and link to it from here.
 ## Repo Map
 
 - server/src/index.ts: server entry point (Express + Socket.IO + static)
-- core/src/: shared types, events, constants (alias @shared/\*)
+- core/src/: shared types, events, constants (client alias @shared/\*; the server imports it by relative path)
 - server/src/...
   - config/: server-only constants and role data
   - models/: Room/Player models

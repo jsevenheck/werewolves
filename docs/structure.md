@@ -16,7 +16,7 @@ This document describes the codebase structure for the Werewolves standalone app
 ```
 werewolves/
 ├── .claude/                  # Claude local permissions/settings
-├── .github/                  # GitHub metadata, including Copilot instructions
+├── .github/                  # GitHub Actions workflows (CI, image publish, deploy)
 ├── .pi/                      # PI agent extensions and policies
 ├── core/                     # Shared types, events, constants
 │   └── src/
@@ -40,7 +40,8 @@ werewolves/
 │       ├── composables/      # Socket, narrator hooks, i18n helpers, admin socket
 │       │   ├── useGameI18n.ts
 │       │   ├── useAdminSocket.ts
-│       │   └── useHostAdminKick.ts
+│       │   ├── useHostAdminKick.ts
+│       │   └── useDialogFocus.ts
 │       ├── i18n/             # vue-i18n setup and locale message files
 │       │   ├── index.ts
 │       │   ├── messages/
@@ -152,6 +153,9 @@ Reusable client logic in `ui-vue/src/composables/`:
 - `useHostAdminKick.ts`: Lazily opens a short-lived admin socket for the
   host's mid-game kick (`hostMidGameKickPlayer`), since the host's regular
   player socket has no admin token.
+- `useDialogFocus.ts`: Modal popups (role and Lovers popup) focus their main
+  button on open and give the focus back on close, once `App.vue` has lifted
+  `inert` from the background.
 
 ## Internationalization
 
@@ -199,9 +203,12 @@ operators, gated by a shared secret.
   receive `self`, never vote/act, and cannot be targeted by game logic. They are
   tracked by `adminManager.ts` and receive sanitized `roomUpdate` events built
   by `buildAdminRoomView()` (which strips `self`, all `player.role`,
-  `mayorId`, `seerResult`, `witchState`, `wolfVotes`, `wolfPeers`, `wolfIds`,
-  `guardedTarget`, `harlotVisitedTarget`, `loverName`, `loversKnown`, and
-  Hunter/Mayor identity).
+  `mayorId`, `seerResult`, `witchState`, `wolfVotes`, `wolfVoteState`,
+  `wolfTarget`, `wolfPeers`, `wolfIds`, `guardedTarget`, `lastGuardedTarget`,
+  `harlotVisitedTarget`, `lastHarlotVisitedTarget`, `loverName`, `loversKnown`,
+  individual votes and Hunter/Mayor prompt identity). Logs are filtered like for
+  a living player: public texts only, no dead-only entries. Public game
+  messages (e.g. the elected Mayor) stay visible, as for every player.
 - **Events** (all admin-gated; see `core/src/events.ts`):
   - `adminListRooms` — list every room as a sanitized `RoomSummary`.
   - `adminJoinRoom` / `adminLeaveRoom` — observe / stop observing a room.
@@ -220,14 +227,16 @@ operators, gated by a shared secret.
 
 ### Server Imports
 
-- **Shared modules**: Use `@shared/*` alias (maps to `core/src/*` via tsconfig paths)
-  - Example: `import type { Role } from '@shared/types';`
+- **Shared modules**: Use relative paths to `core/src/*` (the server is compiled with
+  plain `tsc`, which does not rewrite the `@shared/*` alias for Node at runtime)
+  - Example: `import type { Role } from '../../../core/src/types';`
 - **Internal imports**: Use relative paths
   - Example: `import { broadcastRoom } from './broadcastManager';`
 
 ### Client Imports (ui-vue/)
 
-- **Shared modules**: Use `@shared/*` alias (maps to `core/src/*` via tsconfig paths)
+- **Shared modules**: Use the `@shared/*` alias (maps to `core/src/*` via tsconfig paths and
+  the Vite alias); a few older files still use relative `core/src` paths
   - Example: `import type { RoomView } from '@shared/types';`
 - **Internal imports**: Use relative paths (NOT `@/` alias)
   - Example: `import { useGameStore } from './stores/game';`

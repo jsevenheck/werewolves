@@ -13,7 +13,7 @@ Run a multiplayer Werewolf/Mafia party game in the browser with no human moderat
 - Mayor election with tie-breaking and succession on death.
 - Reconnect support and mobile-friendly UI.
 - German and English UI with a language switcher on the landing page, in-game header, and admin console.
-- Acting host handoff on disconnect, plus skip controls for blocked armor/night steps.
+- Acting host handoff on disconnect, plus skip controls for waiting times and blocked Amor, night, Hunter and Mayor-succession steps.
 - Optional global admin console (`?admin=1`, token-gated) for read-only room observation and emergency kicks in any phase; hosts can also mid-game kick from an in-game side panel.
 - Automatic timeouts to prevent game stalls: 60s for hunter shots and mayor succession, 30s for the role popup at game start and for the Lovers popup after Amor.
 - Automatic room cleanup (24h idle, 1h after game ends) to prevent memory leaks.
@@ -153,9 +153,9 @@ uv run tools/generate-german-narrator.py
 
 **Custom Audio (Optional):**
 
-- To use custom narrator audio, configure the `assetsBasePath` option
+- Custom narrator audio is read from `assetsBasePath` (default `/audio`, i.e. `ui-vue/public/audio/`)
 - Custom audio files should be placed in a `custom/` subdirectory (e.g., `/audio/custom/day_1.mp3`)
-- Fallback chain: custom audio (`${assetsBasePath}/custom/*`) → default override (`${assetsBasePath}/*`) → bundled audio → silent
+- Fallback chain: locale-specific overrides (`${assetsBasePath}/<en|de>/custom/*`, `${assetsBasePath}/<en|de>/*`) → custom audio (`${assetsBasePath}/custom/*`) → default override (`${assetsBasePath}/*`) → bundled clip of the active locale → bundled English → silent
 - Supports audio variants for variety (e.g., `custom/day_1.mp3`, `custom/day_2.mp3`)
 - See `ui-vue/public/audio/README.md` for detailed instructions, file naming conventions, and per-file descriptions
 

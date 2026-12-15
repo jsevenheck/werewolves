@@ -60,7 +60,8 @@ Werewolves is a social deduction game where:
 - `harlotVisitedTarget`: player visited by harlot this night, or null.
 - `harlotActed`: boolean, true if harlot has submitted a visit this night.
 - `lastHarlotVisitedTarget`: player the harlot visited last night (null if she stayed home or did not act), for the consecutive visit rule; sent only to the harlot.
-- `wolfVotes`: map playerId -> targetId (null for no vote, undefined = not voted yet).
+- `wolfVotes`: map playerId -> targetId (undefined = not voted yet; null only as the host-skip
+  marker for a Werewolf who had not voted, never as a player's vote).
 - `wolfTarget`: chosen target after wolf vote resolves.
 - `healedTarget`: player healed by Witch (usually wolf target), or null.
 - `poisonTarget`: player poisoned by Witch, or null.
@@ -82,11 +83,12 @@ Werewolves is a social deduction game where:
 - `hunterShotEndsAt`: timestamp for hunter shot timeout UI, or null.
 - `hunterShotTimer`: timeout for hunter shot (60 seconds; auto-skips if no target selected).
 - `hunterShotQueue`: queue of hunter death events awaiting shot prompts.
-- `roleRevealEndsAt`: timestamp when the role popup at game start times out, or null.
+- `roleRevealEndsAt`: timestamp when the role popup at game start times out, or null (also cleared
+  when the game ends).
 - `loversAcknowledged`: players who confirmed the Lovers popup during `postArmor`.
 - `loversRevealEndsAt`: timestamp when the Lovers popup times out (Amor's choice + 30s), or null. It stays
-  set until the first night starts, also after a Lover left and the popup closed, because the
-  narrator's minimum pause is measured from it.
+  set until the first night starts (or the game ends), also after a Lover left and the popup
+  closed, because the narrator's minimum pause is measured from it.
 - `phaseTransition`: pending phase transition kind (`postReveal`, `postMayor`, `postArmor`, `nightToDay`, `dayToNight`) or null.
 - `nextNightStep`: when `phaseStep` is `transition`, the next step to enter.
 - `transitionTimer`: timeout for night-step transitions; during `postArmor` also the minimum pause

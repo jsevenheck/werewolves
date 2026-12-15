@@ -70,6 +70,11 @@ Validation for this slice:
 - GitHub CI test runtime and setup actions are aligned on Node.js 24.
 - Audio audit: 15 EN and 15 DE active clips; every German clip is MP3, 44.1 kHz, mono, 128 kbit/s, generated with `de-DE-SeraphinaMultilingualNeural`.
 
+Later update (PR #78): the narrator grew to 22 clips per locale (Hunter shot, Mayor
+succession, "everyone close your eyes", one clip per winner); all are documented in
+`ui-vue/public/audio/README.md` and `docs/spec.md` (Narrator Audio). The counts above are the
+state of this slice.
+
 ## Server-Originated String Inventory
 
 - Callback errors from `server/src/handlers/socketHandlers.ts`: join/create/resume/start/ready, night action validation, kick/close session, etc. They now include localized message keys while retaining the legacy `error` text.

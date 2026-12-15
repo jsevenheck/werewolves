@@ -106,8 +106,10 @@ You can override any AI-generated audio file with your own recordings by placing
 
 **Priority:**
 
-- With `assetsBasePath`: `${assetsBasePath}/custom/{key}_N.mp3` → `${assetsBasePath}/{key}.mp3` → bundled audio → silent
-- Without `assetsBasePath`: bundled audio (no discovery of variants)
+- `${assetsBasePath}` (default `/audio`): locale paths first, then
+  `${assetsBasePath}/custom/{key}_N.mp3` → `${assetsBasePath}/{key}.mp3` → bundled audio → silent
+  (full order: "Custom Override Paths" above)
+- Without an `assetsBasePath` (only if a host app configures none): bundled audio, no variant discovery
 
 **Examples:**
 
@@ -200,7 +202,8 @@ Transition from day to night (e.g. "night falls"). Max length: 6s.
 
 ### ended.mp3
 
-Generic game over announcement (fallback). Max length: no fixed limit.
+Generic game over announcement: fallback, and the draw of one Werewolf against
+the Hunter (`ended_draw` says that nobody is left). Max length: no fixed limit.
 
 ### ended_village.mp3, ended_wolves.mp3, ended_lovers.mp3, ended_joker.mp3, ended_draw.mp3
 
@@ -220,8 +223,9 @@ Joker voted out, draw when nobody is left). Max length: no fixed limit.
 
 **Custom Audio (Optional):**
 
-- Requires passing `assetsBasePath` prop to GameComponent
-- Supports variants via `custom/` subdirectory
-- Fallback chain ensures audio always plays (custom → default override → bundled → silent)
+- Uses the `assetsBasePath` config option (`ui-vue/src/main.ts` sets `/audio`)
+- Supports variants via `custom/` subdirectories (locale-specific and shared)
+- Fallback chain ensures audio always plays (locale custom → locale override → custom →
+  default override → bundled active locale → bundled English → silent)
 
 During development, the narrator falls back to an embedded silent clip when a file is missing and bundled audio is unavailable.
