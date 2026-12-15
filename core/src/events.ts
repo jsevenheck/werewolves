@@ -47,11 +47,7 @@ export interface ClientToServerEvents {
   hostFinalizeMayorVote: (payload: { roomCode: string; playerId: string }) => void;
   selectMayor: (payload: { roomCode: string; playerId: string; targetId: string }) => void;
   submitArmor: (payload: { roomCode: string; playerId: string; targets: [string, string] }) => void;
-  submitWolfVote: (payload: {
-    roomCode: string;
-    playerId: string;
-    targetId?: string | null;
-  }) => void;
+  submitWolfVote: (payload: { roomCode: string; playerId: string; targetId: string }) => void;
   submitSeerInspect: (
     payload: { roomCode: string; playerId: string; targetId: string },
     cb?: (response: { ok?: true; name?: string; result?: string } | ErrorResponse) => void
@@ -75,11 +71,7 @@ export interface ClientToServerEvents {
   hostSkipStep: (payload: { roomCode: string; playerId: string }) => void;
   hostFinalizeDayVote: (payload: { roomCode: string; playerId: string }) => void;
   hostProceedToNight: (payload: { roomCode: string; playerId: string }) => void;
-  submitDayVote: (payload: {
-    roomCode: string;
-    playerId: string;
-    targetId?: string | null;
-  }) => void;
+  submitDayVote: (payload: { roomCode: string; playerId: string; targetId: string | null }) => void;
   hunterShoot: (payload: { roomCode: string; playerId: string; targetId: string }) => void;
   kickPlayer: (
     payload: { roomCode: string; playerId: string; targetId: string },

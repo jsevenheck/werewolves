@@ -25,11 +25,16 @@ test('room invite link pre-fills the join code', async ({ browser }) => {
     const code = (await host.locator('[data-room-code]').getAttribute('data-room-code'))?.trim();
     expect(code).toMatch(/^[A-Z0-9]{4}$/);
     await expect(host.locator('#share-room-link')).toBeVisible();
-    const copyDialog = host.waitForEvent('dialog');
-    await host.click('#share-room-link');
-    const dialog = await copyDialog;
-    expect(dialog.message()).toContain('copied');
-    await dialog.accept();
+    // The alert can open before Playwright reports the click as done: accept it in parallel.
+    const [message] = await Promise.all([
+      host.waitForEvent('dialog').then(async (dialog) => {
+        const text = dialog.message();
+        await dialog.accept();
+        return text;
+      }),
+      host.click('#share-room-link'),
+    ]);
+    expect(message).toContain('copied');
     await expect
       .poll(() => host.evaluate(() => navigator.clipboard.readText()))
       .toContain(`?room=${code}`);

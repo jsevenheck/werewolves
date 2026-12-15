@@ -33,7 +33,10 @@ const eligible = computed(() => {
 const submitted = computed(() => room.value?.voteState?.submitted || 0);
 const required = computed(() => room.value?.voteState?.required || 0);
 // The server only accepts ending the election early while more than half have not voted.
-const canEndVoteEarly = computed(() => (required.value - submitted.value) * 2 > required.value);
+// At least one vote is needed: with none there is no candidate to elect yet.
+const canEndVoteEarly = computed(
+  () => submitted.value > 0 && (required.value - submitted.value) * 2 > required.value
+);
 const isRevote = computed(() => !!room.value?.voteState?.revoteFromTie);
 const showVoteProgress = computed(() => required.value > 0 && submitted.value < required.value);
 

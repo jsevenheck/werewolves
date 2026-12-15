@@ -6,7 +6,7 @@ import { setupSocketHandlers } from '../server/src/handlers/socketHandlers';
 import { createRoom, deleteRoom } from '../server/src/models/room';
 import { createPlayer, setSocketIndex } from '../server/src/models/player';
 import { resolveDayKill } from '../server/src/managers/voteManager';
-import { schedulePhaseTransition } from '../server/src/managers/phaseManager';
+import { schedulePhaseTransition, startRoleRevealTimer } from '../server/src/managers/phaseManager';
 import type { Player, Role, Room } from '../core/src/types';
 
 type Handler = (...args: any[]) => void;
@@ -56,7 +56,7 @@ function startDay(
     setupSocketHandlers(io, socket as any);
     return handlers;
   };
-  return { room, io, handlersFor };
+  return { room, io, sockets, handlersFor };
 }
 
 describe('handler flows with real managers', () => {
@@ -260,13 +260,39 @@ describe('handler flows with real managers', () => {
       );
       room = game.room;
       room.passiveRoleConfig = { ...room.passiveRoleConfig, mayor: false };
-      schedulePhaseTransition(room, 'postReveal', vi.fn());
+      // Every state the players are sent (timer path: the broadcast callback).
+      const sentSteps: (string | null)[] = [];
+      schedulePhaseTransition(room, 'postReveal', (r) => sentSteps.push(r.phaseStep));
       if (path === 'timer') vi.runOnlyPendingTimers();
       else game.handlersFor('w1').hostSkipStep({ roomCode: room.code, playerId: 'w1' });
+      for (const socket of game.sockets.values()) {
+        for (const [event, view] of socket.emit.mock.calls) {
+          if (event === 'roomUpdate') sentSteps.push(view.phaseStep);
+        }
+      }
 
       expect(room.winner?.team).toBe('wolves');
       expect(room.phase).toBe('ended');
       expect(room.phaseStep).toBeNull();
+      expect(sentSteps.length).toBeGreaterThan(0);
+      expect(sentSteps).not.toContain('wolves');
     }
   );
+
+  test('a game decided by a leave during the role reveal sends no role reveal deadline', () => {
+    vi.useFakeTimers();
+    const game = startDay(
+      { w1: 'werewolf', w2: 'werewolf', v1: 'villager', v2: 'villager', v3: 'villager' },
+      null,
+      'roleReveal'
+    );
+    room = game.room;
+    startRoleRevealTimer(room, vi.fn());
+    expect(room.roleRevealEndsAt).not.toBeNull();
+
+    game.handlersFor('v3').leaveRoom({ roomCode: room.code, playerId: 'v3' }, vi.fn());
+
+    expect(room.winner?.team).toBe('wolves');
+    expect(room.roleRevealEndsAt).toBeNull();
+  });
 });

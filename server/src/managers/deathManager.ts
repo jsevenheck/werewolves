@@ -213,6 +213,8 @@ function endGame(room: Room, team: Team, reason: string, coWinner?: 'lovers') {
   room.hunterShotEndsAt = null;
   room.awaitingMayorSelection = null;
   room.mayorSelectionQueue = [];
+  room.roleRevealEndsAt = null;
+  room.loversRevealEndsAt = null;
   clearRoomTimers(room);
 }
 

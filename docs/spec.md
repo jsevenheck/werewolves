@@ -126,7 +126,8 @@ loop:
       if tie: revote among tied candidates
       if tie again: choose random among tied candidates
       the host may end the election early (button or skip) only while more than half of
-        the living players have not voted; the votes cast decide
+        the living players have not voted; the votes cast decide (at least one vote is
+        needed, so the button is hidden at 0 votes)
       once mayor elected -> go phase=armor if armor alive else startNight (phase=night, step='wolves')
     armor:
       wait for armor player to choose two targets
