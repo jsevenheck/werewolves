@@ -222,6 +222,7 @@ describe('phaseManager', () => {
     room.players = {
       wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves', alive: true }),
       villager: buildPlayer({ id: 'villager', role: 'villager', alive: true }),
+      villager2: buildPlayer({ id: 'villager2', role: 'villager', alive: true }),
     };
     const broadcastRoom = vi.fn();
 
@@ -240,7 +241,7 @@ describe('phaseManager', () => {
         a: buildPlayer({ id: 'a', connected: true }),
         b: buildPlayer({ id: 'b', connected: true }),
         c: buildPlayer({ id: 'c', connected: true }),
-        off: buildPlayer({ id: 'off', connected: false }),
+        off: buildPlayer({ id: 'off', role: 'werewolf', team: 'wolves', connected: false }),
       };
       room.lovers = { aId: 'a', bId: 'b' };
       return room;

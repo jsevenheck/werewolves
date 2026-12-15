@@ -6,6 +6,7 @@ import { setupSocketHandlers } from '../server/src/handlers/socketHandlers';
 import { createRoom, deleteRoom } from '../server/src/models/room';
 import { createPlayer, setSocketIndex } from '../server/src/models/player';
 import { resolveDayKill } from '../server/src/managers/voteManager';
+import { schedulePhaseTransition } from '../server/src/managers/phaseManager';
 import type { Player, Role, Room } from '../core/src/types';
 
 type Handler = (...args: any[]) => void;
@@ -247,4 +248,25 @@ describe('handler flows with real managers', () => {
     expect(room.seerAwaitingDismiss).toBe(false);
     expect(room.phaseStep).not.toBe('seer');
   });
+
+  test.each(['timer', 'hostSkip'] as const)(
+    'a line-up the pack already wins never starts the first night (%s)',
+    (path) => {
+      vi.useFakeTimers();
+      const game = startDay(
+        { w1: 'werewolf', w2: 'werewolf', w3: 'werewolf', v1: 'villager', v2: 'villager' },
+        null,
+        'roleReveal'
+      );
+      room = game.room;
+      room.passiveRoleConfig = { ...room.passiveRoleConfig, mayor: false };
+      schedulePhaseTransition(room, 'postReveal', vi.fn());
+      if (path === 'timer') vi.runOnlyPendingTimers();
+      else game.handlersFor('w1').hostSkipStep({ roomCode: room.code, playerId: 'w1' });
+
+      expect(room.winner?.team).toBe('wolves');
+      expect(room.phase).toBe('ended');
+      expect(room.phaseStep).toBeNull();
+    }
+  );
 });

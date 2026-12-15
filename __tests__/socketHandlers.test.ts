@@ -8,6 +8,7 @@ import {
   scheduleNightStep,
   schedulePhaseTransition,
   startNight,
+  startFirstNight,
   advanceFromReveal,
   advanceFromMayor,
   holdDayToNightTransition,
@@ -52,6 +53,7 @@ vi.mock('../server/src/managers/phaseManager', async (importOriginal) => {
     advanceFromReveal: vi.fn(),
     advanceFromMayor: vi.fn(),
     startNight: vi.fn(),
+    startFirstNight: vi.fn(),
     notifyLovers: vi.fn(),
     scheduleNightStep: vi.fn(),
   };
@@ -1509,7 +1511,7 @@ describe('socketHandlers hostSkipStep', () => {
 
     handlers.hostSkipStep({ roomCode: 'ABCD', playerId: 'host' });
 
-    expect(startNight).toHaveBeenCalledWith(room);
+    expect(startFirstNight).toHaveBeenCalledWith(room);
     expect(broadcastRoom).toHaveBeenCalledWith(room, io);
   });
 
@@ -1583,6 +1585,7 @@ describe('socketHandlers hostSkipStep', () => {
   });
 
   test('host skips awaiting hunter shot and advances the phase', () => {
+    vi.useFakeTimers();
     const room = {
       code: 'ABCD',
       hostId: 'host',
@@ -1608,7 +1611,10 @@ describe('socketHandlers hostSkipStep', () => {
     expect(room.hunterShotTimer).toBeNull();
     expect(startNextHunterShot).toHaveBeenCalledWith(room, expect.any(Function), io);
     expect(checkWinners).toHaveBeenCalledWith(room);
-    expect(schedulePhaseTransition).toHaveBeenCalledWith(room, 'nightToDay', expect.any(Function));
+    // resumeAfterPendingActions is the real one here (it reaches the real phaseManager).
+    expect(room.phaseTransition).toBe('nightToDay');
+    vi.clearAllTimers();
+    vi.useRealTimers();
   });
 
   test('host skips the hunter shot and the queued Mayor succession starts', () => {

@@ -188,6 +188,24 @@ describe('broadcastManager', () => {
     expect(sanitizeRoom(room, 'other').lastHarlotVisitedTarget).toBeNull();
   });
 
+  test('wolf vote progress does not count an offline Werewolf without a vote', () => {
+    const room = makeRoom();
+    room.phase = 'night';
+    room.phaseStep = 'wolves';
+    room.players = {
+      w1: buildPlayer({ id: 'w1', role: 'werewolf', team: 'wolves' }),
+      w2: buildPlayer({ id: 'w2', role: 'werewolf', team: 'wolves' }),
+      w3: buildPlayer({ id: 'w3', role: 'werewolf', team: 'wolves', connected: false }),
+      v: buildPlayer({ id: 'v' }),
+    };
+    room.wolfVotes = { w1: 'v' };
+
+    expect(sanitizeRoom(room, 'w1').wolfVoteState).toMatchObject({ submitted: 1, required: 2 });
+    // An offline Werewolf who already voted still counts.
+    room.wolfVotes = { w1: 'v', w3: 'v' };
+    expect(sanitizeRoom(room, 'w1').wolfVoteState).toMatchObject({ submitted: 2, required: 3 });
+  });
+
   test('sanitizeRoom restores a pending Seer result only for the acting Seer', () => {
     const room = makeRoom();
     room.phase = 'night';

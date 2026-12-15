@@ -43,8 +43,11 @@ test('the Lovers popup can be confirmed on small screens with long names', async
       (option) => option.trim()
     );
     // Link the two long names when Amor can choose them.
-    const loverA = options.includes(names[0]) ? names[0] : options[1];
-    const loverB = options.includes(names[1]) ? names[1] : options[2];
+    const candidates = options.slice(1);
+    const loverA = candidates.includes(names[0]) ? names[0] : candidates[0];
+    const loverB = [names[1], ...candidates].find(
+      (name) => name !== loverA && candidates.includes(name)
+    ) as string;
 
     for (const [index, page] of pages.entries()) {
       await page.getByRole('combobox', { name: 'Language' }).selectOption('de');
@@ -56,13 +59,23 @@ test('the Lovers popup can be confirmed on small screens with long names', async
     await form.locator('select[name="loverB"]').selectOption({ label: loverB });
     await form.locator('button[type="submit"]').click();
 
-    for (const page of pages) {
+    for (const [index, page] of pages.entries()) {
       const overlay = page.locator('#lovers-overlay');
       await expect(overlay).toBeVisible({ timeout: 10000 });
       // The panel never gets wider than the screen (long names wrap).
       const panel = await overlay.locator('.role-reveal-panel').boundingBox();
       const width = page.viewportSize()?.width ?? 0;
       expect((panel?.x ?? 0) + (panel?.width ?? 0)).toBeLessThanOrEqual(width);
+      // No content sticks out sideways.
+      const overflow = await overlay
+        .locator('.role-reveal-panel')
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(0);
+      const name = names[index];
+      // The partner named by the server is the one Amor chose.
+      if (name === loverA || name === loverB) {
+        await expect(overlay).toContainText(name === loverA ? loverB : loverA);
+      }
       await page.locator('#lovers-confirm-btn').click({ timeout: 5000 });
       await expect(overlay).toBeHidden();
     }

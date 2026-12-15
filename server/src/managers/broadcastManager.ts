@@ -243,8 +243,13 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
       viewer?.role === 'werewolf'
         ? {
             submitted: Object.values(room.wolfVotes).filter((value) => value !== undefined).length,
-            required: Object.values(room.players).filter((p) => p.role === 'werewolf' && p.alive)
-              .length,
+            // An offline Werewolf without a vote is not waited for (see tryFinalizeWolfVote).
+            required: Object.values(room.players).filter(
+              (p) =>
+                p.role === 'werewolf' &&
+                p.alive &&
+                (p.connected || room.wolfVotes[p.id] !== undefined)
+            ).length,
             yourVote: room.wolfVotes[viewerId],
           }
         : null,

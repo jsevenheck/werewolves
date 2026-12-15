@@ -390,7 +390,8 @@ onPlayerLeave(playerId):
     - remove departed player's own wolf/day vote entries and every wolf/day vote on them
       (those voters choose again)
     - remove player from revoteFromTie list if present
-    - if night phase and all remaining wolves have voted -> finalize wolf vote
+    - if night phase -> finalize the wolf vote once every connected living Werewolf voted and
+      at least one vote exists
     - if night phase and active step belongs to departed player (seer/witch/guard/harlot) -> advance to next night step
     - if day phase and all remaining alive players have voted -> resolve day vote (before the
       win check, so its outcome, e.g. a Joker voted out, counts); same for a complete Mayor election

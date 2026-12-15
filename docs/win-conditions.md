@@ -102,7 +102,9 @@ The result can depend on the moment of the check, so these rules matter:
   resolved before the check (e.g. a Joker voted out wins). If nobody is left,
   it is a draw at once.
 - **After every day vote**, also when nobody was eliminated (the night comes next).
-- **Before every night** (the host's "Proceed to Night").
+- **Before every night** (the host's "Proceed to Night"), also before the first night:
+  a line-up the pack already wins (e.g. 3 Werewolves vs 2 Villagers) ends at once,
+  after the Mayor election and Amor's choice.
 - When the game ends, every pending Hunter / Mayor prompt and timer is cleared.
 
 ## Example matrix

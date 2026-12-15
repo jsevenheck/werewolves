@@ -13,6 +13,7 @@ import { createVoteState, addLog, clearRoomTimers, localizedMessage } from '../u
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
 import type { NightStep, PhaseTransition, Room } from '../../../core/src/types';
 import { resolveNight, advanceNightStep } from './nightManager';
+import { checkWinners } from './deathManager';
 
 function startNight(room: Room) {
   room.phase = 'night';
@@ -48,6 +49,13 @@ function startNight(room: Room) {
   room.discussionEndsAt = null;
   room.loversAcknowledged = [];
   room.loversRevealEndsAt = null;
+}
+
+/** Starts the first night, unless the starting line-up has already decided the game. */
+function startFirstNight(room: Room): boolean {
+  startNight(room);
+  checkWinners(room);
+  return !room.winner;
 }
 
 function scheduleNightStep(
@@ -173,7 +181,10 @@ function schedulePhaseTransition(
 }
 
 function beginFirstNight(room: Room, broadcastRoom: (room: Room) => void) {
-  startNight(room);
+  if (!startFirstNight(room)) {
+    broadcastRoom(room);
+    return;
+  }
   room.phaseStep = 'transition';
   room.nextNightStep = 'wolves';
   broadcastRoom(room);
@@ -305,7 +316,7 @@ function advanceFromReveal(room: Room, broadcastRoom: (room: Room) => void) {
   ) {
     room.phase = 'armor';
   } else {
-    startNight(room);
+    startFirstNight(room);
   }
   broadcastRoom(room);
 }
@@ -318,7 +329,7 @@ function advanceFromMayor(room: Room, broadcastRoom: (room: Room) => void) {
     room.phase = 'armor';
     room.phaseStep = null;
   } else {
-    startNight(room);
+    startFirstNight(room);
   }
   broadcastRoom(room);
 }
@@ -340,6 +351,7 @@ function notifyLovers(room: Room) {
 
 export {
   startNight,
+  startFirstNight,
   scheduleNightStep,
   schedulePhaseTransition,
   holdDayToNightTransition,

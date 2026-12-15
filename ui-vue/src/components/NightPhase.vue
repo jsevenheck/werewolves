@@ -45,10 +45,7 @@ const isWolf = computed(
   () => room.value?.phaseStep === 'wolves' && self.value?.role === 'werewolf' && self.value.alive
 );
 const wolfIds = computed(() => room.value?.wolfIds || []);
-const votesCast = computed(
-  () =>
-    Object.values(room.value?.wolfVotes || {}).filter((v) => v !== undefined && v !== null).length
-);
+const wolfVoteState = computed(() => room.value?.wolfVoteState);
 const aliveTargets = computed(() =>
   (room.value?.players ?? []).filter((p) => p.alive && !wolfIds.value.includes(p.id))
 );
@@ -364,7 +361,10 @@ watch(
           <button type="submit">{{ t('common.submitVote') }}</button>
         </template>
         <small>{{
-          t('common.votesSubmitted', { submitted: votesCast, required: wolfIds.length || 1 })
+          t('common.votesSubmitted', {
+            submitted: wolfVoteState?.submitted ?? 0,
+            required: wolfVoteState?.required || 1,
+          })
         }}</small>
       </form>
     </template>

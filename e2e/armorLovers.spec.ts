@@ -144,6 +144,9 @@ test('every player gets the Lovers popup and the night waits for all confirmatio
     const [loverA, loverB] = [options[1].trim(), options[2].trim()];
     await form.locator('select[name="loverA"]').selectOption({ label: loverA });
     await form.locator('select[name="loverB"]').selectOption({ label: loverB });
+    // A keyboard user elsewhere had the focus on the language switcher before the popup.
+    const keyboardPage = pages.slice(0, -1).find((page) => page !== armorPage) as Page;
+    await keyboardPage.locator('#language-switcher-select').focus();
     await form.locator('button[type="submit"]').click();
 
     // Everyone gets a popup: the Lovers see their partner, the others are not in love.
@@ -160,14 +163,16 @@ test('every player gets the Lovers popup and the night waits for all confirmatio
     }
 
     // A keyboard user starts on "Got it"; the game behind the popup is inert.
-    await expect(host.locator('#lovers-confirm-btn')).toBeFocused();
-    await expect(host.locator('.werewolves-root')).toHaveAttribute('inert', '');
-    await host.keyboard.press('Enter');
-    await expect(host.locator('#lovers-overlay')).toBeHidden();
-    await expect(host.locator('.werewolves-root')).not.toHaveAttribute('inert', '');
+    await expect(keyboardPage.locator('#lovers-confirm-btn')).toBeFocused();
+    await expect(keyboardPage.locator('.werewolves-root')).toHaveAttribute('inert', '');
+    await keyboardPage.keyboard.press('Enter');
+    await expect(keyboardPage.locator('#lovers-overlay')).toBeHidden();
+    await expect(keyboardPage.locator('.werewolves-root')).not.toHaveAttribute('inert', '');
+    // The focus goes back to where it was.
+    await expect(keyboardPage.locator('#language-switcher-select')).toBeFocused();
 
     // "Got it" closes the popup; the night waits until everyone confirmed.
-    for (const page of pages.slice(1, -1)) {
+    for (const page of pages.slice(0, -1).filter((page) => page !== keyboardPage)) {
       await page.locator('#lovers-confirm-btn').click();
       await expect(page.locator('#lovers-overlay')).toBeHidden();
     }

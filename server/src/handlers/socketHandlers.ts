@@ -27,6 +27,7 @@ import {
   advanceFromReveal,
   advanceFromMayor,
   startNight,
+  startFirstNight,
   notifyLovers,
   holdDayToNightTransition,
   beginDay,
@@ -898,7 +899,7 @@ function setupSocketHandlers(
         return;
       }
       if (kind === 'postArmor') {
-        startNight(room);
+        startFirstNight(room);
         broadcastRoom(room, io);
         return;
       }
