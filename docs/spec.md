@@ -158,17 +158,22 @@ loop:
         at once, also if the first night has already begun.
     night (step machine):
       if step='wolves':
-        collect werewolf votes until all submitted
+        collect werewolf votes; every vote names a living non-Werewolf (no abstaining)
+        locked once every CONNECTED living Werewolf voted and at least one vote exists:
+          a disconnected Werewolf does not block the others (checked again when a
+          Werewolf's connection is lost after the grace period); with no vote at all
+          (e.g. the only Werewolf is offline) the night waits for a return or the host
         once locked, compute target using majority (ties random)
-        if no votes, pick a random alive non-wolf
-        if host skipped wolf step, allow no-kill (wolfTarget = null)
+        if host skipped wolf step, the votes cast count; without any vote no-kill
+          (wolfTarget = null)
         store `wolfTarget` and advance to step='seer'
       if step='seer':
         if seer alive:
           wait for inspect -> respond privately with result
           seer sees a full-screen result overlay (name + alignment); seerAwaitingDismiss=true
           phase does NOT advance until seer dismisses via seerContinue event ("Got it!" button)
-          if seer disconnects while awaiting dismiss -> auto-advance after grace period
+          if seer disconnects while awaiting dismiss -> auto-advance after grace period;
+            the same immediately when her socket joins or creates another room
           if host skips step -> seerAwaitingDismiss reset, advance immediately
           if seer leaves -> seerAwaitingDismiss reset, advance immediately
         advance step='witch'

@@ -50,7 +50,7 @@ import {
 } from '../managers/deathManager';
 import { startNextMayorSelection, tryResolveMayorVote } from '../managers/mayorManager';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
-import type { Room } from '../../../core/src/types';
+import type { Player, Room } from '../../../core/src/types';
 
 /**
  * Grace period before a disconnected player is marked offline.
@@ -124,12 +124,42 @@ function detachSocketFromRoom(
         : localizedMessage('server.logs.playerReason', { name: player.name, reason })
     );
   }
+  continueAfterDisconnect(io, room, player);
+}
+
+// A player lost their connection (disconnect after the grace period, or the
+// same socket joined another room): nothing they still owe may block the game.
+function continueAfterDisconnect(
+  io: Namespace<ClientToServerEvents, ServerToClientEvents>,
+  room: Room,
+  player: Player
+) {
   updateHostIfNeeded(room);
   if (room.phase === 'day' && player.alive && !room.phaseTransition && !room.awaitingHunterShot) {
     tryResolveDayVote(room, (r) => broadcastRoom(r, io), io);
   }
   if (room.phase === 'mayor' && player.alive) {
     tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
+  }
+  if (
+    room.phase === 'night' &&
+    room.phaseStep === 'seer' &&
+    room.seerAwaitingDismiss &&
+    player.role === 'seer'
+  ) {
+    room.seerAwaitingDismiss = false;
+    advanceNightStep(room, (r) => broadcastRoom(r, io), io);
+    return;
+  }
+  // Several Werewolves: the votes of the others count without the missing one.
+  if (
+    room.phase === 'night' &&
+    room.phaseStep === 'wolves' &&
+    player.role === 'werewolf' &&
+    player.alive &&
+    tryFinalizeWolfVote(room, (r) => broadcastRoom(r, io), io)
+  ) {
+    return;
   }
   if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
   if (tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) return;
@@ -605,22 +635,18 @@ function setupSocketHandlers(
     // Allow wolves to change their vote (by checking only for having voted before)
     // If vote is not undefined, they've already submitted a vote
     const alreadyVoted = room.wolfVotes[playerId] !== undefined;
-    if (targetId && !room.players[targetId]?.alive) return;
-    if (targetId && room.players[targetId]?.role === 'werewolf') return;
-    room.wolfVotes[playerId] = targetId || null;
+    // Werewolves always pick a living non-Werewolf victim (no abstaining).
+    if (typeof targetId !== 'string' || !room.players[targetId]?.alive) return;
+    if (room.players[targetId]?.role === 'werewolf') return;
+    room.wolfVotes[playerId] = targetId;
     // Inform wolves when they update their vote
     if (alreadyVoted) {
-      const votedPlayer = targetId ? room.players[targetId] : null;
+      const target = room.players[targetId].name;
       addLog(
         room,
-        `${player.name} changed their wolf vote${votedPlayer ? ` to ${votedPlayer.name}` : ''}.`,
+        `${player.name} changed their wolf vote to ${target}.`,
         null,
-        votedPlayer
-          ? localizedMessage('server.logs.wolfVoteChangedTarget', {
-              name: player.name,
-              target: votedPlayer.name,
-            })
-          : localizedMessage('server.logs.wolfVoteChanged', { name: player.name }),
+        localizedMessage('server.logs.wolfVoteChangedTarget', { name: player.name, target }),
         null,
         // Night-action narration: a public entry would reveal the Werewolf.
         true
@@ -1234,31 +1260,7 @@ function setupSocketHandlers(
         null,
         localizedMessage('server.logs.disconnected', { name: player.name })
       );
-      updateHostIfNeeded(room);
-      if (
-        room.phase === 'day' &&
-        player.alive &&
-        !room.phaseTransition &&
-        !room.awaitingHunterShot
-      ) {
-        tryResolveDayVote(room, (r) => broadcastRoom(r, io), io);
-      }
-      if (room.phase === 'mayor' && player.alive) {
-        tryResolveMayorVote(room, (r) => broadcastRoom(r, io));
-      }
-      if (
-        room.phase === 'night' &&
-        room.phaseStep === 'seer' &&
-        room.seerAwaitingDismiss &&
-        player.role === 'seer'
-      ) {
-        room.seerAwaitingDismiss = false;
-        advanceNightStep(room, (r) => broadcastRoom(r, io), io);
-        return;
-      }
-      if (tryFinishLoversReveal(room, (r) => broadcastRoom(r, io))) return;
-      if (tryFinishRoleReveal(room, (r) => broadcastRoom(r, io))) return;
-      broadcastRoom(room, io);
+      continueAfterDisconnect(io, room, player);
     }, RECONNECT_GRACE_MS);
     pendingDisconnects.set(playerId, timer);
   });

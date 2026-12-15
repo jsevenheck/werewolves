@@ -4,7 +4,7 @@
  */
 import { setupSocketHandlers } from '../server/src/handlers/socketHandlers';
 import { createRoom, deleteRoom } from '../server/src/models/room';
-import { createPlayer } from '../server/src/models/player';
+import { createPlayer, setSocketIndex } from '../server/src/models/player';
 import { resolveDayKill } from '../server/src/managers/voteManager';
 import type { Player, Role, Room } from '../core/src/types';
 
@@ -34,6 +34,7 @@ function startDay(
     player.team = roles[id] === 'werewolf' ? 'wolves' : 'village';
     room.players[id] = player;
     sockets.set(`socket-${id}`, { emit: vi.fn() });
+    setSocketIndex(`socket-${id}`, room.code, id);
   }
   room.hostId = ids[0];
   room.phase = phase;
@@ -178,5 +179,72 @@ describe('handler flows with real managers', () => {
     // Three of five abstain: nobody is eliminated.
     expect(room.players.w.alive).toBe(true);
     expect(room.dayVoteResolved).toBe(true);
+  });
+
+  const night = (roles: Record<string, Role>, step: Room['phaseStep'] = 'wolves') => {
+    const game = startDay(roles, null, 'night');
+    game.room.phaseStep = step;
+    return game;
+  };
+  const wolfVote = (game: ReturnType<typeof night>, id: string, targetId: unknown) =>
+    game.handlersFor(id).submitWolfVote({ roomCode: game.room.code, playerId: id, targetId });
+
+  test('Werewolves must always pick a victim', () => {
+    const game = night({ w: 'werewolf', a: 'villager', b: 'villager', c: 'villager' });
+    room = game.room;
+
+    wolfVote(game, 'w', null);
+    wolfVote(game, 'w', '');
+    wolfVote(game, 'w', 'w');
+    expect(room.wolfVotes).toEqual({});
+    expect(room.phaseStep).toBe('wolves');
+  });
+
+  test('a disconnected Werewolf does not block the others once one voted', () => {
+    vi.useFakeTimers();
+    const game = night({
+      w1: 'werewolf',
+      w2: 'werewolf',
+      a: 'villager',
+      b: 'villager',
+      c: 'villager',
+    });
+    room = game.room;
+
+    wolfVote(game, 'w1', 'a');
+    expect(room.wolfTarget).toBeNull();
+    // w2 loses the connection: after the grace period w1's vote decides.
+    game.handlersFor('w2').disconnect();
+    vi.advanceTimersByTime(6_000);
+    expect(room.players.w2.connected).toBe(false);
+    expect(room.wolfTarget).toBe('a');
+    expect(room.phaseStep).not.toBe('wolves');
+  });
+
+  test('with no Werewolf vote the night waits for the host', () => {
+    vi.useFakeTimers();
+    const game = night({ w: 'werewolf', a: 'villager', b: 'villager', c: 'villager' });
+    room = game.room;
+
+    game.handlersFor('w').disconnect();
+    vi.advanceTimersByTime(6_000);
+
+    expect(room.players.w.connected).toBe(false);
+    expect(room.phaseStep).toBe('wolves');
+  });
+
+  test('a Seer who opens a new room does not leave her result step hanging', () => {
+    const game = night({ s: 'seer', w: 'werewolf', a: 'villager', b: 'villager' }, 'seer');
+    room = game.room;
+    room.seerAwaitingDismiss = true;
+    room.seerActed = true;
+
+    // Joining another room with the same socket detaches it first (as createRoom
+    // does; nanoid is mocked in tests, so a second room cannot be created here).
+    game.handlersFor('s').joinRoom({ name: 'New', code: 'OTHER' }, vi.fn());
+
+    expect(room.players.s.connected).toBe(false);
+    expect(room.seerAwaitingDismiss).toBe(false);
+    expect(room.phaseStep).not.toBe('seer');
   });
 });

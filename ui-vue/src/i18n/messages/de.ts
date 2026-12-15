@@ -100,13 +100,13 @@ export const de = {
         'Morgen: Die Opfer der Nacht werden mit ihrer Rolle bekanntgegeben. Danach läuft eine Diskussionszeit (vom Host einstellbar, Standard 60 Sekunden), bevor die Abstimmung beginnt.',
       vote: 'Tagesabstimmung: Jeder Lebende stimmt für einen Spieler oder enthält sich. Enthält sich mehr als die Hälfte, scheidet niemand aus. Sonst braucht der Führende die einfache Mehrheit der abgegebenen Stimmen. Bei Gleichstand entscheidet der Bürgermeister: Hat er für einen der Gleichplatzierten gestimmt, scheidet dieser aus (seine Stimme zählt doppelt, eine Mehrheit ist dann nicht nötig). Sonst gibt es eine Stichwahl unter den Gleichplatzierten mit derselben Bürgermeister-Regel; bei erneutem Gleichstand entscheidet der Zufall.',
       next: 'Wer ausscheidet, deckt seine Rolle auf. Sobald ein eventueller Jägerschuss oder eine Bürgermeister-Nachfolge erledigt ist, startet der Host die nächste Nacht.',
-      host: 'Der Host kann Wartezeiten, Nacht-Schritte, Amor, den Jägerschuss und die Bürgermeister-Nachfolge überspringen, wenn jemand nicht reagiert, und eine Abstimmung vorzeitig beenden, solange mehr als die Hälfte noch nicht abgestimmt hat (sie zählen dann als Enthaltung). Spieler ohne Verbindung blockieren weder die Pop-ups noch die Tagesabstimmung oder die Bürgermeisterwahl; nachts überspringt der Host eine fehlende Rolle oder einen fehlenden Werwolf.',
+      host: 'Der Host kann Wartezeiten, Nacht-Schritte, Amor, den Jägerschuss und die Bürgermeister-Nachfolge überspringen, wenn jemand nicht reagiert, und eine Abstimmung vorzeitig beenden, solange mehr als die Hälfte noch nicht abgestimmt hat (sie zählen dann als Enthaltung). Spieler ohne Verbindung blockieren weder die Pop-ups noch die Tagesabstimmung oder die Bürgermeisterwahl; nachts überspringt der Host eine fehlende Rolle; bei mehreren Werwölfen zählen die Stimmen der verbundenen, sobald einer von ihnen abgestimmt hat.',
     },
     activeTitle: 'Rollen',
     passiveTitle: 'Zusätzliche Rolle',
     roles: {
       werewolf:
-        'Erwacht jede Nacht mit den anderen Werwölfen; sie kennen sich. Gemeinsam wählen sie ein Opfer: Wer die meisten Stimmen hat, bei Gleichstand entscheidet der Zufall. Überspringt der Host ihren Schritt, zählen die schon abgegebenen Stimmen; ohne Stimme wird niemand angegriffen. Werwölfe können sich nicht gegenseitig angreifen.',
+        'Erwacht jede Nacht mit den anderen Werwölfen; sie kennen sich. Gemeinsam wählen sie ein Opfer: Wer die meisten Stimmen hat, bei Gleichstand entscheidet der Zufall. Sie müssen ein Opfer wählen. Hat ein Werwolf keine Verbindung, zählen die Stimmen der anderen; überspringt der Host ihren Schritt, zählen die schon abgegebenen Stimmen, ohne Stimme wird niemand angegriffen. Werwölfe können sich nicht gegenseitig angreifen.',
       seer: 'Prüft jede Nacht einen anderen lebenden Spieler und erfährt, ob er ein Werwolf ist. Das Ergebnis bleibt sichtbar, bis „Verstanden“ gedrückt wird.',
       witch:
         'Sieht das Opfer der Werwölfe. Hat für das ganze Spiel einen Heiltrank (rettet das Opfer, auch sich selbst) und einen Gifttrank (tötet einen beliebigen anderen Spieler); beide sind in derselben Nacht einsetzbar. Sich selbst kann sie nicht vergiften.',
@@ -324,7 +324,6 @@ export const de = {
       loversPublic: 'Zwei Spieler sind nun Liebende.',
       loversChosen: '{name} hat zwei Seelen als Liebende verbunden.',
       loversChosenPublic: 'Die Liebenden wurden ausgewählt.',
-      wolfVoteChanged: '{name} hat die Werwolf-Stimme geändert.',
       wolfVoteChangedTarget: '{name} hat die Werwolf-Stimme auf {target} geändert.',
       dayBegun: 'Tag {count} hat begonnen.',
       armorSkipped: 'Amor-Auswahl übersprungen. Weiter zur Nacht.',

@@ -17,8 +17,11 @@ function tryFinalizeWolfVote(
     scheduleNightStep(room, 'seer', broadcastRoom, io);
     return true;
   }
-  const pending = wolves.some((wolf) => room.wolfVotes[wolf.id] === undefined);
-  if (pending) return false;
+  // A disconnected Werewolf does not block the others, as long as one voted;
+  // with no vote at all (e.g. the only Werewolf is offline) the host decides.
+  const pending = wolves.some((wolf) => wolf.connected && room.wolfVotes[wolf.id] === undefined);
+  const anyVote = wolves.some((wolf) => room.wolfVotes[wolf.id] !== undefined);
+  if (pending || !anyVote) return false;
   const tally: Record<string, number> = {};
   Object.values(room.wolfVotes).forEach((targetId) => {
     // Only living players can be attacked (a target may have left meanwhile).
