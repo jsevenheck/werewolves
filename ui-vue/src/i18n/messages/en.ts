@@ -3,10 +3,14 @@ export const en = {
     transition: {
       title: 'Transitioning...',
       duration: 'Duration: {seconds}s.',
+      durationUpTo: 'Duration: up to {seconds}s.',
       postReveal: 'The village falls asleep.',
+      postRevealMayor: 'Everyone stays awake: the Mayor election comes next.',
       postMayor: 'Mayor elected. Preparing the next phase...',
       postMayorWithName: 'Mayor elected: {name}. Preparing the next phase...',
-      postArmor: 'Starting the first night...',
+      postArmorNoLovers: 'Everyone keep your eyes closed, the night begins.',
+      postArmor:
+        'Everyone, open your eyes and check your screen: are you in love? Then close your eyes again.',
       nightToDay: 'Dawn is breaking. Day phase begins soon...',
       dayToNight: 'Night falls. Close your eyes...',
       fallback: 'Next phase in a few seconds. Close your eyes if needed.',
@@ -41,9 +45,8 @@ export const en = {
     gotIt: 'Got it!',
     host: 'Host',
     kick: 'Kick',
-    lover: 'Lover: {name}',
+    lover: 'Lover: {name}. If one of you dies, so does the other.',
     player: 'Player: {name}',
-    ready: "I'm Ready",
     selectPlayer: 'Select player',
     selectTarget: 'Select target',
     submitVote: 'Submit vote',
@@ -78,6 +81,62 @@ export const en = {
     leaveGame: 'Leave Game',
     lastVision: 'Last vision: {name} is {result}.',
   },
+  rules: {
+    title: 'Rules',
+    summary: 'Show the rules',
+    intro:
+      'Werewolves without a game master: the app leads through every phase. Each player keeps their role secret. The village wants to find all Werewolves, the Werewolves want to outnumber the village.',
+    flowTitle: 'How a game runs',
+    flow: {
+      start:
+        'Start: everyone sees their role in a popup and taps "Got it". The game goes on once everyone confirmed, after 30 seconds at the latest.',
+      mayor:
+        'Mayor election (if enabled): everyone votes with eyes open. A tie leads to a revote among the tied players, a second tie is decided at random.',
+      amor: 'Amor picks two Lovers. Afterwards every player gets a popup (in love or not), so nobody can tell from the table who was chosen.',
+      night:
+        'Night: everyone closes their eyes. In this order the Werewolves, the Seer, the Witch, the Guard and the Harlot wake up; roles that are dead or not in the game are skipped.',
+      morning:
+        'Morning: the night victims are announced together with their role. Then a discussion time runs (set by the host, 60 seconds by default) before voting opens.',
+      vote: "Day vote: every living player votes for a player or abstains. If more than half abstain, nobody is eliminated. Otherwise the leader needs a simple majority of the votes cast. On a tie the Mayor decides: if they voted for one of the tied players, that player is eliminated (the Mayor's vote counts double, no majority needed). Otherwise there is a revote among the tied players with the same Mayor rule; a second tie is decided at random.",
+      next: 'The eliminated player reveals their role. Once a possible Hunter shot or Mayor succession is done, the host starts the next night.',
+      host: 'The host can skip waiting times, night steps, Amor, the Hunter shot and the Mayor succession if a player does not react, and can end a vote early once more than half have not voted (they count as abstentions; the Mayor election needs at least one vote). Disconnected players do not block the popups, the day vote or the Mayor election; at night the host skips a missing role; with several Werewolves, an offline Werewolf is not waited for once at least one vote was cast (votes already cast still count).',
+    },
+    activeTitle: 'Roles',
+    passiveTitle: 'Additional role',
+    roles: {
+      werewolf:
+        'Wakes up with the other Werewolves every night; they know each other. Together they pick a victim: the player with the most votes, a tie is decided at random. They must pick a victim. A Werewolf without a connection is not waited for once at least one vote was cast; votes already cast (also by Werewolves who went offline) count; if the host skips their step, the votes already cast count, without any vote nobody is attacked. Werewolves cannot attack each other.',
+      seer: 'Each night inspects another living player and learns whether they are a Werewolf. The result stays on screen until "Got it" is tapped, for at most 30 seconds.',
+      witch:
+        "Sees the Werewolves' victim. Has one healing potion (saves the victim, also herself) and one poison (kills any other player) for the whole game; both can be used in the same night. She cannot poison herself.",
+      guard:
+        'Protects another player each night from the Werewolves and from the poison. Cannot protect themselves and not the same player two nights in a row.',
+      harlot:
+        'Visits another player each night or stays home (by choosing herself); she cannot visit the same player two nights in a row, staying home is always allowed. Away from home the Werewolves miss her. If the Werewolves kill her host, she dies too, unless the host was protected or healed. Visiting a Werewolf is harmless. The poison still finds her.',
+      hunter:
+        'When the Hunter dies, at night or by vote, they shoot one living player (60 seconds to choose, otherwise no shot). A shot Hunter shoots as well.',
+      armor:
+        'Amor links two other players as Lovers before the first night. If one Lover dies, the other dies of heartbreak. Lovers from different teams play for themselves: they win when they outnumber everyone else (2 against 1, even against a Werewolf). A Werewolf in such a couple still wakes and votes with the other Werewolves, who do not know about the love, but no longer counts for the pack. Lovers from the same team win with their team.',
+      joker:
+        'Neutral. If the village votes the Joker out, the Joker wins at once. Dying at night is just a death.',
+      villager: 'No special ability. Discuss, find the Werewolves and vote them out.',
+      mayor:
+        "Optional, switched on by the host. Elected by everyone at the start. On a tied day vote the Mayor's vote counts double: if they voted for one of the tied players, that player is eliminated (e.g. 2-2-2 becomes 3-2-2). This applies whatever the Mayor's role. When the Mayor dies, they pick a successor within 60 seconds; after that a random living player takes over. If the host skips the succession, or the Mayor leaves the game, the office stays empty. If the game is already decided, there is no successor.",
+    },
+    winTitle: 'Who wins',
+    win: {
+      village:
+        'Village: all Werewolves are dead (including a Werewolf in love), unless a mixed couple then outnumbers everyone else (see Lovers).',
+      wolves:
+        "Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come. One Werewolf against one player: the Mayor (not the Joker) wins if a day vote comes next (the vote is 1-1 and the Mayor breaks the tie); a dead Mayor's succession that is still open is only waited for when a day vote comes next and the Werewolf's opponent is not the Joker (this also applies to the Hunter); against the Hunter it is a draw, against the Witch her potions decide.",
+      witch:
+        'One Werewolf against the Witch with both potions when a night comes next: the village wins, because she can save herself and poison the Werewolf.',
+      lovers:
+        'Lovers: a couple from different teams outnumbers everyone else (2 against 1). If all Werewolves are dead and such a couple without a Werewolf (e.g. Joker and Villager) survived among at least two other players, the village and the Lovers win together; with only one other player left, the couple wins alone.',
+      joker: 'Joker: voted out by the village.',
+      draw: 'Draw: nobody is left alive, or the last Werewolf stands against the Hunter (they take each other down), unless the Hunter is Mayor (or becomes Mayor through an open succession) and a day vote comes next.',
+    },
+  },
   lobby: {
     title: 'Lobby',
     shareCode: 'Share this code so friends can join: {code}',
@@ -98,11 +157,10 @@ export const en = {
   },
   roleReveal: {
     title: 'Your Role',
-    hint: 'Tap "Reveal Role" to view your role.',
-    waitingAssignment: 'Waiting for assignment...',
+    hint: 'Look at your role and press "Got it". The game starts once everyone is ready.',
     readyStatus: 'You are ready. Waiting for others...',
     playersReady: 'Players ready: {ready} / {total}',
-    markReadyFailed: 'Failed to mark you as ready. Please try again.',
+    startsIn: 'The game starts in {seconds}s at the latest.',
   },
   mayor: {
     title: 'Mayor Election',
@@ -146,9 +204,12 @@ export const en = {
     usePoison: 'Use poison',
     skip: 'Skip',
     lastProtected: 'Last night you protected {name}. You cannot protect them again tonight.',
+    lastVisited: 'Last night you visited {name}. You cannot visit them again tonight.',
     protectPlayer: 'Protect a player',
     protect: 'Protect',
-    harlotPrompt: 'Choose a player to visit tonight. If wolves attack them, you will die too.',
+    harlotPrompt:
+      'Choose a player to visit tonight, or stay home. Away from home the wolves cannot find you, but if they kill your host, you die too.',
+    stayHome: 'Stay home ({name})',
     visitPlayer: 'Visit a player',
     visit: 'Visit',
     sleepPeacefully: 'You sleep peacefully.',
@@ -174,6 +235,7 @@ export const en = {
   gameOver: {
     title: 'Game Over',
     winner: 'Winner:',
+    coWinners: '{first} and {second}',
     returnToLobby: 'Return to lobby',
     onlyHostRestart: 'Only the host can restart the game.',
     restartOnlyEnded: 'The game can only be restarted after it has ended.',
@@ -196,6 +258,13 @@ export const en = {
     mayorAppoint: 'Appoint Mayor',
     roleRevealGreeting: 'You are...',
     seerGreeting: 'Your vision...',
+    loversTitle: 'Amor has chosen',
+    loversInLove: 'You fell in love with {name}!',
+    loversRule: 'If one of you dies, so does the other.',
+    loversNotInLove: 'You were not chosen. You are not in love.',
+    loversHint: 'Close your eyes again after reading.',
+    loversProgress:
+      '{acknowledged}/{required} players ready. The night starts once everyone is ready, at the earliest about 10 seconds after Amor chose.',
   },
   notifications: {
     unableSubmitMissing: 'Unable to submit vote: missing player state.',
@@ -222,7 +291,7 @@ export const en = {
       invalidTarget: 'Invalid target',
       cannotProtectSelf: 'Cannot protect yourself',
       cannotProtectSame: 'Cannot protect the same player two nights in a row',
-      cannotVisitSelf: 'Cannot visit yourself',
+      cannotVisitSame: 'Cannot visit the same player two nights in a row',
       needPlayers: 'Need at least {count} players',
       playersDisconnected:
         '{count} player(s) are disconnected. Wait for them to reconnect or remove them before starting.',
@@ -249,7 +318,6 @@ export const en = {
       loversPublic: 'Two players are now Lovers.',
       loversChosen: '{name} linked two souls together as Lovers.',
       loversChosenPublic: 'The Lovers have been chosen.',
-      wolfVoteChanged: '{name} changed their wolf vote.',
       wolfVoteChangedTarget: '{name} changed their wolf vote to {target}.',
       dayBegun: 'Day {count} has begun.',
       armorSkipped: 'Armor selection skipped. Moving to night.',
@@ -271,11 +339,8 @@ export const en = {
       mayorDisabled: 'Mayor role disabled. Skipping election.',
       voteSkipped: 'Vote skipped. No one eliminated.',
       majorityAbstained: 'Majority abstained. No one eliminated.',
-      voteTieMayor: "Vote tied. Mayor's vote decided the outcome.",
       voteTieMayorDouble: "Vote tied. Mayor's vote counted double and decided the outcome.",
-      voteStillTiedAfterMayorDouble: "Vote still tied after Mayor's doubled vote.",
       voteTiedRevote: 'Vote tied. Revote among highlighted players.',
-      revoteTieMayor: "Revote tied. Mayor's vote decided the outcome.",
       voteTiedRandom: 'Vote tied again. Randomly selected {name}.',
       voteTiedRandomFallback: 'Vote tied again. Randomly selected a player.',
       votedOut: '{name} was voted out. Role: {role}.',
@@ -285,6 +350,7 @@ export const en = {
       witchPoisoned: 'Witch poisoned {target}.',
       guardProtected: 'Guard protected {target}.',
       harlotVisited: 'Harlot visited {target}.',
+      harlotStayedHome: 'Harlot stayed home.',
       seerInspected: 'Seer inspected {target} ({result}).',
     },
     deathReasons: {
@@ -298,9 +364,14 @@ export const en = {
     winnerReasons: {
       allWerewolvesDead: 'All Werewolves are dead.',
       wolvesMajority: 'Werewolves have the majority.',
-      witchBreakParity: 'Witch can heal and poison to break parity.',
       wolvesParity: 'Werewolves reached parity.',
-      noPlayersRemainWolvesWin: 'No players remain; Werewolves win.',
+      noPlayersRemainDraw: 'No players remain; the game is a draw.',
+      loversLastStanding: 'The Lovers are the last ones standing.',
+      loversMajority: 'The Lovers outnumber everyone else.',
+      allWerewolvesDeadLovers: 'All Werewolves are dead and the Lovers survived together.',
+      mayorDecidesLastVote: 'The Mayor decides the last vote against the Werewolf.',
+      wolfAndHunterDraw: 'The Werewolf and the Hunter take each other down.',
+      witchSavesHerself: 'The Witch saves herself and poisons the last Werewolf.',
       jokerVotedOut: 'Joker was voted out and laughs last!',
     },
     dayResults: {
@@ -334,12 +405,13 @@ export const en = {
     },
     guard: {
       name: 'Guard',
-      description: 'Each night protect one player from all attacks.',
+      description:
+        'Each night protect another player from all attacks, never the same one two nights in a row.',
     },
     harlot: {
       name: 'Harlot',
       description:
-        'Visit a player each night. If wolves successfully kill your visited target, you die too.',
+        'Visit a player or stay home each night (not the same player two nights in a row). Away from home the wolves miss you, but if they successfully kill your host, you die too.',
     },
     villager: {
       name: 'Villager',
@@ -354,6 +426,8 @@ export const en = {
     village: 'Village',
     neutral: 'Neutral',
     joker: 'Joker',
+    lovers: 'Lovers',
+    draw: 'Nobody (draw)',
   },
   phases: {
     lobby: 'Lobby',

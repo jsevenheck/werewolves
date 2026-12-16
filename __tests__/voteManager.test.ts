@@ -53,6 +53,9 @@ const makeRoom = (players: Record<string, Player>): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  roleRevealEndsAt: null,
+  loversAcknowledged: [],
+  loversRevealEndsAt: null,
   lastNightDeaths: [],
   lastDayDeaths: [],
   lastDayMessage: null,
@@ -191,6 +194,7 @@ describe('voteManager', () => {
       b: buildPlayer({ id: 'b', alive: true, role: 'joker', team: 'joker' }),
       c: buildPlayer({ id: 'c', alive: true }),
       d: buildPlayer({ id: 'd', alive: true }),
+      w: buildPlayer({ id: 'w', alive: true, role: 'werewolf', team: 'wolves' }),
     };
     const room = makeRoom(players);
     room.voteState.votes = { a: 'b' };
@@ -276,6 +280,35 @@ describe('voteManager', () => {
     expect(broadcastRoom).not.toHaveBeenCalled();
   });
 
+  test('a vote that leaves one Werewolf against the Mayor: the night comes next', () => {
+    const players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      v: buildPlayer({ id: 'v' }),
+      mayor: buildPlayer({ id: 'mayor' }),
+    };
+    const room = makeRoom(players);
+    room.mayorId = 'mayor';
+
+    resolveDayKill(room, 'v', vi.fn(), undefined as never);
+
+    // The day vote is over: the Werewolf kills the Mayor in the coming night.
+    expect(room.winner?.team).toBe('wolves');
+  });
+
+  test('a vote without elimination checks the winner: the night comes next', () => {
+    const players = {
+      wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+      witch: buildPlayer({ id: 'witch', role: 'witch' }),
+    };
+    const room = makeRoom(players);
+    room.voteState.votes = { wolf: null, witch: null };
+
+    tryResolveDayVote(room, vi.fn(), undefined as never);
+
+    // The Witch heals herself and poisons the Werewolf in the coming night.
+    expect(room.winner?.team).toBe('village');
+  });
+
   test('resolveDayKill ends the game when Joker is voted out', () => {
     const room = makeRoom({
       joker: buildPlayer({
@@ -315,9 +348,11 @@ describe('voteManager', () => {
     expect(room.hunterShotEndsAt).toBeNull();
     expect(room.awaitingMayorSelection).toBeNull();
     expect(room.mayorSelectionQueue).toEqual([]);
-    // broadcastRoom is called twice: once from resolveDeaths (for death processing)
-    // and once after setting joker as winner
-    expect(broadcastRoom).toHaveBeenCalledTimes(2);
+    expect(room.players.joker.alive).toBe(false);
+    expect(room.players.hunter.alive).toBe(false);
+    // The winner is decided before resolveDeaths broadcasts, so there is a
+    // single broadcast and it already carries the Joker win.
+    expect(broadcastRoom).toHaveBeenCalledTimes(1);
   });
 
   describe('mayor tie-breaking', () => {
@@ -367,11 +402,10 @@ describe('voteManager', () => {
       expect(room.players.b.alive).toBe(false);
     });
 
-    test('1-1-1 split with 6 alive is skipped, even when mayor voted for a tied candidate', () => {
-      // Six alive, three votes, three different targets: 2/2/2. The
-      // mayor's doubled vote lifts one candidate to 3 of 6, which is
-      // still below the simple-majority threshold of 4. The day is
-      // skipped — nobody is eliminated.
+    test('2-2-2 split: the mayor decides the tie even without a majority', () => {
+      // Six alive, 2/2/2 and the mayor voted for a. The doubled vote makes
+      // it 3-2-2: the mayor breaks the tie, so a is eliminated although 3
+      // of 6 votes are no simple majority (owner's rule).
       const players = {
         a: buildPlayer({ id: 'a', alive: true }),
         b: buildPlayer({ id: 'b', alive: true }),
@@ -387,17 +421,12 @@ describe('voteManager', () => {
 
       tryResolveDayVote(room, broadcastRoom, undefined as never);
 
-      expect(room.dayVoteResolved).toBe(true);
-      expect(room.logs[room.logs.length - 1].text).toBe('Vote skipped. No one eliminated.');
-      expect(Object.values(room.players).every((p) => p.alive)).toBe(true);
+      expect(room.players.a.alive).toBe(false);
+      expect(room.voteState.revoteFromTie).toBeNull();
     });
 
-    test("3-way tie where mayor's doubled vote still ties goes to revote", () => {
-      // Six alive, 2/2/2 with mayor voting for b. After doubling b = 3,
-      // a = 2, c = 2 — b is the unique leader but still < simple
-      // majority (4 of 6). The day is skipped (no revote triggered
-      // because there is only one tied top — it just falls below the
-      // majority threshold).
+    test('2-2-2 split with the mayor voting for a tied candidate eliminates that candidate', () => {
+      // Six alive, 2/2/2 with the mayor voting for b: 3-2-2, b is eliminated.
       const players = {
         a: buildPlayer({ id: 'a', alive: true }),
         b: buildPlayer({ id: 'b', alive: true }),
@@ -413,10 +442,8 @@ describe('voteManager', () => {
 
       tryResolveDayVote(room, broadcastRoom, undefined as never);
 
-      // Mayor's double lifts b to 3, but 3 < 4 → skipped.
-      expect(room.dayVoteResolved).toBe(true);
-      expect(room.logs[room.logs.length - 1].text).toBe('Vote skipped. No one eliminated.');
-      expect(Object.values(room.players).every((p) => p.alive)).toBe(true);
+      expect(room.logs.some((log) => log.text.includes("Mayor's vote counted double"))).toBe(true);
+      expect(room.players.b.alive).toBe(false);
     });
 
     test('tie goes to revote when mayor did not vote for tied candidate', () => {

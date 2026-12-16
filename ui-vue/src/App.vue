@@ -13,6 +13,7 @@ import {
   POST_REVEAL_DELAY_MS,
   POST_MAYOR_DELAY_MS,
   POST_ARMOR_DELAY_MS,
+  LOVERS_REVEAL_TIMEOUT_MS,
 } from '@shared/constants';
 
 import Landing from './components/Landing.vue';
@@ -26,10 +27,12 @@ import GameOver from './components/GameOver.vue';
 import HunterOverlay from './components/overlays/HunterOverlay.vue';
 import MayorSelectionOverlay from './components/overlays/MayorSelectionOverlay.vue';
 import RoleRevealOverlay from './components/overlays/RoleRevealOverlay.vue';
+import LoversRevealOverlay from './components/overlays/LoversRevealOverlay.vue';
 import HeaderPanel from './components/panels/Header.vue';
 import PlayersPanel from './components/panels/PlayersPanel.vue';
 import LogsPanel from './components/panels/LogsPanel.vue';
 import HostControlPanel from './components/panels/HostControlPanel.vue';
+import RulesPanel from './components/panels/RulesPanel.vue';
 import AdminPage from './components/AdminPage.vue';
 
 // Injected config from app.provide('werewolvesConfig', { ... })
@@ -91,7 +94,10 @@ const hasRoom = computed(() => !!store.room);
 const hunterPrompt = computed(() => store.hunterPrompt && store.room?.awaitingHunterShot);
 const mayorPrompt = computed(() => store.mayorPrompt && store.room?.awaitingMayorSelection);
 const roleRevealPrompt = computed(
-  () => store.roleRevealPrompt && store.room?.phase === 'roleReveal'
+  () => store.roleRevealPrompt && store.room?.phase === 'roleReveal' && !store.room.phaseTransition
+);
+const loversRevealPrompt = computed(
+  () => store.loversRevealPrompt && !!store.room && store.room.phase !== 'ended'
 );
 const phaseTransition = computed(() => store.room?.phaseTransition || null);
 const winner = computed(() => store.room?.winner || null);
@@ -115,12 +121,22 @@ const transitionMessage = computed(() => {
       ? t('app.transition.postMayorWithName', { name: mayorName.value })
       : t('app.transition.postMayor');
   }
+  // Without a couple (Amor skipped or a Lover left) everyone keeps their eyes
+  // closed, as the narrator says (computeNarrationKey plays 'night').
+  if (phaseTransition.value === 'postArmor' && !store.room?.loversAssigned) {
+    return t('app.transition.postArmorNoLovers');
+  }
+  // With the Mayor enabled the Mayor election comes next, not the night.
+  if (phaseTransition.value === 'postReveal' && store.room?.passiveRoleConfig?.mayor) {
+    return t('app.transition.postRevealMayor');
+  }
   const transitionKey = `app.transition.${phaseTransition.value}`;
   return t(transitionKey, t('app.transition.fallback'));
 });
 
 const transitionDurationSeconds = computed(() => {
   if (!phaseTransition.value) return 0;
+  if (store.room?.loversReveal) return Math.round(LOVERS_REVEAL_TIMEOUT_MS / 1000);
   return Math.round((transitionDurations[phaseTransition.value] ?? NIGHT_TO_DAY_DELAY_MS) / 1000);
 });
 
@@ -171,6 +187,7 @@ function attemptResume(saved: StoredSession): Promise<boolean> {
       }
       store.setPlayer(saved.playerId, saved.name, saved.resumeToken);
       store.roomCode = saved.roomCode;
+      store.resyncPrompts = true;
       socket.emit('requestState', { roomCode: saved.roomCode, playerId: saved.playerId });
       resolve(true);
     });
@@ -240,7 +257,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="werewolves-root app">
+  <!-- While a popup is open the game behind it takes no focus or clicks. -->
+  <div
+    class="werewolves-root app"
+    :inert="!!(roleRevealPrompt || loversRevealPrompt || hunterPrompt || mayorPrompt)"
+  >
     <!-- Admin route (`?admin=1`) replaces the entire phase UI with a
          self-contained admin console. The admin page uses its own socket
          connection and Pinia store; it never touches the game state. -->
@@ -265,7 +286,18 @@ onBeforeUnmount(() => {
         <section class="panel">
           <h2>{{ t('app.transition.title') }}</h2>
           <p>{{ transitionMessage }}</p>
-          <p>{{ t('app.transition.duration', { seconds: transitionDurationSeconds }) }}</p>
+          <p>
+            {{
+              t(
+                store.room?.loversReveal
+                  ? 'app.transition.durationUpTo'
+                  : 'app.transition.duration',
+                {
+                  seconds: transitionDurationSeconds,
+                }
+              )
+            }}
+          </p>
           <template v-if="dayResults">
             <h3>{{ t('app.voteResults.title') }}</h3>
             <template v-if="dayResults.type === 'deaths'">
@@ -316,12 +348,14 @@ onBeforeUnmount(() => {
       </section>
 
       <PlayersPanel :socket="socket" />
+      <RulesPanel v-if="phase === 'lobby'" />
       <LogsPanel :socket="socket" />
       <HostControlPanel :socket="socket" />
 
       <!-- Overlays -->
       <Teleport to="body">
-        <RoleRevealOverlay v-if="roleRevealPrompt" />
+        <RoleRevealOverlay v-if="roleRevealPrompt" :socket="socket" />
+        <LoversRevealOverlay v-if="loversRevealPrompt" :socket="socket" />
         <HunterOverlay v-if="hunterPrompt" :socket="socket" />
         <MayorSelectionOverlay v-if="mayorPrompt" :socket="socket" />
       </Teleport>

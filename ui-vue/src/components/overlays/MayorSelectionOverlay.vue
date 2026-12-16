@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../../stores/game';
 import { useGameI18n } from '../../composables/useGameI18n';
@@ -15,6 +15,19 @@ const { t } = useGameI18n();
 const { room, roomCode, playerId } = storeToRefs(store);
 
 const selectedTarget = ref('');
+const now = ref(Date.now());
+let timer: ReturnType<typeof setInterval> | null = null;
+
+const remainingSeconds = computed(() => {
+  const endsAt = room.value?.mayorSelectionEndsAt;
+  if (!endsAt) return null;
+  return Math.max(0, Math.ceil((endsAt - now.value) / 1000));
+});
+
+function formatSeconds(seconds: number) {
+  const secs = seconds % 60;
+  return `${Math.floor(seconds / 60)}:${secs < 10 ? `0${secs}` : secs}`;
+}
 
 const targets = computed(() => {
   return (room.value?.players || []).filter((p) => p.alive && p.id !== playerId.value);
@@ -29,11 +42,24 @@ function submitSelection() {
   });
   store.mayorPrompt = false;
 }
+
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+
+onBeforeUnmount(() => {
+  if (timer) clearInterval(timer);
+});
 </script>
 
 <template>
   <div id="mayor-overlay" class="mayor-overlay">
-    <div class="panel">
+    <div class="panel overlay-panel">
+      <div v-if="remainingSeconds !== null" class="overlay-timer">
+        {{ formatSeconds(remainingSeconds) }}
+      </div>
       <h2>{{ t('overlays.mayorTitle') }}</h2>
       <p>{{ t('overlays.mayorDescription') }}</p>
       <form id="mayor-form" class="actions" @submit.prevent="submitSelection">

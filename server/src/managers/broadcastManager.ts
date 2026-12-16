@@ -3,12 +3,15 @@ import { localizedMessage } from '../utils/helpers';
 import { updateRoomActivity } from '../models/room';
 import { MAX_VISIBLE_LOGS } from '../config/constants';
 import { getAdminObserversForRoom, removeAdminObserver } from '../managers/adminManager';
+import { loversRevealProgress } from './phaseManager';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
 import type { LocalizedMessage, Room, RoomView, Player, Winner } from '../../../core/src/types';
 
 function broadcastRoom(room: Room, io: Namespace<ClientToServerEvents, ServerToClientEvents>) {
   updateRoomActivity(room);
   Object.values(room.players).forEach((player) => sendStateToPlayer(room, player, io));
+  // Admin observers follow every change live (sanitized view, no secrets).
+  broadcastRoomToAdmins(room, io, getAdminObserversForRoom(room.code));
 }
 
 /**
@@ -30,6 +33,22 @@ function notifyAdminObserversRoomClosed(
   }
 }
 
+// Private texts and deadOnly entries only for the dead and after the game.
+function visibleLogs(room: Room, showPrivate: boolean) {
+  return room.logs
+    .slice(-MAX_VISIBLE_LOGS)
+    .filter((log) => showPrivate || !log.deadOnly)
+    .map((log) => {
+      const usePublic = !showPrivate && !!log.publicText;
+      const message = usePublic ? (log.publicMessage ?? null) : (log.message ?? null);
+      return {
+        ts: log.ts,
+        text: message?.key ?? (usePublic ? log.publicText! : log.text),
+        message,
+      };
+    });
+}
+
 /**
  * Build a sanitized room view for an admin observer.
  *
@@ -41,6 +60,7 @@ function notifyAdminObserversRoomClosed(
  *   - All role-specific fields (seerResult, witchState, wolfVotes, etc.) are
  *     zeroed so admins see game state but no role secrets.
  *   - `loversKnown` is always false (admins don't learn who the lovers are).
+ *   - Logs are the public versions a living player sees (no private or deadOnly entries).
  */
 function buildAdminRoomView(room: Room): RoomView {
   const players = Object.values(room.players).map((player) => ({
@@ -79,6 +99,7 @@ function buildAdminRoomView(room: Room): RoomView {
     guardedTarget: null,
     lastGuardedTarget: null,
     harlotVisitedTarget: null,
+    lastHarlotVisitedTarget: null,
     nextNightStep: room.phaseStep === 'transition' ? room.nextNightStep : null,
     phaseTransition: room.phaseTransition,
     seerResult: null,
@@ -95,13 +116,12 @@ function buildAdminRoomView(room: Room): RoomView {
     awaitingHunterShot: false,
     hunterShotPending: !!room.awaitingHunterShot,
     hunterShotEndsAt: null,
+    roleRevealEndsAt: room.roleRevealEndsAt,
+    loversReveal: null,
     dayVoteResolved: room.dayVoteResolved,
     winner: localizeWinner(room.winner),
-    logs: room.logs.slice(-MAX_VISIBLE_LOGS).map((log) => ({
-      ts: log.ts,
-      text: log.text,
-      message: log.message ?? null,
-    })),
+    // Like a living player during the game: public texts only, no deadOnly entries.
+    logs: visibleLogs(room, false),
     self: null,
   };
 }
@@ -145,12 +165,22 @@ function getWinnerReasonMessage(winner: Winner | null): LocalizedMessage | null 
       return localizedMessage('server.winnerReasons.allWerewolvesDead');
     case 'Werewolves have the majority.':
       return localizedMessage('server.winnerReasons.wolvesMajority');
-    case 'Witch can heal and poison to break parity.':
-      return localizedMessage('server.winnerReasons.witchBreakParity');
     case 'Werewolves reached parity.':
       return localizedMessage('server.winnerReasons.wolvesParity');
-    case 'No players remain; Werewolves win.':
-      return localizedMessage('server.winnerReasons.noPlayersRemainWolvesWin');
+    case 'No players remain; the game is a draw.':
+      return localizedMessage('server.winnerReasons.noPlayersRemainDraw');
+    case 'The Lovers are the last ones standing.':
+      return localizedMessage('server.winnerReasons.loversLastStanding');
+    case 'The Lovers outnumber everyone else.':
+      return localizedMessage('server.winnerReasons.loversMajority');
+    case 'All Werewolves are dead and the Lovers survived together.':
+      return localizedMessage('server.winnerReasons.allWerewolvesDeadLovers');
+    case 'The Mayor decides the last vote against the Werewolf.':
+      return localizedMessage('server.winnerReasons.mayorDecidesLastVote');
+    case 'The Werewolf and the Hunter take each other down.':
+      return localizedMessage('server.winnerReasons.wolfAndHunterDraw');
+    case 'The Witch saves herself and poisons the last Werewolf.':
+      return localizedMessage('server.winnerReasons.witchSavesHerself');
     case 'Joker was voted out and laughs last!':
       return localizedMessage('server.winnerReasons.jokerVotedOut');
     default:
@@ -181,22 +211,7 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     ...(room.phase === 'roleReveal' ? { ready: player.ready } : {}),
   }));
   const viewerAlive = viewer ? viewer.alive : false;
-  const logs = room.logs
-    .slice(-MAX_VISIBLE_LOGS)
-    .filter((log) => {
-      // deadOnly logs are hidden from alive viewers until the game ends.
-      if (log.deadOnly && viewerAlive && !gameEnded) return false;
-      return true;
-    })
-    .map((log) => {
-      const usePublic = viewerAlive && !gameEnded && !!log.publicText;
-      const message = usePublic ? (log.publicMessage ?? null) : (log.message ?? null);
-      return {
-        ts: log.ts,
-        text: message?.key ?? (usePublic ? log.publicText! : log.text),
-        message,
-      };
-    });
+  const logs = visibleLogs(room, !viewerAlive || gameEnded);
   return {
     code: room.code,
     phase: room.phase,
@@ -228,8 +243,13 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
       viewer?.role === 'werewolf'
         ? {
             submitted: Object.values(room.wolfVotes).filter((value) => value !== undefined).length,
-            required: Object.values(room.players).filter((p) => p.role === 'werewolf' && p.alive)
-              .length,
+            // An offline Werewolf without a vote is not waited for (see tryFinalizeWolfVote).
+            required: Object.values(room.players).filter(
+              (p) =>
+                p.role === 'werewolf' &&
+                p.alive &&
+                (p.connected || room.wolfVotes[p.id] !== undefined)
+            ).length,
             yourVote: room.wolfVotes[viewerId],
           }
         : null,
@@ -249,6 +269,8 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     guardedTarget: viewer?.role === 'guard' ? room.guardedTarget : null,
     lastGuardedTarget: viewer?.role === 'guard' ? room.lastGuardedTarget : null,
     harlotVisitedTarget: viewer?.role === 'harlot' ? room.harlotVisitedTarget : null,
+    lastHarlotVisitedTarget:
+      viewer?.role === 'harlot' ? (room.lastHarlotVisitedTarget ?? null) : null,
     nextNightStep: room.phaseStep === 'transition' ? room.nextNightStep : null,
     phaseTransition: room.phaseTransition,
     seerResult: viewer?.role === 'seer' ? viewer.seerResult : null,
@@ -265,6 +287,19 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     awaitingHunterShot: room.awaitingHunterShot === viewerId,
     hunterShotPending: !!room.awaitingHunterShot,
     hunterShotEndsAt: room.awaitingHunterShot === viewerId ? room.hunterShotEndsAt : null,
+    mayorSelectionEndsAt:
+      room.awaitingMayorSelection === viewerId ? (room.mayorSelectionEndsAt ?? null) : null,
+    seerResultEndsAt:
+      viewer?.role === 'seer' && room.seerAwaitingDismiss ? (room.seerResultEndsAt ?? null) : null,
+    roleRevealEndsAt: room.roleRevealEndsAt,
+    loversReveal:
+      room.phaseTransition === 'postArmor' && room.lovers
+        ? {
+            endsAt: room.loversRevealEndsAt,
+            ...loversRevealProgress(room),
+            youAcknowledged: room.loversAcknowledged.includes(viewerId),
+          }
+        : null,
     dayVoteResolved: room.dayVoteResolved,
     winner: localizeWinner(room.winner),
     logs,

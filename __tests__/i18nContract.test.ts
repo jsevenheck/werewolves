@@ -130,3 +130,26 @@ describe('server-to-client i18n contract', () => {
     expect(inlineErrorObjects).toEqual([]);
   });
 });
+
+describe('lobby rules panel', () => {
+  // Keys the RulesPanel builds dynamically: every role (active + Mayor), flow step and win case.
+  test('every rules text exists in English and German and covers every role', () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, '../ui-vue/src/components/panels/RulesPanel.vue'),
+      'utf8'
+    );
+    const listed = (name: string) =>
+      [
+        ...(source.match(new RegExp(`const ${name} = \\[([^\\]]+)\\]`))?.[1] ?? '').matchAll(
+          /'(\w+)'/g
+        ),
+      ].map((m) => m[1]);
+    const roles = [...listed('ACTIVE_ROLES'), 'mayor'];
+    expect(roles.sort()).toEqual([...Object.keys(en.roles), 'mayor'].sort());
+    for (const catalog of [en, de]) {
+      for (const role of roles) expect(catalog.rules.roles).toHaveProperty(role);
+      for (const step of listed('FLOW')) expect(catalog.rules.flow).toHaveProperty(step);
+      for (const win of listed('WIN')) expect(catalog.rules.win).toHaveProperty(win);
+    }
+  });
+});

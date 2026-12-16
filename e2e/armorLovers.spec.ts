@@ -86,6 +86,10 @@ test('armor can link two lovers', async ({ browser }) => {
     await armorPage.locator('#armor-form button[type="submit"]').click();
 
     await expect(host.locator('text=Two players are now Lovers.')).toBeVisible();
+    // Everyone confirms the Lovers popup (it covers the role card).
+    for (const page of pages) {
+      await page.locator('#lovers-confirm-btn').click();
+    }
     const pageByName = new Map(names.map((name, index) => [name, pages[index]]));
     const loverAPage = pageByName.get(loverAName);
     const loverBPage = pageByName.get(loverBName);
@@ -96,6 +100,89 @@ test('armor can link two lovers', async ({ browser }) => {
     await revealRoleCard(loverBPage as Page);
     await expect((loverAPage as Page).locator('.role-card')).toContainText(`Lover: ${loverBName}`);
     await expect((loverBPage as Page).locator('.role-card')).toContainText(`Lover: ${loverAName}`);
+  } finally {
+    await closeContexts(contexts);
+  }
+});
+
+test('every player gets the Lovers popup and the night waits for all confirmations', async ({
+  browser,
+}) => {
+  const names = ['Host', 'Player 2', 'Player 3', 'Player 4', 'Player 5'];
+  const { contexts, pages } = await createLobbyWithPlayers(browser, names);
+  const [host] = pages;
+
+  try {
+    await configureRoles(host, {
+      werewolf: 1,
+      seer: 0,
+      hunter: 0,
+      witch: 0,
+      armor: 1,
+      joker: 0,
+      guard: 0,
+      passiveRoles: { mayor: false },
+    });
+    await startGameAndReady(pages);
+
+    // Amor links the first two players offered.
+    let armorPage: Page | null = null;
+    await expect
+      .poll(
+        async () => {
+          for (const page of pages) {
+            if (await page.locator('#armor-form').isVisible()) armorPage = page;
+          }
+          return armorPage !== null;
+        },
+        { timeout: 15000 }
+      )
+      .toBe(true);
+    const form = (armorPage as unknown as Page).locator('#armor-form');
+    await form.locator('select[name="loverA"] option').nth(2).waitFor({ state: 'attached' });
+    const options = await form.locator('select[name="loverA"] option').allTextContents();
+    const [loverA, loverB] = [options[1].trim(), options[2].trim()];
+    await form.locator('select[name="loverA"]').selectOption({ label: loverA });
+    await form.locator('select[name="loverB"]').selectOption({ label: loverB });
+    // A keyboard user elsewhere had the focus on the language switcher before the popup.
+    const keyboardPage = pages.slice(0, -1).find((page) => page !== armorPage) as Page;
+    await keyboardPage.locator('#language-switcher-select').focus();
+    await form.locator('button[type="submit"]').click();
+
+    // Everyone gets a popup: the Lovers see their partner, the others are not in love.
+    for (const [index, page] of pages.entries()) {
+      const overlay = page.locator('#lovers-overlay');
+      await expect(overlay).toBeVisible({ timeout: 10000 });
+      const name = names[index];
+      if (name === loverA || name === loverB) {
+        const partner = name === loverA ? loverB : loverA;
+        await expect(overlay).toContainText(`You fell in love with ${partner}!`);
+      } else {
+        await expect(overlay).toContainText('You were not chosen.');
+      }
+    }
+
+    // A keyboard user starts on "Got it"; the game behind the popup is inert.
+    await expect(keyboardPage.locator('#lovers-confirm-btn')).toBeFocused();
+    await expect(keyboardPage.locator('.werewolves-root')).toHaveAttribute('inert', '');
+    await keyboardPage.keyboard.press('Enter');
+    await expect(keyboardPage.locator('#lovers-overlay')).toBeHidden();
+    await expect(keyboardPage.locator('.werewolves-root')).not.toHaveAttribute('inert', '');
+    // The focus goes back to where it was.
+    await expect(keyboardPage.locator('#language-switcher-select')).toBeFocused();
+
+    // "Got it" closes the popup; the night waits until everyone confirmed.
+    for (const page of pages.slice(0, -1).filter((page) => page !== keyboardPage)) {
+      await page.locator('#lovers-confirm-btn').click();
+      await expect(page.locator('#lovers-overlay')).toBeHidden();
+    }
+    const last = pages[pages.length - 1];
+    await last.waitForTimeout(1500);
+    await expect(last.locator('#lovers-overlay')).toBeVisible();
+    await expect(host.locator('h2:has-text("Night Phase")')).toHaveCount(0);
+
+    await last.locator('#lovers-confirm-btn').click();
+    await host.waitForSelector('h2:has-text("Night Phase")', { timeout: 10000 });
   } finally {
     await closeContexts(contexts);
   }

@@ -12,13 +12,15 @@ interface GameState {
   hunterPrompt: boolean;
   mayorPrompt: boolean;
   roleRevealPrompt: boolean;
+  loversRevealPrompt: boolean;
+  /** Set after a resume: the next snapshot decides which popups are open. */
+  resyncPrompts: boolean;
   roleVisible: boolean;
   storedSession: StoredSession | null;
   pendingVote: string | null | undefined;
   pendingMayorVote: string | undefined;
   pendingWolfVote: string | undefined;
   updateConfigTimeoutId: number | null;
-  readyButtonTimeoutId: number | null;
 }
 
 export const useGameStore = defineStore('werewolves-game', {
@@ -31,6 +33,8 @@ export const useGameStore = defineStore('werewolves-game', {
     hunterPrompt: false,
     mayorPrompt: false,
     roleRevealPrompt: false,
+    loversRevealPrompt: false,
+    resyncPrompts: false,
     roleVisible: false,
     storedSession: (() => {
       try {
@@ -43,7 +47,6 @@ export const useGameStore = defineStore('werewolves-game', {
     pendingMayorVote: undefined,
     pendingWolfVote: undefined,
     updateConfigTimeoutId: null,
-    readyButtonTimeoutId: null,
   }),
 
   getters: {
@@ -92,6 +95,7 @@ export const useGameStore = defineStore('werewolves-game', {
       this.hunterPrompt = false;
       this.mayorPrompt = false;
       this.roleRevealPrompt = false;
+      this.loversRevealPrompt = false;
       this.pendingVote = undefined;
       this.pendingMayorVote = undefined;
       this.pendingWolfVote = undefined;
@@ -100,17 +104,41 @@ export const useGameStore = defineStore('werewolves-game', {
         clearTimeout(this.updateConfigTimeoutId);
         this.updateConfigTimeoutId = null;
       }
-      if (this.readyButtonTimeoutId) {
-        clearTimeout(this.readyButtonTimeoutId);
-        this.readyButtonTimeoutId = null;
-      }
     },
 
     updateRoom(room: RoomView) {
-      // Detect transition into roleReveal phase to trigger the popup
-      const wasNotRoleReveal = this.room?.phase !== 'roleReveal';
-      if (wasNotRoleReveal && room.phase === 'roleReveal') {
+      // After a resume, follow the server snapshot in both directions: a lost
+      // confirmation reopens the popup, one made in another tab closes it.
+      const resync = this.resyncPrompts;
+      this.resyncPrompts = false;
+
+      // The role popup ends with the postReveal transition (timeout or all ready).
+      const roleOpen = room.phase === 'roleReveal' && !room.phaseTransition && !room.self?.ready;
+      if (resync) {
+        this.roleRevealPrompt = roleOpen;
+      } else if (this.room?.phase !== 'roleReveal' && roleOpen) {
+        // Entering the role reveal opens the popup.
         this.roleRevealPrompt = true;
+      }
+
+      // Amor is done: every player (not only the Lovers) gets a popup so
+      // nobody can tell from the table who was chosen.
+      const loversOpen =
+        room.phaseTransition === 'postArmor' &&
+        room.loversAssigned &&
+        !room.loversReveal?.youAcknowledged;
+      if (resync) {
+        this.loversRevealPrompt = loversOpen;
+      } else if (this.room?.phaseTransition !== 'postArmor' && loversOpen) {
+        this.loversRevealPrompt = true;
+      }
+      // A Lover left and the couple dissolved: nothing is left to confirm,
+      // also if the first night has already begun.
+      if (!room.loversAssigned) {
+        this.loversRevealPrompt = false;
+      }
+      if (room.phaseTransition === 'postReveal') {
+        this.roleRevealPrompt = false;
       }
 
       this.room = room;
@@ -133,9 +161,14 @@ export const useGameStore = defineStore('werewolves-game', {
       if (currentWolfVote !== undefined && currentWolfVote !== null) {
         this.pendingWolfVote = undefined;
       }
+      // Hide the Lovers popup once the first night's Werewolves are woken.
+      if (room.phase === 'night' && room.phaseStep === 'wolves') {
+        this.loversRevealPrompt = false;
+      }
       if (room.phase === 'lobby') {
         this.roleVisible = false;
         this.roleRevealPrompt = false;
+        this.loversRevealPrompt = false;
       }
       // Sync overlay prompts from room state
       this.hunterPrompt = !!room.awaitingHunterShot;

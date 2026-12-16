@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
 import { getPlayerName, notify } from '../utils/helpers';
@@ -30,8 +30,21 @@ const eligible = computed(() => {
   return room.value.players.filter((p) => p.alive);
 });
 
+// A revote narrows the candidates: drop a local choice that is no longer one of them.
+watch(eligible, (players) => {
+  if (selectedTarget.value && !players.some((p) => p.id === selectedTarget.value)) {
+    selectedTarget.value = '';
+    store.pendingMayorVote = undefined;
+  }
+});
+
 const submitted = computed(() => room.value?.voteState?.submitted || 0);
 const required = computed(() => room.value?.voteState?.required || 0);
+// The server only accepts ending the election early while more than half have not voted.
+// At least one vote is needed: with none there is no candidate to elect yet.
+const canEndVoteEarly = computed(
+  () => submitted.value > 0 && (required.value - submitted.value) * 2 > required.value
+);
 const isRevote = computed(() => !!room.value?.voteState?.revoteFromTie);
 const showVoteProgress = computed(() => required.value > 0 && submitted.value < required.value);
 
@@ -105,7 +118,7 @@ function endVoting() {
     </template>
     <p v-else>{{ t('mayor.deadCannotVote') }}</p>
 
-    <div v-if="isHost" class="actions host-actions">
+    <div v-if="isHost && canEndVoteEarly" class="actions host-actions">
       <button id="end-mayor-vote-btn" type="button" @click="endVoting">
         {{ t('mayor.endVoting') }}
       </button>

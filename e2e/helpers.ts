@@ -188,19 +188,16 @@ export const startGameAndReady = async (pages: Page[]) => {
   await Promise.all(
     pages.map((page) => page.waitForSelector('h2:has-text("Your Role")', { timeout: 30000 }))
   );
+  // "Got it" in the role popup marks each player ready; the game continues
+  // on its own once everyone confirmed.
   for (const page of pages) {
-    // Dismiss the role-reveal overlay if it is blocking interactions
-    const overlay = page.locator('.role-reveal-overlay');
-    if (await overlay.count()) {
-      await page.locator('.role-reveal-btn').click();
-    }
-    const readyBtn = page.locator('#ready-btn');
-    if (await readyBtn.count()) {
-      await readyBtn.click();
-    }
+    await page.locator('.role-reveal-btn').click({ timeout: 15000 });
   }
-  await host.waitForSelector('#continue-btn:not([disabled])');
-  await host.click('#continue-btn');
+  await Promise.all(
+    pages.map((page) =>
+      page.waitForSelector('h2:has-text("Your Role")', { state: 'detached', timeout: 30000 })
+    )
+  );
 };
 
 const tryClick = async (locator: Locator) => {

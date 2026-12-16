@@ -22,7 +22,7 @@ import { getRoom, getAllRooms, deleteRoom } from '../models/room';
 import { deleteSocketIndex } from '../models/player';
 import { errorResponse, localizedMessage, addLog } from '../utils/helpers';
 import { isAdminSocket } from '../utils/adminAuth';
-import { cancelPendingDisconnect } from './socketHandlers';
+import { cancelPendingDisconnect, removePlayerFromGame } from './socketHandlers';
 import {
   registerAdminObserver,
   removeAdminObserver,
@@ -73,9 +73,9 @@ function toRoomSummary(room: Room): RoomSummary {
  * Shared by `adminKickPlayer` and `hostMidGameKickPlayer`. We deliberately
  * reuse the same housekeeping the lobby `kickPlayer` performs (socket
  * disconnect, socket-index cleanup, host fallback, localized log entry) so
- * that admins never leave a half-torn-down player behind. Phase-related
- * continuations (day vote, mayor selection, hunter shot) are NOT advanced —
- * this is an admin emergency stop, not a normal "leaveRoom".
+ * that admins never leave a half-torn-down player behind. In a running game the
+ * kicked player is removed like one who left (removePlayerFromGame): Lovers,
+ * targets and prompts are cleared and votes, night steps and popups continue.
  *
  * Returns the removed player, or null if the target did not exist.
  */
@@ -101,12 +101,25 @@ function kickPlayerFromRoom(
       targetSocket.disconnect(true);
     }
   }
-  delete room.players[targetId];
+  const hostWasTarget = room.hostId === targetId;
+  // The owner (isHost) keeps the right to reclaim the host role when only an
+  // acting stand-in host is kicked; removePlayerFromGame already picked a new
+  // acting host in that case.
+  const ownerWasTarget = target.isHost;
+  if (removePlayerFromGame(io, room, targetId)) {
+    // The kick emptied the room; it is already torn down.
+    if (hostWasTarget) room.hostId = null;
+    return true;
+  }
   // If we just removed the host, hand off to whoever is still connected.
   // We also clear the previous host's `isHost` flag and set it on the
   // fallback, so `player.isHost` stays consistent with `room.hostId`.
-  if (room.hostId === targetId) {
-    const fallback = Object.values(room.players).find((p) => p.connected);
+  if (hostWasTarget && ownerWasTarget) {
+    // removePlayerFromGame may already have picked a connected fallback host.
+    const current = room.hostId ? room.players[room.hostId] : undefined;
+    const fallback = current?.connected
+      ? current
+      : Object.values(room.players).find((p) => p.connected);
     // Clear the flag on every remaining player first to avoid stale
     // `isHost = true` on the previous host (if they were tracked by id).
     for (const p of Object.values(room.players)) {
@@ -208,7 +221,6 @@ function setupAdminSocketHandlers(
     // Skip broadcasts if the kick emptied and deleted the room.
     if (!roomDeleted) {
       broadcastRoom(room, io);
-      broadcastRoomToAdmins(room, io, getAdminObserversForRoom(room.code));
     }
   });
 
@@ -237,7 +249,6 @@ function setupAdminSocketHandlers(
     cb?.({ ok: true });
     if (!roomDeleted) {
       broadcastRoom(room, io);
-      broadcastRoomToAdmins(room, io, getAdminObserversForRoom(room.code));
     }
   });
 

@@ -30,6 +30,7 @@ function startMayorSelection(
     clearTimeout(room.mayorSelectionTimer);
     room.mayorSelectionTimer = null;
   }
+  room.mayorSelectionEndsAt = Date.now() + MAYOR_SELECTION_TIMEOUT_MS;
 
   const dyingMayor = room.players[dyingMayorId];
   const socket = io && dyingMayor?.socketId && io.sockets?.get(dyingMayor.socketId);
@@ -94,13 +95,20 @@ function startNextMayorSelection(
   broadcastRoom: (room: Room) => void,
   io?: Namespace<ClientToServerEvents, ServerToClientEvents>
 ) {
+  // Hunter shots come first: their completion starts the succession.
   if (
+    room.awaitingHunterShot ||
     room.awaitingMayorSelection ||
     !room.mayorSelectionQueue ||
     !room.mayorSelectionQueue.length
   ) {
     return false;
   }
+  // Decide the game first when the new Mayor cannot change the outcome (e.g. all
+  // Werewolves are dead). checkWinners treats a pending succession as village
+  // counterplay, so a parity the Mayor could still break keeps the game going.
+  checkWinners(room);
+  if (room.winner) return false;
   const nextId = shiftNextValidMayorSelector(room);
   if (!nextId) {
     return false;
@@ -152,6 +160,13 @@ function tryResolveMayorVote(
     }
     const everyoneVoted = alivePlayers.every((p) => room.voteState.votes[p.id] !== undefined);
     if (!everyoneVoted) return false;
+  } else {
+    // Same rule as the day vote: the host may only end the election early while more
+    // than half of the living players have not voted (they could still change the result).
+    const missingVotes = alivePlayers.filter(
+      (p) => room.voteState.votes[p.id] === undefined
+    ).length;
+    if (missingVotes > 0 && missingVotes <= alivePlayers.length / 2) return false;
   }
 
   const votes = Object.values(room.voteState.votes);

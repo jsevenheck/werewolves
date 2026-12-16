@@ -2,7 +2,7 @@ import type { Namespace } from 'socket.io';
 import { addLog, clearRoomTimers, getPlayerRoleLabel, localizedMessage } from '../utils/helpers';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
 import type { Room } from '../../../core/src/types';
-import { queueDeath, resolveDeaths } from './deathManager';
+import { checkWinners, queueDeath, resolveDeaths } from './deathManager';
 
 function tryResolveDayVote(
   room: Room,
@@ -69,9 +69,8 @@ function tryResolveDayVote(
   // If the day-vote tally is tied and the mayor voted for one of the
   // tied candidates, the mayor's vote counts DOUBLE — i.e. their chosen
   // candidate gets +1 extra vote — instead of acting as an outright
-  // tiebreaker. This means the mayor can lift their candidate out of a
-  // tie, but if even the doubled tally does not reach a simple majority
-  // the day is still skipped.
+  // tiebreaker. A tie the mayor breaks this way eliminates their candidate
+  // even without a simple majority (see below); if it still ties, revote.
   const mayorAlive = room.mayorId && room.players[room.mayorId]?.alive;
   const mayorVote = mayorAlive ? room.voteState.votes[room.mayorId!] : undefined;
 
@@ -88,6 +87,8 @@ function tryResolveDayVote(
     room.lastDayMessage = 'No one was eliminated.';
     room.lastDayMessageI18n = localizedMessage('server.dayResults.noElimination');
     room.dayVoteResolved = true;
+    // The night comes next now, which can already decide one against one.
+    checkWinners(room);
     broadcastRoom(room);
     return true;
   }
@@ -110,6 +111,8 @@ function tryResolveDayVote(
     room.lastDayMessage = 'No one was eliminated.';
     room.lastDayMessageI18n = localizedMessage('server.dayResults.noElimination');
     room.dayVoteResolved = true;
+    // The night comes next now, which can already decide one against one.
+    checkWinners(room);
     broadcastRoom(room);
     return true;
   }
@@ -128,17 +131,8 @@ function tryResolveDayVote(
   if (!newTop) return true;
   const tied = workingEntries.filter(([, count]) => count === newTop[1]).map(([id]) => id);
   if (tied.length > 1) {
-    // Tie persists (e.g. 3-way tie becomes 2-way tie, or 2-way tie stays
-    // tied because the mayor did not vote for either tied candidate).
-    if (mayorDoubled) {
-      addLog(
-        room,
-        `Vote still tied after Mayor's doubled vote.`,
-        `Vote still tied after Mayor's doubled vote.`,
-        localizedMessage('server.logs.voteStillTiedAfterMayorDouble'),
-        localizedMessage('server.logs.voteStillTiedAfterMayorDouble')
-      );
-    }
+    // Tie persists: the Mayor did not vote for a tied candidate (after a doubled
+    // Mayor vote the top is always unique).
     if (!room.voteState.revoteFromTie) {
       room.voteState.revoteFromTie = tied;
       room.voteState.votes = {};
@@ -176,11 +170,13 @@ function tryResolveDayVote(
   // Require a simple majority of the non-abstaining votes; explicit
   // abstentions do not count toward either side of that majority. Early
   // resolution only permits a strict majority of missing votes to be treated
-  // as abstentions; it never waives the majority requirement.
+  // as abstentions. Only a tie broken by the Mayor waives the majority.
   // A 2-1-1 result therefore eliminates the 2-vote leader: two of the
   // three counted votes form a simple majority.
+  // A tie broken by the Mayor's doubled vote is decided by the Mayor: their
+  // candidate goes even without a majority (2-2-2 + Mayor = 3-2-2).
   const majorityThreshold = Math.floor(countedVotes.length / 2) + 1;
-  if (newTop[1] < majorityThreshold) {
+  if (!mayorDoubled && newTop[1] < majorityThreshold) {
     addLog(
       room,
       'Vote skipped. No one eliminated.',
@@ -192,6 +188,8 @@ function tryResolveDayVote(
     room.lastDayMessage = 'No one was eliminated.';
     room.lastDayMessageI18n = localizedMessage('server.dayResults.noElimination');
     room.dayVoteResolved = true;
+    // The night comes next now, which can already decide one against one.
+    checkWinners(room);
     broadcastRoom(room);
     return true;
   }
@@ -230,11 +228,8 @@ function resolveDayKill(
     localizedMessage('server.logs.votedOut', { name: target.name, role: target.role ?? 'villager' })
   );
   if (target.role === 'joker') {
-    // Process joker's death properly so lover heartbreak triggers
-    queueDeath(room, targetId, 'executed by vote');
-    resolveDeaths(room, 'day', broadcastRoom, io);
-    // After resolving deaths (including potential lover heartbreak),
-    // set joker as winner. The game ends regardless of other deaths.
+    // Decide the game first so lover heartbreak cannot briefly award another
+    // team or open Hunter/Mayor prompts; resolveDeaths still records deaths.
     room.awaitingHunterShot = null;
     room.hunterShotQueue = [];
     room.awaitingMayorSelection = null;
@@ -245,8 +240,6 @@ function resolveDayKill(
     room.nextNightStep = null;
     room.phaseTransition = null;
     clearRoomTimers(room);
-    broadcastRoom(room);
-    return;
   }
   queueDeath(room, targetId, 'executed by vote');
   resolveDeaths(room, 'day', broadcastRoom, io);

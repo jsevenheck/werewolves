@@ -1,5 +1,5 @@
 import type { Namespace } from 'socket.io';
-import { NIGHT_RESOLVE_DELAY_MS } from '../config/constants';
+import { NIGHT_RESOLVE_DELAY_MS, SEER_RESULT_TIMEOUT_MS } from '../config/constants';
 import { scheduleNightStep, schedulePhaseTransition } from './phaseManager';
 import { addLog, localizedMessage } from '../utils/helpers';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
@@ -9,19 +9,22 @@ import { queueDeath, resolveDeaths } from './deathManager';
 function tryFinalizeWolfVote(
   room: Room,
   broadcastRoom: (room: Room) => void,
-  io: Namespace<ClientToServerEvents, ServerToClientEvents>,
-  options: { allowNoKill?: boolean } = {}
+  io: Namespace<ClientToServerEvents, ServerToClientEvents>
 ): boolean {
   const wolves = Object.values(room.players).filter((p) => p.role === 'werewolf' && p.alive);
   if (!wolves.length) {
     scheduleNightStep(room, 'seer', broadcastRoom, io);
     return true;
   }
-  const pending = wolves.some((wolf) => room.wolfVotes[wolf.id] === undefined);
-  if (pending) return false;
+  // A disconnected Werewolf does not block the others, as long as one voted;
+  // with no vote at all (e.g. the only Werewolf is offline) the host decides.
+  const pending = wolves.some((wolf) => wolf.connected && room.wolfVotes[wolf.id] === undefined);
+  const anyVote = wolves.some((wolf) => room.wolfVotes[wolf.id] !== undefined);
+  if (pending || !anyVote) return false;
   const tally: Record<string, number> = {};
   Object.values(room.wolfVotes).forEach((targetId) => {
-    if (!targetId) return;
+    // Only living players can be attacked (a target may have left meanwhile).
+    if (!targetId || !room.players[targetId]?.alive) return;
     tally[targetId] = (tally[targetId] || 0) + 1;
   });
   let chosen: string | null = null;
@@ -39,7 +42,8 @@ function tryFinalizeWolfVote(
   if (tied.length > 1) {
     chosen = tied[Math.floor(Math.random() * tied.length)] ?? null;
   }
-  if (!chosen && options.allowNoKill) {
+  // Only after a host skip without any vote (all null) or when every target is gone.
+  if (!chosen) {
     room.wolfTarget = null;
     addLog(
       room,
@@ -51,15 +55,6 @@ function tryFinalizeWolfVote(
     );
     scheduleNightStep(room, 'seer', broadcastRoom, io);
     return true;
-  }
-  if (!chosen && wolves.length) {
-    const aliveNonWolves = Object.values(room.players).filter(
-      (p) => p.alive && p.role !== 'werewolf'
-    );
-    if (aliveNonWolves.length) {
-      const pick = aliveNonWolves[Math.floor(Math.random() * aliveNonWolves.length)];
-      if (pick) chosen = pick.id;
-    }
   }
   room.wolfTarget = chosen;
   const wolfTargetName = chosen ? (room.players[chosen]?.name ?? null) : null;
@@ -75,6 +70,24 @@ function tryFinalizeWolfVote(
   }
   scheduleNightStep(room, 'seer', broadcastRoom, io);
   return true;
+}
+
+/** The Seer's result popup closes by itself after 30s, so the night never waits forever. */
+function startSeerResultTimer(
+  room: Room,
+  broadcastRoom: (room: Room) => void,
+  io: Namespace<ClientToServerEvents, ServerToClientEvents>
+) {
+  if (room.seerResultTimer) clearTimeout(room.seerResultTimer);
+  room.seerResultEndsAt = Date.now() + SEER_RESULT_TIMEOUT_MS;
+  room.seerResultTimer = setTimeout(() => {
+    room.seerResultTimer = null;
+    room.seerResultEndsAt = null;
+    if (room.phase !== 'night' || room.phaseStep !== 'seer' || !room.seerAwaitingDismiss) return;
+    room.seerAwaitingDismiss = false;
+    advanceNightStep(room, broadcastRoom, io);
+  }, SEER_RESULT_TIMEOUT_MS);
+  room.seerResultTimer.unref?.();
 }
 
 function advanceNightStep(
@@ -204,23 +217,26 @@ function resolveNight(
   broadcastRoom: (room: Room) => void,
   io: Namespace<ClientToServerEvents, ServerToClientEvents>
 ) {
-  // Determine if wolf kill succeeds (blocked by heal OR guard)
-  const wolfKillSucceeds =
-    room.wolfTarget &&
-    room.healedTarget !== room.wolfTarget &&
-    room.guardedTarget !== room.wolfTarget;
+  // A Harlot who visited someone else is not at home: the Werewolves miss her.
+  const harlot = Object.values(room.players).find((p) => p.role === 'harlot' && p.alive);
+  const harlotAway =
+    !!harlot && !!room.harlotVisitedTarget && room.harlotVisitedTarget !== harlot.id;
+  const wolfTargetAway = harlotAway && room.wolfTarget === harlot?.id;
 
-  // Wolf kill - blocked by heal OR guard
+  // Wolf kill - blocked by heal, guard, or an empty house
+  const wolfKillSucceeds =
+    !!room.wolfTarget &&
+    room.healedTarget !== room.wolfTarget &&
+    room.guardedTarget !== room.wolfTarget &&
+    !wolfTargetAway;
+
   if (wolfKillSucceeds && room.wolfTarget) {
     queueDeath(room, room.wolfTarget, 'eaten by Werewolves');
   }
 
   // Harlot additional death: if wolves killed the player the harlot visited, harlot dies too
-  if (wolfKillSucceeds && room.harlotVisitedTarget === room.wolfTarget) {
-    const harlot = Object.values(room.players).find((p) => p.role === 'harlot' && p.alive);
-    if (harlot) {
-      queueDeath(room, harlot.id, 'caught visiting the victim');
-    }
+  if (wolfKillSucceeds && harlotAway && harlot && room.harlotVisitedTarget === room.wolfTarget) {
+    queueDeath(room, harlot.id, 'caught visiting the victim');
   }
 
   // Poison - intentionally blocked by guard protection.
@@ -251,4 +267,10 @@ function resolveNight(
   }
 }
 
-export { tryFinalizeWolfVote, advanceNightStep, handleWitchDecision, resolveNight };
+export {
+  tryFinalizeWolfVote,
+  advanceNightStep,
+  startSeerResultTimer,
+  handleWitchDecision,
+  resolveNight,
+};

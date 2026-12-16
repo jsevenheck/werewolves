@@ -45,10 +45,7 @@ const isWolf = computed(
   () => room.value?.phaseStep === 'wolves' && self.value?.role === 'werewolf' && self.value.alive
 );
 const wolfIds = computed(() => room.value?.wolfIds || []);
-const votesCast = computed(
-  () =>
-    Object.values(room.value?.wolfVotes || {}).filter((v) => v !== undefined && v !== null).length
-);
+const wolfVoteState = computed(() => room.value?.wolfVoteState);
 const aliveTargets = computed(() =>
   (room.value?.players ?? []).filter((p) => p.alive && !wolfIds.value.includes(p.id))
 );
@@ -121,8 +118,15 @@ const lastProtectedName = computed(() =>
 const isHarlot = computed(
   () => room.value?.phaseStep === 'harlot' && self.value?.role === 'harlot' && self.value.alive
 );
+// The Harlot may pick herself to stay at home, but not last night's host again.
+const lastHarlotVisitedTarget = computed(() => room.value?.lastHarlotVisitedTarget || null);
 const harlotTargets = computed(() =>
-  (room.value?.players ?? []).filter((p) => p.alive && p.id !== playerId.value)
+  (room.value?.players ?? []).filter((p) => p.alive && p.id !== lastHarlotVisitedTarget.value)
+);
+const lastVisitedName = computed(() =>
+  lastHarlotVisitedTarget.value && room.value
+    ? getPlayerName(room.value, lastHarlotVisitedTarget.value, t('common.unknown'))
+    : null
 );
 
 const showHostSkip = computed(
@@ -357,7 +361,10 @@ watch(
           <button type="submit">{{ t('common.submitVote') }}</button>
         </template>
         <small>{{
-          t('common.votesSubmitted', { submitted: votesCast, required: wolfIds.length || 1 })
+          t('common.votesSubmitted', {
+            submitted: wolfVoteState?.submitted ?? 0,
+            required: wolfVoteState?.required || 1,
+          })
         }}</small>
       </form>
     </template>
@@ -452,12 +459,15 @@ watch(
     <template v-else-if="isHarlot">
       <form id="harlot-form" class="actions" @submit.prevent="submitHarlotVisit">
         <p>{{ t('night.harlotPrompt') }}</p>
+        <p v-if="lastVisitedName">{{ t('night.lastVisited', { name: lastVisitedName }) }}</p>
         <label>
           <span>{{ t('night.visitPlayer') }}</span>
           <select v-model="harlotTarget" name="target" required>
             <option value="">{{ t('common.selectTarget') }}</option>
             <option v-for="player in harlotTargets" :key="player.id" :value="player.id">
-              {{ player.name }}
+              {{
+                player.id === playerId ? t('night.stayHome', { name: player.name }) : player.name
+              }}
             </option>
           </select>
         </label>

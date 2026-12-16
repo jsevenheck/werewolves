@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import {
   closeContexts,
   configureRoles,
@@ -27,6 +27,10 @@ test('host can skip armor selection', async ({ browser }) => {
     await host.waitForSelector('#skip-armor', { timeout: 15000 });
     await host.click('#skip-armor');
     await host.waitForSelector('h2:has-text("Night Phase")', { timeout: 15000 });
+    // Without Lovers nobody gets a Lovers popup.
+    for (const page of pages) {
+      await expect(page.locator('#lovers-overlay')).toHaveCount(0);
+    }
   } finally {
     await closeContexts(contexts);
   }

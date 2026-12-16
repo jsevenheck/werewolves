@@ -1,6 +1,7 @@
 export type Role =
   'werewolf' | 'seer' | 'hunter' | 'witch' | 'armor' | 'joker' | 'guard' | 'harlot' | 'villager';
-export type Team = 'wolves' | 'village' | 'neutral' | 'joker';
+// 'joker', 'lovers' and 'draw' only appear as a game result (Winner.team).
+export type Team = 'wolves' | 'village' | 'neutral' | 'joker' | 'lovers' | 'draw';
 export type Phase = 'lobby' | 'roleReveal' | 'mayor' | 'armor' | 'night' | 'day' | 'ended';
 export type NightStep =
   'wolves' | 'seer' | 'witch' | 'guard' | 'harlot' | 'resolve' | 'transition' | null;
@@ -105,6 +106,8 @@ export interface NightDeathAnnouncement {
 
 export interface Winner {
   team: Team;
+  /** Wins together with `team`: the Lovers of a mixed couple in a village win. */
+  coWinner?: 'lovers';
   reason: string;
   reasonMessage?: LocalizedMessage | null;
 }
@@ -139,6 +142,8 @@ export interface Room {
   lastGuardedTarget: string | null;
   guardActed: boolean;
   harlotVisitedTarget: string | null;
+  // Player the Harlot visited last night (not herself), for the "not twice in a row" rule.
+  lastHarlotVisitedTarget?: string | null;
   harlotActed: boolean;
   voteState: VoteState;
   pendingDeaths: PendingDeath[];
@@ -156,12 +161,19 @@ export interface Room {
   phaseTimer: NodeJS.Timeout | null;
   hunterShotTimer: NodeJS.Timeout | null;
   hunterShotEndsAt: number | null;
+  /** Closes the Seer's result popup after SEER_RESULT_TIMEOUT_MS. */
+  seerResultTimer?: NodeJS.Timeout | null;
+  /** When the Seer's result popup times out (ms), or null. */
+  seerResultEndsAt?: number | null;
+  /** When the dying Mayor's succession times out (ms), or null. */
+  mayorSelectionEndsAt?: number | null;
   hunterShotQueue: string[];
-  /**
-   * Tracks a Werewolf hit during the current unresolved Hunter/death chain.
-   * It is cleared once that chain finishes or a new game/night begins.
-   */
-  finalHunterShotAtWerewolf?: boolean;
+  /** When the role popup at game start times out (ms), or null. */
+  roleRevealEndsAt: number | null;
+  /** Players who confirmed the Lovers popup during postArmor. */
+  loversAcknowledged: string[];
+  /** When the postArmor Lovers popup times out (ms), or null. */
+  loversRevealEndsAt: number | null;
   createdAt: number;
   lastActivityAt: number;
 }
@@ -232,6 +244,8 @@ export interface RoomView {
   guardedTarget: string | null;
   lastGuardedTarget: string | null;
   harlotVisitedTarget: string | null;
+  // Player the Harlot visited last night (not herself), for the "not twice in a row" rule.
+  lastHarlotVisitedTarget?: string | null;
   nextNightStep: NightStep;
   phaseTransition: PhaseTransition;
   seerResult: SeerResult | null;
@@ -243,6 +257,19 @@ export interface RoomView {
   awaitingHunterShot: boolean;
   hunterShotPending: boolean;
   hunterShotEndsAt: number | null;
+  /** Only sent to the dying Mayor who must pick a successor. */
+  mayorSelectionEndsAt?: number | null;
+  /** Only sent to the Seer while their result popup is open. */
+  seerResultEndsAt?: number | null;
+  /** When the role popup at game start times out (ms), or null. */
+  roleRevealEndsAt: number | null;
+  /** Lovers popup progress while postArmor waits for confirmations. */
+  loversReveal: {
+    endsAt: number | null;
+    acknowledged: number;
+    required: number;
+    youAcknowledged: boolean;
+  } | null;
   dayVoteResolved: boolean;
   winner: Winner | null;
   logs: RoomViewLog[];

@@ -12,7 +12,7 @@ interface Props {
 
 const props = defineProps<Props>();
 const store = useGameStore();
-const { t, localizeMessage, roleName, teamName } = useGameI18n();
+const { t, localizeMessage, roleName, winnerName } = useGameI18n();
 const { room, playerId } = storeToRefs(store);
 
 const self = computed(() => room.value?.self || null);
@@ -39,7 +39,7 @@ function restartGame() {
     <h2>{{ t('gameOver.title') }}</h2>
     <p>{{ localizeMessage(winner.reasonMessage, winner.reason) }}</p>
     <p>
-      <strong>{{ t('gameOver.winner') }}</strong> {{ teamName(winner.team) }}
+      <strong>{{ t('gameOver.winner') }}</strong> {{ winnerName(winner) }}
     </p>
     <button v-if="isHost" id="restart-btn" type="button" @click="restartGame">
       {{ t('gameOver.returnToLobby') }}

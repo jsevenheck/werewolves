@@ -64,6 +64,9 @@ const makeRoom = (): Room => ({
   hunterShotTimer: null,
   hunterShotEndsAt: null,
   hunterShotQueue: [],
+  roleRevealEndsAt: null,
+  loversAcknowledged: [],
+  loversRevealEndsAt: null,
   lastNightDeaths: [],
   lastDayDeaths: [],
   lastDayMessage: null,
@@ -108,6 +111,22 @@ describe('nightManager', () => {
     expect(room.wolfTarget).toBe('v1');
     expect(scheduleNightStep).toHaveBeenCalledWith(room, 'seer', expect.any(Function), undefined);
     randomSpy.mockRestore();
+  });
+
+  test('tryFinalizeWolfVote never targets a player who is gone', () => {
+    const room = makeRoom();
+    room.players = {
+      w1: buildPlayer({ id: 'w1', role: 'werewolf', team: 'wolves', alive: true }),
+      w2: buildPlayer({ id: 'w2', role: 'werewolf', team: 'wolves', alive: true }),
+      v1: buildPlayer({ id: 'v1', role: 'villager', team: 'village', alive: true }),
+    };
+    // w1 voted for a player who has left; w2's vote was cleared by a host skip.
+    room.wolfVotes = { w1: 'gone', w2: null };
+
+    tryFinalizeWolfVote(room, vi.fn(), undefined as never);
+
+    // No random victim any more: without a valid vote nobody is attacked.
+    expect(room.wolfTarget).toBeNull();
   });
 
   test('tryFinalizeWolfVote advances when no wolves are alive', () => {
@@ -337,7 +356,25 @@ describe('nightManager', () => {
       expect(queueDeath).not.toHaveBeenCalledWith(room, 'h1', expect.any(String));
     });
 
-    test('harlot dies when attacked directly by wolves', () => {
+    // Owner's rule: visiting a Werewolf is harmless (unlike the English variants).
+    test('harlot survives visiting a werewolf', () => {
+      const room = makeRoom();
+      room.phaseStep = 'resolve';
+      room.wolfTarget = 'v1';
+      room.harlotVisitedTarget = 'w1';
+      room.players = {
+        v1: buildPlayer({ id: 'v1', role: 'villager', team: 'village', alive: true }),
+        w1: buildPlayer({ id: 'w1', role: 'werewolf', team: 'wolves', alive: true }),
+        h1: buildPlayer({ id: 'h1', role: 'harlot', team: 'village', alive: true }),
+      };
+
+      resolveNight(room, vi.fn(), undefined as never);
+
+      expect(queueDeath).toHaveBeenCalledWith(room, 'v1', 'eaten by Werewolves');
+      expect(queueDeath).not.toHaveBeenCalledWith(room, 'h1', expect.any(String));
+    });
+
+    test('harlot survives a direct wolf attack while away visiting someone', () => {
       const room = makeRoom();
       room.phaseStep = 'resolve';
       room.wolfTarget = 'h1';
@@ -349,9 +386,40 @@ describe('nightManager', () => {
 
       resolveNight(room, vi.fn(), undefined as never);
 
+      // Not at home: the Werewolves find an empty house and nobody dies.
+      expect(queueDeath).not.toHaveBeenCalled();
+    });
+
+    test('harlot who stays home dies when attacked by wolves', () => {
+      const room = makeRoom();
+      room.phaseStep = 'resolve';
+      room.wolfTarget = 'h1';
+      room.harlotVisitedTarget = 'h1';
+      room.players = {
+        h1: buildPlayer({ id: 'h1', role: 'harlot', team: 'village', alive: true }),
+      };
+
+      resolveNight(room, vi.fn(), undefined as never);
+
       expect(queueDeath).toHaveBeenCalledWith(room, 'h1', 'eaten by Werewolves');
-      // Should not trigger "caught visiting" because harlot didn't visit the wolf victim
       expect(queueDeath).not.toHaveBeenCalledWith(room, 'h1', 'caught visiting the victim');
+    });
+
+    test('harlot away from home can still be poisoned by the Witch', () => {
+      const room = makeRoom();
+      room.phaseStep = 'resolve';
+      room.wolfTarget = 'v1';
+      room.poisonTarget = 'h1';
+      room.harlotVisitedTarget = 'v2';
+      room.players = {
+        v1: buildPlayer({ id: 'v1', role: 'villager', team: 'village', alive: true }),
+        v2: buildPlayer({ id: 'v2', role: 'villager', team: 'village', alive: true }),
+        h1: buildPlayer({ id: 'h1', role: 'harlot', team: 'village', alive: true }),
+      };
+
+      resolveNight(room, vi.fn(), undefined as never);
+
+      expect(queueDeath).toHaveBeenCalledWith(room, 'h1', 'poisoned by Witch');
     });
 
     test('harlot survives when wolf kill is prevented by guard', () => {

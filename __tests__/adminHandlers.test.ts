@@ -75,6 +75,31 @@ function makeSocket(id: string, admin = false) {
   return { handlers, socket };
 }
 
+// A running game that stays open after one villager is removed.
+function withRunningGame(room: Room): Room {
+  const base = room.players.host;
+  room.players.host.role = 'villager';
+  room.players.host.team = 'village';
+  room.players.target.role = 'villager';
+  room.players.target.team = 'village';
+  for (const [id, role] of [
+    ['w', 'werewolf'],
+    ['v1', 'villager'],
+    ['v2', 'villager'],
+  ] as const) {
+    room.players[id] = {
+      ...base,
+      id,
+      name: id,
+      role,
+      team: role === 'werewolf' ? 'wolves' : 'village',
+      socketId: null,
+      isHost: false,
+    };
+  }
+  return room;
+}
+
 function makeRoom(overrides: Partial<Room> = {}): Room {
   const now = Date.now();
   return {
@@ -260,10 +285,12 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
   });
 
   test('kicks a player during night phase', () => {
-    room = makeRoom({
-      phase: 'night',
-      phaseStep: 'wolves',
-    });
+    room = withRunningGame(
+      makeRoom({
+        phase: 'night',
+        phaseStep: 'wolves',
+      })
+    );
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
     const targetSocket = { disconnect: vi.fn() };
@@ -280,7 +307,7 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
   });
 
   test('kicks a player during day phase', () => {
-    room = makeRoom({ phase: 'day', dayCount: 1 });
+    room = withRunningGame(makeRoom({ phase: 'day', dayCount: 1 }));
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
     sockets.set('socket-target', { disconnect: vi.fn() });
@@ -301,6 +328,43 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
   // target was still in room.players) and contradicted the documented
   // intent, so it was removed. An emptied room is left with hostId = null
   // and reaped by idle-room cleanup.
+  test("kicking the acting stand-in host keeps the offline owner's reclaim right", () => {
+    room = withRunningGame(makeRoom({ phase: 'day', dayCount: 1 }));
+    // The owner ('host') is offline; 'target' acts as host meanwhile.
+    room.players.host.connected = false;
+    room.hostId = 'target';
+    (roomsModule.getRoom as Mock).mockReturnValue(room);
+    const { io, sockets } = makeIo();
+    sockets.set('socket-target', { disconnect: vi.fn() });
+
+    const { handlers, socket } = makeSocket('socket-admin', true);
+    setupAdminSocketHandlers(io, socket);
+    handlers.adminKickPlayer({ roomCode: 'ABCD', targetId: 'target' }, vi.fn());
+
+    expect(room.players.host.isHost).toBe(true);
+    expect(room.hostId).not.toBe('target');
+    expect(room.players[room.hostId as string]?.connected).toBe(true);
+  });
+
+  test('kicking a Lover dissolves the couple like leaving the game', () => {
+    room = withRunningGame(makeRoom({ phase: 'night', phaseStep: 'witch' }));
+    room.lovers = { aId: 'target', bId: 'v1' };
+    room.wolfTarget = 'target';
+    room.mayorId = 'target';
+    (roomsModule.getRoom as Mock).mockReturnValue(room);
+    const { io, sockets } = makeIo();
+    sockets.set('socket-target', { disconnect: vi.fn() });
+
+    const { handlers, socket } = makeSocket('socket-admin', true);
+    setupAdminSocketHandlers(io, socket);
+    handlers.adminKickPlayer({ roomCode: 'ABCD', targetId: 'target' }, vi.fn());
+
+    expect(room.players.target).toBeUndefined();
+    expect(room.lovers).toBeNull();
+    expect(room.wolfTarget).toBeNull();
+    expect(room.mayorId).toBeNull();
+  });
+
   test('admin override can kick the last remaining player', () => {
     room = makeRoom();
     // Remove the non-host player so only the host remains.
@@ -396,7 +460,7 @@ describe('setupAdminSocketHandlers — hostMidGameKickPlayer', () => {
   });
 
   test('kicks a player mid-game when caller is admin + host', () => {
-    room = makeRoom({ phase: 'night', phaseStep: 'wolves' });
+    room = withRunningGame(makeRoom({ phase: 'night', phaseStep: 'wolves' }));
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
     sockets.set('socket-target', { disconnect: vi.fn() });

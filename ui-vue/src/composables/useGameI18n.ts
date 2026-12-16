@@ -1,5 +1,13 @@
 import { useI18n } from 'vue-i18n';
-import type { LocalizedMessage, NightStep, Phase, Role, RoomView, Team } from '@shared/types';
+import type {
+  LocalizedMessage,
+  NightStep,
+  Phase,
+  Role,
+  RoomView,
+  Team,
+  Winner,
+} from '@shared/types';
 import type { ErrorResponse } from '@shared/events';
 
 const DEATH_REASON_KEYS: Record<string, string> = {
@@ -57,6 +65,15 @@ export function useGameI18n() {
     return t(`teams.${team}`, team);
   }
 
+  /** "Village", or "Village and Lovers" for a shared win. */
+  function winnerName(winner: Pick<Winner, 'team' | 'coWinner'>): string {
+    if (!winner.coWinner) return teamName(winner.team);
+    return t('gameOver.coWinners', {
+      first: teamName(winner.team),
+      second: teamName(winner.coWinner),
+    });
+  }
+
   function phaseName(phase: Phase | string | null | undefined): string {
     if (!phase) return t('common.unknown');
     return t(`phases.${phase}`, phase);
@@ -106,6 +123,7 @@ export function useGameI18n() {
     roleDescription,
     passiveRoleName,
     teamName,
+    winnerName,
     phaseName,
     nightStepName,
     seerResultLabel,

@@ -10,6 +10,9 @@ Roles can be **active** (with night/day actions like Seer, Witch) or **passive**
 - Add localized role name/description keys in `ui-vue/src/i18n/messages/en.ts` and
   `ui-vue/src/i18n/messages/de.ts` under `roles.<roleId>`.
   Keep purely presentational metadata (e.g., color) in `ui-vue/src/utils/roleDetails.ts` if needed.
+- Explain the role for players in the lobby rules: add `rules.roles.<roleId>` (EN + DE) and
+  the role id to `ACTIVE_ROLES` in `ui-vue/src/components/panels/RulesPanel.vue` (a passive
+  role gets its own entry there). `__tests__/i18nContract.test.ts` fails if a role is missing.
 - Update server flow (managers + handlers) for actions, win/lose, and validation.
 - Update client UI + interaction for the role's actions.
 - Ensure role-specific data is only broadcast to allowed players in `server/src/managers/broadcastManager.ts`.
@@ -165,16 +168,17 @@ Goal: the Guard picks a player at night to protect from wolves for that night.
 2. Room state
    - `server/src/models/room.ts`: add `guardedTarget: string | null` and reset it on round start.
 3. Night flow
-   - `server/src/managers/phaseManager.ts`: insert the guard step (e.g., wolves -> guard -> seer -> witch -> resolve).
+   - `server/src/managers/phaseManager.ts`: insert the guard step (`resolveNightStep`; the current order is
+     wolves -> seer -> witch -> guard -> harlot -> resolve, a step without a living role is skipped).
    - `server/src/managers/nightManager.ts`: store `guardedTarget` and skip wolf kill if it matches.
 4. Events + handlers
-   - `core/src/events.ts`: add `submitGuard` payload.
+   - `core/src/events.ts`: add the `submitGuardProtection` payload.
    - `server/src/handlers/socketHandlers.ts`: validate and apply guard choice.
 5. Broadcast
    - `server/src/managers/broadcastManager.ts`: only the Guard should see `guardedTarget`.
 6. Client UI
    - `ui-vue/src/components/NightPhase.vue`: render the Guard selection form on the `guard` step.
-   - `ui-vue/src/components/NightPhase.vue`: emit `submitGuard`.
+   - `ui-vue/src/components/NightPhase.vue`: emit `submitGuardProtection`.
 7. Audio (optional)
    - Add matching bundled `night_guard.mp3` files under
      `ui-vue/src/assets/audio/en/` and `de/`, plus the reviewed German script.
@@ -229,12 +233,17 @@ If your role introduces a **new death reason** string (passed to
 - `DEFAULT_ROLE_CONFIG` must match `RoleConfig`, otherwise lobby validation breaks.
 - `validateCounts` in `server/src/managers/roleManager.ts` may need updates if your role has minimums.
 - `assignRoles` in `server/src/managers/roleManager.ts` is the place to initialize any per-role player state you add.
-- Be careful with visibility in `broadcastManager`: private info must not leak to other roles.
+- Be careful with visibility in `broadcastManager`: private info must not leak to other roles
+  (also strip it in `buildAdminRoomView` for admin observers).
+- Per-room state that points at a player (targets, locks) must be cleared in
+  `removePlayerFromGame` (`server/src/handlers/socketHandlers.ts`) when that player leaves or is
+  kicked, and a pending action of the departed player must not block the night.
 - If you add a new phase or transition, also update `Phase`/`PhaseTransition` and narrator handling.
 
 ## Tests and Docs
 
 - Update tests with role lists or config changes, e.g. `__tests__/roleManager.test.ts`, `__tests__/phaseManager.test.ts`, `__tests__/nightManager.test.ts`, `__tests__/socketHandlers.test.ts`.
-- Update specs: `docs/spec.md`.
+- Update specs: `docs/spec.md`; if the role changes who wins, also `docs/win-conditions.md`
+  (and its example matrix in `__tests__/winConditions.test.ts`).
 - Update manual checks: `docs/test-checklist.md`.
 - Integration tests (Playwright): add or extend scenarios in `e2e/`, then run `pnpm run test:e2e` (first time: `pnpm exec playwright install`).

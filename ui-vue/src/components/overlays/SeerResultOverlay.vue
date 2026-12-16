@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../../stores/game';
 import { useGameI18n } from '../../composables/useGameI18n';
@@ -17,6 +18,23 @@ const { room, playerId } = storeToRefs(store);
 
 const isWerewolf = props.result.result === 'Werewolf';
 
+// Countdown of the server's 30s timeout; the night moves on by itself afterwards.
+const now = ref(Date.now());
+let timer: ReturnType<typeof setInterval> | null = null;
+const remainingSeconds = computed(() => {
+  const endsAt = room.value?.seerResultEndsAt;
+  if (!endsAt) return null;
+  return Math.max(0, Math.ceil((endsAt - now.value) / 1000));
+});
+onMounted(() => {
+  timer = setInterval(() => {
+    now.value = Date.now();
+  }, 1000);
+});
+onUnmounted(() => {
+  if (timer) clearInterval(timer);
+});
+
 function dismiss() {
   if (!room.value || !playerId.value) return;
   props.socket.emit('seerContinue', { roomCode: room.value.code, playerId: playerId.value });
@@ -26,6 +44,7 @@ function dismiss() {
 <template>
   <div class="seer-result-overlay" @click.self="dismiss">
     <div class="panel seer-result-panel">
+      <div v-if="remainingSeconds !== null" class="overlay-timer">{{ remainingSeconds }}s</div>
       <p class="seer-result-greeting">{{ t('overlays.seerGreeting') }}</p>
       <h2 class="seer-result-name">{{ result.name }}</h2>
       <p
@@ -65,6 +84,7 @@ function dismiss() {
   box-shadow: 0 10px 35px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(8px);
   text-align: center;
+  position: relative;
 }
 
 .seer-result-greeting {

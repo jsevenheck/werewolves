@@ -1,0 +1,315 @@
+/**
+ * Game flows through the real socket handlers and managers (no manager
+ * mocks): only the Socket.IO namespace and sockets are fakes.
+ */
+import { setupSocketHandlers } from '../server/src/handlers/socketHandlers';
+import { createRoom, deleteRoom } from '../server/src/models/room';
+import { createPlayer, setSocketIndex } from '../server/src/models/player';
+import { resolveDayKill } from '../server/src/managers/voteManager';
+import { schedulePhaseTransition, startRoleRevealTimer } from '../server/src/managers/phaseManager';
+import type { Player, Role, Room } from '../core/src/types';
+
+type Handler = (...args: any[]) => void;
+
+function makeIo() {
+  const sockets = new Map<string, { emit: ReturnType<typeof vi.fn> }>();
+  const io = { sockets: { get: (id: string) => sockets.get(id) } } as unknown as any;
+  return { io, sockets };
+}
+
+// A running game (by default a day) with the given players (id -> role);
+// every player has a socket.
+function startDay(
+  roles: Record<string, Role>,
+  mayorId: string | null,
+  phase: Room['phase'] = 'day'
+) {
+  const { io, sockets } = makeIo();
+  const ids = Object.keys(roles);
+  const { room } = createRoom(ids[0], `socket-${ids[0]}`, createPlayer);
+  room.players = {};
+  for (const id of ids) {
+    const player: Player = createPlayer(id, `socket-${id}`, id === ids[0]);
+    player.id = id;
+    player.role = roles[id];
+    player.team = roles[id] === 'werewolf' ? 'wolves' : 'village';
+    room.players[id] = player;
+    sockets.set(`socket-${id}`, { emit: vi.fn() });
+    setSocketIndex(`socket-${id}`, room.code, id);
+  }
+  room.hostId = ids[0];
+  room.phase = phase;
+  room.dayCount = phase === 'day' ? 1 : 0;
+  room.mayorId = mayorId;
+  const handlersFor = (id: string) => {
+    const handlers: Record<string, Handler> = {};
+    const socket = {
+      id: `socket-${id}`,
+      data: {},
+      handshake: { auth: {} },
+      emit: vi.fn(),
+      join: vi.fn(),
+      on: (event: string, handler: Handler) => {
+        handlers[event] = handler;
+      },
+    };
+    setupSocketHandlers(io, socket as any);
+    return handlers;
+  };
+  return { room, io, sockets, handlersFor };
+}
+
+describe('handler flows with real managers', () => {
+  let room: Room | null = null;
+  afterEach(() => {
+    if (room) deleteRoom(room.code);
+    room = null;
+    vi.useRealTimers();
+  });
+
+  test('a second Hunter shot by the first Hunter still shoots before the Mayor succession', () => {
+    vi.useFakeTimers();
+    const game = startDay({ hA: 'hunter', hB: 'hunter', w: 'werewolf', v: 'villager' }, 'hA');
+    room = game.room;
+
+    // The village votes out Hunter A, who is the Mayor.
+    resolveDayKill(room, 'hA', vi.fn(), game.io);
+    expect(room.awaitingHunterShot).toBe('hA');
+
+    // A shoots Hunter B: B shoots next; no succession prompt and no winner yet.
+    game.handlersFor('hA').hunterShoot({ roomCode: room.code, playerId: 'hA', targetId: 'hB' });
+    expect(room.winner).toBeNull();
+    expect(room.awaitingHunterShot).toBe('hB');
+    expect(room.awaitingMayorSelection).toBeNull();
+
+    // B shoots the last Werewolf: the village wins.
+    game.handlersFor('hB').hunterShoot({ roomCode: room.code, playerId: 'hB', targetId: 'w' });
+    expect(room.winner?.team).toBe('village');
+  });
+
+  test('after the second Hunter times out the succession follows (never both prompts)', () => {
+    vi.useFakeTimers();
+    const game = startDay(
+      { hA: 'hunter', hB: 'hunter', w: 'werewolf', v: 'villager', v2: 'villager' },
+      'hA'
+    );
+    room = game.room;
+
+    resolveDayKill(room, 'hA', vi.fn(), game.io);
+    game.handlersFor('hA').hunterShoot({ roomCode: room.code, playerId: 'hA', targetId: 'hB' });
+    expect(room.awaitingHunterShot).toBe('hB');
+    expect(room.awaitingMayorSelection).toBeNull();
+
+    // B lets the shot time out: now the dead Mayor names a successor.
+    vi.advanceTimersByTime(61_000);
+    expect(room.awaitingHunterShot).toBeNull();
+    expect(room.awaitingMayorSelection).toBe('hA');
+    expect(room.winner).toBeNull();
+  });
+
+  test('a mixed couple that Amor links 2 against 1 wins at once', () => {
+    const game = startDay({ am: 'armor', w: 'werewolf', v: 'villager' }, null, 'armor');
+    room = game.room;
+
+    game
+      .handlersFor('am')
+      .submitArmor({ roomCode: room.code, playerId: 'am', targets: ['w', 'v'] });
+
+    expect(room.winner?.team).toBe('lovers');
+    expect(room.phaseTransition).toBeNull();
+  });
+
+  test('a player leaving after Amor chose can make the mixed couple win', () => {
+    vi.useFakeTimers();
+    const game = startDay(
+      { am: 'armor', w: 'werewolf', v: 'villager', x: 'villager' },
+      null,
+      'armor'
+    );
+    room = game.room;
+
+    game
+      .handlersFor('am')
+      .submitArmor({ roomCode: room.code, playerId: 'am', targets: ['w', 'v'] });
+    expect(room.winner).toBeNull();
+    game.handlersFor('x').leaveRoom({ roomCode: room.code, playerId: 'x' }, vi.fn());
+
+    expect(room.winner?.team).toBe('lovers');
+    // The first night never starts.
+    vi.advanceTimersByTime(60_000);
+    expect(room.phase).toBe('ended');
+  });
+
+  test('a same-team couple gets no win of its own when Amor links it', () => {
+    const game = startDay(
+      { am: 'armor', w: 'werewolf', v: 'villager', v2: 'villager' },
+      null,
+      'armor'
+    );
+    room = game.room;
+
+    game.handlersFor('am').submitArmor({
+      roomCode: room.code,
+      playerId: 'am',
+      targets: ['v', 'v2'],
+    });
+
+    expect(room.winner).toBeNull();
+    expect(room.phaseTransition).toBe('postArmor');
+  });
+
+  test('a day vote that is neither abstain nor a living player is rejected', () => {
+    const game = startDay(
+      { a: 'villager', b: 'villager', c: 'villager', d: 'villager', w: 'werewolf' },
+      null
+    );
+    room = game.room;
+    const vote = (id: string, targetId: unknown) =>
+      game.handlersFor(id).submitDayVote({ roomCode: room!.code, playerId: id, targetId });
+
+    vote('a', '');
+    vote('b', 'nobody');
+    vote('c', undefined);
+    expect(room.voteState.votes).toEqual({});
+
+    vote('a', 'w');
+    vote('b', 'w');
+    vote('c', null);
+    vote('d', null);
+    vote('w', null);
+    // Three of five abstain: nobody is eliminated.
+    expect(room.players.w.alive).toBe(true);
+    expect(room.dayVoteResolved).toBe(true);
+  });
+
+  const night = (roles: Record<string, Role>, step: Room['phaseStep'] = 'wolves') => {
+    const game = startDay(roles, null, 'night');
+    game.room.phaseStep = step;
+    return game;
+  };
+  const wolfVote = (game: ReturnType<typeof night>, id: string, targetId: unknown) =>
+    game.handlersFor(id).submitWolfVote({ roomCode: game.room.code, playerId: id, targetId });
+
+  test('Werewolves must always pick a victim', () => {
+    const game = night({ w: 'werewolf', a: 'villager', b: 'villager', c: 'villager' });
+    room = game.room;
+
+    wolfVote(game, 'w', null);
+    wolfVote(game, 'w', '');
+    wolfVote(game, 'w', 'w');
+    expect(room.wolfVotes).toEqual({});
+    expect(room.phaseStep).toBe('wolves');
+  });
+
+  test('a disconnected Werewolf does not block the others once one voted', () => {
+    vi.useFakeTimers();
+    const game = night({
+      w1: 'werewolf',
+      w2: 'werewolf',
+      a: 'villager',
+      b: 'villager',
+      c: 'villager',
+    });
+    room = game.room;
+
+    wolfVote(game, 'w1', 'a');
+    expect(room.wolfTarget).toBeNull();
+    // w2 loses the connection: after the grace period w1's vote decides.
+    game.handlersFor('w2').disconnect();
+    vi.advanceTimersByTime(6_000);
+    expect(room.players.w2.connected).toBe(false);
+    expect(room.wolfTarget).toBe('a');
+    expect(room.phaseStep).not.toBe('wolves');
+  });
+
+  test('with no Werewolf vote the night waits for the host', () => {
+    vi.useFakeTimers();
+    const game = night({ w: 'werewolf', a: 'villager', b: 'villager', c: 'villager' });
+    room = game.room;
+
+    game.handlersFor('w').disconnect();
+    vi.advanceTimersByTime(6_000);
+
+    expect(room.players.w.connected).toBe(false);
+    expect(room.phaseStep).toBe('wolves');
+  });
+
+  test("the Seer's result popup closes by itself after 30 seconds", () => {
+    vi.useFakeTimers();
+    const game = night({ s: 'seer', w: 'werewolf', a: 'villager', b: 'villager' }, 'seer');
+    room = game.room;
+
+    game.handlersFor('s').submitSeerInspect({ roomCode: room.code, playerId: 's', targetId: 'w' });
+    expect(room.seerAwaitingDismiss).toBe(true);
+    expect(room.seerResultEndsAt).not.toBeNull();
+
+    vi.advanceTimersByTime(29_000);
+    expect(room.phaseStep).toBe('seer');
+    vi.advanceTimersByTime(1_000);
+    expect(room.seerAwaitingDismiss).toBe(false);
+    expect(room.seerResultEndsAt).toBeNull();
+    expect(room.phaseStep).not.toBe('seer');
+  });
+
+  test('a Seer who opens a new room does not leave her result step hanging', () => {
+    const game = night({ s: 'seer', w: 'werewolf', a: 'villager', b: 'villager' }, 'seer');
+    room = game.room;
+    room.seerAwaitingDismiss = true;
+    room.seerActed = true;
+
+    // Joining another room with the same socket detaches it first (as createRoom
+    // does; nanoid is mocked in tests, so a second room cannot be created here).
+    game.handlersFor('s').joinRoom({ name: 'New', code: 'OTHER' }, vi.fn());
+
+    expect(room.players.s.connected).toBe(false);
+    expect(room.seerAwaitingDismiss).toBe(false);
+    expect(room.phaseStep).not.toBe('seer');
+  });
+
+  test.each(['timer', 'hostSkip'] as const)(
+    'a line-up the pack already wins never starts the first night (%s)',
+    (path) => {
+      vi.useFakeTimers();
+      const game = startDay(
+        { w1: 'werewolf', w2: 'werewolf', w3: 'werewolf', v1: 'villager', v2: 'villager' },
+        null,
+        'roleReveal'
+      );
+      room = game.room;
+      room.passiveRoleConfig = { ...room.passiveRoleConfig, mayor: false };
+      // Every state the players are sent (timer path: the broadcast callback).
+      const sentSteps: (string | null)[] = [];
+      schedulePhaseTransition(room, 'postReveal', (r) => sentSteps.push(r.phaseStep));
+      if (path === 'timer') vi.runOnlyPendingTimers();
+      else game.handlersFor('w1').hostSkipStep({ roomCode: room.code, playerId: 'w1' });
+      for (const socket of game.sockets.values()) {
+        for (const [event, view] of socket.emit.mock.calls) {
+          if (event === 'roomUpdate') sentSteps.push(view.phaseStep);
+        }
+      }
+
+      expect(room.winner?.team).toBe('wolves');
+      expect(room.phase).toBe('ended');
+      expect(room.phaseStep).toBeNull();
+      expect(sentSteps.length).toBeGreaterThan(0);
+      expect(sentSteps).not.toContain('wolves');
+    }
+  );
+
+  test('a game decided by a leave during the role reveal sends no role reveal deadline', () => {
+    vi.useFakeTimers();
+    const game = startDay(
+      { w1: 'werewolf', w2: 'werewolf', v1: 'villager', v2: 'villager', v3: 'villager' },
+      null,
+      'roleReveal'
+    );
+    room = game.room;
+    startRoleRevealTimer(room, vi.fn());
+    expect(room.roleRevealEndsAt).not.toBeNull();
+
+    game.handlersFor('v3').leaveRoom({ roomCode: room.code, playerId: 'v3' }, vi.fn());
+
+    expect(room.winner?.team).toBe('wolves');
+    expect(room.roleRevealEndsAt).toBeNull();
+  });
+});

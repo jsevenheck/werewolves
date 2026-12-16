@@ -2,7 +2,7 @@ import type { Namespace } from 'socket.io';
 import { addLog, clearRoomTimers, getPlayerRoleLabel, localizedMessage } from '../utils/helpers';
 import { HUNTER_SHOT_TIMEOUT_MS } from '../config/constants';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
-import type { NightDeathAnnouncement, Room } from '../../../core/src/types';
+import type { NightDeathAnnouncement, Room, Team } from '../../../core/src/types';
 import { startNextMayorSelection } from './mayorManager';
 import { schedulePhaseTransition } from './phaseManager';
 
@@ -111,8 +111,7 @@ function resolveDeaths(
   room: Room,
   context: 'general' | 'night' | 'day' = 'general',
   broadcastRoom: (room: Room) => void,
-  io?: Namespace<ClientToServerEvents, ServerToClientEvents>,
-  options: { finalHunterShotAtWerewolf?: boolean } = {}
+  io?: Namespace<ClientToServerEvents, ServerToClientEvents>
 ) {
   const announced: NightDeathAnnouncement[] = [];
   while (room.pendingDeaths.length) {
@@ -144,21 +143,15 @@ function resolveDeaths(
         role: player.role ?? 'villager',
       })
     );
-    if (player.role === 'hunter') {
+    if (player.role === 'hunter' && !room.winner) {
       const alreadyQueued =
         room.awaitingHunterShot === player.id || room.hunterShotQueue.includes(player.id);
       if (!alreadyQueued) {
         room.hunterShotQueue.push(player.id);
       }
-      if (!room.awaitingHunterShot) {
-        const nextId = shiftNextValidHunter(room);
-        if (nextId) {
-          startHunterShot(room, nextId, broadcastRoom, io, false);
-        }
-      }
     }
     // Handle mayor succession when mayor dies
-    if (room.mayorId === playerId) {
+    if (room.mayorId === playerId && !room.winner) {
       const alreadyQueued =
         room.awaitingMayorSelection === player.id || room.mayorSelectionQueue.includes(player.id);
       if (!alreadyQueued) {
@@ -184,12 +177,22 @@ function resolveDeaths(
       room.lastDayMessageI18n = null;
     }
   }
+  // Nobody is left to shoot or to appoint: end in a draw now instead of
+  // waiting for a Hunter shot / Mayor succession without targets.
+  if (!Object.values(room.players).some((p) => p.alive)) {
+    checkWinners(room);
+  }
+  // Wake a Hunter only after the whole chain (incl. heartbreak) has resolved.
+  if (!room.winner && !room.awaitingHunterShot) {
+    const nextId = shiftNextValidHunter(room);
+    if (nextId) startHunterShot(room, nextId, broadcastRoom, io, false);
+  }
   if (!room.awaitingHunterShot && room.hunterShotQueue.length === 0) {
     const hasMoreMayorSelections = startNextMayorSelection(room, broadcastRoom, io);
     // Check winners if no new mayor selections were started
     // If a mayor selection is already in progress, we'll check winners after it completes
     if (!hasMoreMayorSelections) {
-      checkWinners(room, options);
+      checkWinners(room);
       // If in day phase and no more actions pending, mark vote as resolved so host can proceed
       if (room.phase === 'day' && context === 'day' && !room.winner) {
         room.dayVoteResolved = true;
@@ -199,128 +202,148 @@ function resolveDeaths(
   broadcastRoom(room);
 }
 
-function checkWinners(room: Room, options: { finalHunterShotAtWerewolf?: boolean } = {}) {
+function endGame(room: Room, team: Team, reason: string, coWinner?: 'lovers') {
+  room.winner = coWinner ? { team, coWinner, reason } : { team, reason };
+  room.phase = 'ended';
+  room.phaseStep = null;
+  room.nextNightStep = null;
+  room.phaseTransition = null;
+  room.awaitingHunterShot = null;
+  room.hunterShotQueue = [];
+  room.hunterShotEndsAt = null;
+  room.awaitingMayorSelection = null;
+  room.mayorSelectionQueue = [];
+  room.roleRevealEndsAt = null;
+  room.loversRevealEndsAt = null;
+  clearRoomTimers(room);
+}
+
+function checkWinners(room: Room) {
   if (room.winner) return;
   const alive = Object.values(room.players).filter((p) => p.alive);
-  const wolves = alive.filter((p) => p.role === 'werewolf');
   if (!alive.length) {
-    // A Hunter shot that kills the last Werewolf makes the Werewolf team
-    // win the simultaneous final death. The flag survives a deferred
-    // winner check (e.g. mayor succession) and is consumed here.
-    const finalHunterShotAtWerewolf =
-      room.finalHunterShotAtWerewolf === true || options.finalHunterShotAtWerewolf === true;
-    room.finalHunterShotAtWerewolf = false;
-    const team = finalHunterShotAtWerewolf ? 'wolves' : 'village';
-    const reason = finalHunterShotAtWerewolf
-      ? 'No players remain; Werewolves win.'
-      : 'All Werewolves are dead.';
-    room.winner = { team, reason };
-    room.phase = 'ended';
-    room.phaseStep = null;
-    room.nextNightStep = null;
-    room.phaseTransition = null;
-    room.awaitingMayorSelection = null;
-    room.mayorSelectionQueue = [];
-    clearRoomTimers(room);
+    endGame(room, 'draw', 'No players remain; the game is a draw.');
     return;
   }
-  const hasPendingResolution = Boolean(
-    room.pendingDeaths?.length ||
-    room.awaitingHunterShot ||
-    room.hunterShotQueue?.length ||
-    room.awaitingMayorSelection ||
-    room.mayorSelectionQueue?.length
-  );
-  if (!hasPendingResolution) {
-    room.finalHunterShotAtWerewolf = false;
+  const wolves = alive.filter((p) => p.role === 'werewolf');
+
+  // Lovers from different teams (e.g. Werewolf + Villager) play for themselves
+  // and win when they are the last two standing.
+  const loverA = room.lovers ? room.players[room.lovers.aId] : undefined;
+  const loverB = room.lovers ? room.players[room.lovers.bId] : undefined;
+  const mixedCouple =
+    !!loverA && !!loverB && loverA.alive && loverB.alive && loverA.team !== loverB.team;
+  // ...or as soon as they outnumber everyone else (2 against 1), even a free
+  // Werewolf: like the pack, a majority decides the game.
+  if (mixedCouple && alive.length <= 3) {
+    endGame(
+      room,
+      'lovers',
+      alive.length === 2
+        ? 'The Lovers are the last ones standing.'
+        : 'The Lovers outnumber everyone else.'
+    );
+    return;
   }
+
   if (!wolves.length) {
-    room.finalHunterShotAtWerewolf = false;
-    room.winner = { team: 'village', reason: 'All Werewolves are dead.' };
-    room.phase = 'ended';
-    room.phaseStep = null;
-    room.nextNightStep = null;
-    room.phaseTransition = null;
-    room.awaitingMayorSelection = null;
-    room.mayorSelectionQueue = [];
-    clearRoomTimers(room);
-    return;
-  }
-  const others = alive.length - wolves.length;
-
-  // Wolves have strict majority - game over regardless of special abilities
-  if (wolves.length > others) {
-    room.finalHunterShotAtWerewolf = false;
-    room.winner = { team: 'wolves', reason: 'Werewolves have the majority.' };
-    room.phase = 'ended';
-    room.phaseStep = null;
-    room.nextNightStep = null;
-    room.phaseTransition = null;
-    room.awaitingMayorSelection = null;
-    room.mayorSelectionQueue = [];
-    clearRoomTimers(room);
+    // A mixed couple without a Werewolf (e.g. Joker + Villager) that survived
+    // reached its goal too: the village and the Lovers win together.
+    if (mixedCouple) {
+      endGame(
+        room,
+        'village',
+        'All Werewolves are dead and the Lovers survived together.',
+        'lovers'
+      );
+      return;
+    }
+    endGame(room, 'village', 'All Werewolves are dead.');
     return;
   }
 
-  // Wolves at parity - check if village has abilities that could turn the tide
-  if (wolves.length === others) {
-    // A one-versus-one end state is already decided: the Werewolf wins. Do
-    // not keep the game alive because of Mayor or Hunter counterplay.
-    if (wolves.length === 1 && others === 1) {
-      room.finalHunterShotAtWerewolf = false;
-      room.winner = { team: 'wolves', reason: 'Werewolves reached parity.' };
-      room.phase = 'ended';
-      room.phaseStep = null;
-      room.nextNightStep = null;
-      room.phaseTransition = null;
-      room.awaitingMayorSelection = null;
-      room.mayorSelectionQueue = [];
-      clearRoomTimers(room);
+  // A Werewolf in a mixed couple no longer hunts for the pack, so it does not
+  // count toward the Werewolves' majority or parity.
+  const pack = mixedCouple
+    ? wolves.filter((p) => p.id !== loverA?.id && p.id !== loverB?.id)
+    : wolves;
+  if (!pack.length) return;
+  const others = alive.length - pack.length;
+
+  if (pack.length > others) {
+    endGame(room, 'wolves', 'Werewolves have the majority.');
+    return;
+  }
+  if (pack.length < others) return;
+
+  // Parity from here on.
+  const witchAlive = alive.some((p) => p.role === 'witch');
+  const witchWithBothPotions =
+    witchAlive && room.witchState.healAvailable && room.witchState.poisonAvailable;
+  const hasPendingMayorSelection =
+    !!room.awaitingMayorSelection || room.mayorSelectionQueue.length > 0;
+
+  if (pack.length === 1) {
+    // One Werewolf versus one player is decided at once.
+    const other = alive.find((p) => p.id !== pack[0]?.id);
+    // A day vote comes next (checked during the night after the Werewolves'
+    // attack, or by day before the vote resolved): the vote is 1-1 and the
+    // Mayor breaks the tie. Before the attack the Werewolf kills first.
+    const nightAttackPending =
+      room.phase === 'night' && (room.phaseStep === 'wolves' || room.nextNightStep === 'wolves');
+    // dayVoteResolved is only set once Hunter / Mayor prompts are done; a death
+    // by day (always the vote or its chain) already means the vote is over.
+    const dayVoteDone = room.dayVoteResolved || room.lastDayDeaths.length > 0;
+    const dayVoteNext =
+      (room.phase === 'night' && !nightAttackPending) || (room.phase === 'day' && !dayVoteDone);
+    if (dayVoteNext && other && room.mayorId === other.id && other.role !== 'joker') {
+      endGame(room, 'village', 'The Mayor decides the last vote against the Werewolf.');
       return;
     }
-    // Special case: witch with both potions at parity = guaranteed village win
-    // (Witch heals self + poisons wolf = wolf dies, witch lives)
-    const witchWithBothPotions =
-      alive.some((p) => p.role === 'witch') &&
-      room.witchState.poisonAvailable &&
-      room.witchState.healAvailable;
-
-    if (witchWithBothPotions) {
-      room.finalHunterShotAtWerewolf = false;
-      room.winner = { team: 'village', reason: 'Witch can heal and poison to break parity.' };
-      room.phase = 'ended';
-      room.phaseStep = null;
-      room.nextNightStep = null;
-      room.phaseTransition = null;
-      room.awaitingMayorSelection = null;
-      room.mayorSelectionQueue = [];
-      clearRoomTimers(room);
+    // A dead Mayor's successor is still to come: appointed before the vote, the
+    // other player wins it (not the Joker, who wants to be voted out).
+    if (dayVoteNext && other && other.role !== 'joker' && hasPendingMayorSelection) return;
+    if (witchAlive) {
+      // Next phase is a night: the Werewolf must attack the Witch, who heals
+      // herself and poisons the Werewolf.
+      if (witchWithBothPotions && room.phase !== 'night' && !dayVoteNext) {
+        endGame(room, 'village', 'The Witch saves herself and poisons the last Werewolf.');
+        return;
+      }
+      // Otherwise the poison can still change the outcome: play it out.
+      if (room.witchState.poisonAvailable) return;
+    }
+    // The Werewolf kills the Hunter, who shoots the Werewolf: nobody is left.
+    if (other?.role === 'hunter') {
+      endGame(room, 'draw', 'The Werewolf and the Hunter take each other down.');
       return;
     }
+    endGame(room, 'wolves', 'Werewolves reached parity.');
+    return;
+  }
 
-    const hunterAlive = alive.some((p) => p.role === 'hunter');
-    const hasPendingMayorSelection =
-      room.awaitingMayorSelection || room.mayorSelectionQueue.length > 0;
+  const hunterAlive = alive.some((p) => p.role === 'hunter');
+  const mayor = room.mayorId ? room.players[room.mayorId] : null;
+  // A living Mayor breaks ties against the pack unless they belong to it, also
+  // a Mayor in a mixed couple (incl. the Werewolf Lover). A Joker Mayor does
+  // not: the Joker wants to be voted out.
+  const counterMayorAlive =
+    mayor?.alive === true && mayor.role !== 'joker' && !pack.some((p) => p.id === mayor.id);
+  if (witchWithBothPotions || hunterAlive || hasPendingMayorSelection || counterMayorAlive) {
+    return;
+  }
+  endGame(room, 'wolves', 'Werewolves reached parity.');
+}
 
-    // At parity, mayor's tie-breaking power in voting is crucial
-    const mayor = room.mayorId ? room.players[room.mayorId] : null;
-    const villageMayorAlive = mayor?.alive === true && mayor.team === 'village';
-
-    // Only a village-aligned Mayor can provide counterplay for the village.
-    if (hunterAlive || hasPendingMayorSelection || villageMayorAlive) {
-      return;
-    }
-
-    room.finalHunterShotAtWerewolf = false;
-    room.winner = { team: 'wolves', reason: 'Werewolves reached parity.' };
-    room.phase = 'ended';
-    room.phaseStep = null;
-    room.nextNightStep = null;
-    room.phaseTransition = null;
-    room.awaitingMayorSelection = null;
-    room.mayorSelectionQueue = [];
-    clearRoomTimers(room);
+// Resume the paused phase once every Hunter shot / Mayor succession is done.
+// Day: the host proceeds to night manually. Night: continue to day.
+function resumeAfterPendingActions(room: Room, broadcastRoom: (room: Room) => void) {
+  if (room.winner || room.awaitingHunterShot || room.awaitingMayorSelection) return;
+  if (room.phase === 'day') {
+    room.dayVoteResolved = true;
+  } else if (room.phase === 'night' && room.phaseStep === 'resolve') {
+    schedulePhaseTransition(room, 'nightToDay', broadcastRoom);
   }
 }
 
-export { queueDeath, resolveDeaths, startNextHunterShot, checkWinners };
+export { queueDeath, resolveDeaths, startNextHunterShot, checkWinners, resumeAfterPendingActions };
