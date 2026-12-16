@@ -234,6 +234,23 @@ describe('handler flows with real managers', () => {
     expect(room.phaseStep).toBe('wolves');
   });
 
+  test("the Seer's result popup closes by itself after 30 seconds", () => {
+    vi.useFakeTimers();
+    const game = night({ s: 'seer', w: 'werewolf', a: 'villager', b: 'villager' }, 'seer');
+    room = game.room;
+
+    game.handlersFor('s').submitSeerInspect({ roomCode: room.code, playerId: 's', targetId: 'w' });
+    expect(room.seerAwaitingDismiss).toBe(true);
+    expect(room.seerResultEndsAt).not.toBeNull();
+
+    vi.advanceTimersByTime(29_000);
+    expect(room.phaseStep).toBe('seer');
+    vi.advanceTimersByTime(1_000);
+    expect(room.seerAwaitingDismiss).toBe(false);
+    expect(room.seerResultEndsAt).toBeNull();
+    expect(room.phaseStep).not.toBe('seer');
+  });
+
   test('a Seer who opens a new room does not leave her result step hanging', () => {
     const game = night({ s: 'seer', w: 'werewolf', a: 'villager', b: 'villager' }, 'seer');
     room = game.room;

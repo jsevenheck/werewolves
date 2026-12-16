@@ -15,7 +15,7 @@ Run a multiplayer Werewolf/Mafia party game in the browser with no human moderat
 - German and English UI with a language switcher on the landing page, in-game header, and admin console.
 - Acting host handoff on disconnect, plus skip controls for waiting times and blocked Amor, night, Hunter and Mayor-succession steps.
 - Optional global admin console (`?admin=1`, token-gated) for read-only room observation and emergency kicks in any phase; hosts can also mid-game kick from an in-game side panel.
-- Automatic timeouts to prevent game stalls: 60s for hunter shots and mayor succession, 30s for the role popup at game start and for the Lovers popup after Amor.
+- Automatic timeouts to prevent game stalls: 60s for hunter shots and mayor succession, 30s for the role popup at game start, the Lovers popup after Amor and the Seer's result popup.
 - Automatic room cleanup (24h idle, 1h after game ends) to prevent memory leaks.
 - Full TypeScript codebase with type-safe Socket.IO events and shared types.
 - Vite-powered client development with hot module replacement.

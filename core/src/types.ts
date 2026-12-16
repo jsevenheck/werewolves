@@ -161,6 +161,10 @@ export interface Room {
   phaseTimer: NodeJS.Timeout | null;
   hunterShotTimer: NodeJS.Timeout | null;
   hunterShotEndsAt: number | null;
+  /** Closes the Seer's result popup after SEER_RESULT_TIMEOUT_MS. */
+  seerResultTimer?: NodeJS.Timeout | null;
+  /** When the Seer's result popup times out (ms), or null. */
+  seerResultEndsAt?: number | null;
   /** When the dying Mayor's succession times out (ms), or null. */
   mayorSelectionEndsAt?: number | null;
   hunterShotQueue: string[];
@@ -255,6 +259,8 @@ export interface RoomView {
   hunterShotEndsAt: number | null;
   /** Only sent to the dying Mayor who must pick a successor. */
   mayorSelectionEndsAt?: number | null;
+  /** Only sent to the Seer while their result popup is open. */
+  seerResultEndsAt?: number | null;
   /** When the role popup at game start times out (ms), or null. */
   roleRevealEndsAt: number | null;
   /** Lovers popup progress while postArmor waits for confirmations. */

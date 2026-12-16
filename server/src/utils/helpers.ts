@@ -78,6 +78,11 @@ function clearRoomTimers(room: Room) {
   }
   room.hunterShotEndsAt = null;
   room.mayorSelectionEndsAt = null;
+  if (room.seerResultTimer) {
+    clearTimeout(room.seerResultTimer);
+    room.seerResultTimer = null;
+  }
+  room.seerResultEndsAt = null;
   if (room.mayorSelectionTimer) {
     clearTimeout(room.mayorSelectionTimer);
     room.mayorSelectionTimer = null;

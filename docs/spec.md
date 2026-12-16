@@ -66,7 +66,8 @@ Werewolves is a social deduction game where:
 - `healedTarget`: player healed by Witch (usually wolf target), or null.
 - `poisonTarget`: player poisoned by Witch, or null.
 - `seerActed`: boolean, true once the Seer has inspected this night.
-- `seerAwaitingDismiss`: boolean, true after seer submits inspect and before they dismiss the result overlay; phase does not advance to witch while this is true.
+- `seerAwaitingDismiss`: boolean, true after seer submits inspect and before they dismiss the result overlay (at most 30s); phase does not advance to witch while this is true.
+- `seerResultTimer` / `seerResultEndsAt`: 30s timeout of the Seer's result overlay, or null.
 - `voteState`: `{votes: map playerId -> targetId|null|undefined, revoteFromTie: array|null}`.
 - `pendingDeaths`: queue of `{playerId, reason}` awaiting resolution.
 - `logs`: array of structured entries for UI recap (`{ts, text, publicText, message?, publicMessage?}`).
@@ -178,7 +179,9 @@ loop:
         if seer alive:
           wait for inspect -> respond privately with result
           seer sees a full-screen result overlay (name + alignment); seerAwaitingDismiss=true
-          phase does NOT advance until seer dismisses via seerContinue event ("Got it!" button)
+          phase does NOT advance until seer dismisses via seerContinue event ("Got it!" button),
+            at most 30s (SEER_RESULT_TIMEOUT_MS): then the overlay closes and the night moves on;
+            the countdown (`seerResultEndsAt`) is sent only to the Seer
           if seer disconnects while awaiting dismiss -> auto-advance after grace period;
             the same immediately when her socket joins or creates another room
           if host skips step -> seerAwaitingDismiss reset, advance immediately

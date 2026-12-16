@@ -38,6 +38,7 @@ import {
 import {
   tryFinalizeWolfVote,
   advanceNightStep,
+  startSeerResultTimer,
   handleWitchDecision,
   resolveNight,
 } from '../managers/nightManager';
@@ -684,6 +685,7 @@ function setupSocketHandlers(
     cb?.({ ok: true, name: target.name, result });
     room.seerActed = true;
     room.seerAwaitingDismiss = true;
+    startSeerResultTimer(room, (r) => broadcastRoom(r, io), io);
     addLog(
       room,
       `Seer inspected ${target.name} (${result}).`,

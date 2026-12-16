@@ -9,6 +9,8 @@ const POST_ARMOR_DELAY_MS = 10000;
 const ROLE_REVEAL_TIMEOUT_MS = 30000;
 // Max wait for every player to confirm the Lovers popup after Amor chose.
 const LOVERS_REVEAL_TIMEOUT_MS = 30000;
+// Max time the Seer's result popup stays open before the night moves on.
+const SEER_RESULT_TIMEOUT_MS = 30000;
 const NIGHT_RESOLVE_DELAY_MS = 6000;
 const HUNTER_SHOT_TIMEOUT_MS = 60000;
 const MAYOR_SELECTION_TIMEOUT_MS = 60000;
@@ -25,6 +27,7 @@ export {
   POST_ARMOR_DELAY_MS,
   LOVERS_REVEAL_TIMEOUT_MS,
   ROLE_REVEAL_TIMEOUT_MS,
+  SEER_RESULT_TIMEOUT_MS,
   NIGHT_RESOLVE_DELAY_MS,
   HUNTER_SHOT_TIMEOUT_MS,
   MAYOR_SELECTION_TIMEOUT_MS,

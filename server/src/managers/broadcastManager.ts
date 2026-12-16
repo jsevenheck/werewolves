@@ -289,6 +289,8 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     hunterShotEndsAt: room.awaitingHunterShot === viewerId ? room.hunterShotEndsAt : null,
     mayorSelectionEndsAt:
       room.awaitingMayorSelection === viewerId ? (room.mayorSelectionEndsAt ?? null) : null,
+    seerResultEndsAt:
+      viewer?.role === 'seer' && room.seerAwaitingDismiss ? (room.seerResultEndsAt ?? null) : null,
     roleRevealEndsAt: room.roleRevealEndsAt,
     loversReveal:
       room.phaseTransition === 'postArmor' && room.lovers

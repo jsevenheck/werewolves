@@ -62,6 +62,7 @@ vi.mock('../server/src/managers/phaseManager', async (importOriginal) => {
 vi.mock('../server/src/managers/nightManager', () => ({
   tryFinalizeWolfVote: vi.fn(),
   advanceNightStep: vi.fn(),
+  startSeerResultTimer: vi.fn(),
   handleWitchDecision: vi.fn(),
 }));
 

@@ -41,12 +41,11 @@ export const de = {
     cancel: 'Abbrechen',
     continue: 'Weiter',
     dead: 'Tot',
-    disconnected: 'Getrennt',
+    disconnected: 'Nicht verbunden',
     gotIt: 'Verstanden!',
     host: 'Host',
     kick: 'Entfernen',
-    lover:
-      'Liebespartner: {name}. Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, spielt ihr für euch und gewinnt, sobald ihr in der Überzahl seid (2 gegen 1).',
+    lover: 'Liebespartner: {name}. Stirbt einer von euch, stirbt auch der andere.',
     player: 'Spieler: {name}',
     selectPlayer: 'Spieler auswählen',
     selectTarget: 'Ziel auswählen',
@@ -61,7 +60,7 @@ export const de = {
   },
   landing: {
     title: 'Werwölfe',
-    subtitle: 'Erstelle oder betrete eine moderationsfreie Social-Deduction-Runde.',
+    subtitle: 'Erstelle eine Runde Werwolf ohne Spielleitung oder tritt einer bei.',
     yourName: 'Dein Name',
     namePlaceholder: 'z. B. Alex',
     createLobby: 'Lobby erstellen',
@@ -86,7 +85,7 @@ export const de = {
     title: 'Regeln',
     summary: 'Regeln anzeigen',
     intro:
-      'Werwolf ohne Spielleitung: Die App führt durch jede Phase. Jeder hält seine Rolle geheim. Das Dorf will alle Werwölfe finden, die Werwölfe wollen das Dorf überzahlen.',
+      'Werwolf ohne Spielleitung: Die App führt durch jede Phase. Jeder hält seine Rolle geheim. Das Dorf will alle Werwölfe finden, die Werwölfe wollen so lange fressen, bis sie in der Überzahl sind.',
     flowTitle: 'So läuft ein Spiel ab',
     flow: {
       start:
@@ -97,27 +96,27 @@ export const de = {
       night:
         'Nacht: Alle schließen die Augen. Nacheinander erwachen die Werwölfe, die Seherin, die Hexe, der Wächter und die Hure; tote oder nicht vergebene Rollen werden übersprungen.',
       morning:
-        'Morgen: Die Opfer der Nacht werden mit ihrer Rolle bekanntgegeben. Danach läuft eine Diskussionszeit (vom Host einstellbar, Standard 60 Sekunden), bevor die Abstimmung beginnt.',
+        'Morgen: Die Opfer der Nacht werden mit ihrer Rolle bekannt gegeben. Danach läuft eine Diskussionszeit (vom Host einstellbar, Standard 60 Sekunden), bevor die Abstimmung beginnt.',
       vote: 'Tagesabstimmung: Jeder Lebende stimmt für einen Spieler oder enthält sich. Enthält sich mehr als die Hälfte, scheidet niemand aus. Sonst braucht der Führende die einfache Mehrheit der abgegebenen Stimmen. Bei Gleichstand entscheidet der Bürgermeister: Hat er für einen der Gleichplatzierten gestimmt, scheidet dieser aus (seine Stimme zählt doppelt, eine Mehrheit ist dann nicht nötig). Sonst gibt es eine Stichwahl unter den Gleichplatzierten mit derselben Bürgermeister-Regel; bei erneutem Gleichstand entscheidet der Zufall.',
       next: 'Wer ausscheidet, deckt seine Rolle auf. Sobald ein eventueller Jägerschuss oder eine Bürgermeister-Nachfolge erledigt ist, startet der Host die nächste Nacht.',
-      host: 'Der Host kann Wartezeiten, Nacht-Schritte, Amor, den Jägerschuss und die Bürgermeister-Nachfolge überspringen, wenn jemand nicht reagiert, und eine Abstimmung vorzeitig beenden, solange mehr als die Hälfte noch nicht abgestimmt hat (sie zählen dann als Enthaltung; die Bürgermeisterwahl braucht mindestens eine Stimme). Spieler ohne Verbindung blockieren weder die Pop-ups noch die Tagesabstimmung oder die Bürgermeisterwahl; nachts überspringt der Host eine fehlende Rolle; bei mehreren Werwölfen wird auf einen Werwolf ohne Verbindung nicht gewartet, sobald mindestens eine Stimme abgegeben ist (schon abgegebene Stimmen zählen weiter).',
+      host: 'Der Host kann Wartezeiten, Nachtschritte, Amor, den Jägerschuss und die Bürgermeister-Nachfolge überspringen, wenn jemand nicht reagiert, und eine Abstimmung vorzeitig beenden, solange mehr als die Hälfte noch nicht abgestimmt hat (fehlende Stimmen zählen dann als Enthaltung; die Bürgermeisterwahl braucht mindestens eine Stimme). Spieler ohne Verbindung blockieren weder die Pop-ups noch die Tagesabstimmung oder die Bürgermeisterwahl; nachts überspringt der Host eine fehlende Rolle; bei mehreren Werwölfen wird auf einen Werwolf ohne Verbindung nicht gewartet, sobald mindestens eine Stimme abgegeben ist (schon abgegebene Stimmen zählen weiter).',
     },
     activeTitle: 'Rollen',
     passiveTitle: 'Zusätzliche Rolle',
     roles: {
       werewolf:
-        'Erwacht jede Nacht mit den anderen Werwölfen; sie kennen sich. Gemeinsam wählen sie ein Opfer: Wer die meisten Stimmen hat, bei Gleichstand entscheidet der Zufall. Sie müssen ein Opfer wählen. Auf einen Werwolf ohne Verbindung wird nicht gewartet, sobald mindestens eine Stimme abgegeben ist; schon abgegebene Stimmen zählen (auch die von Werwölfen, die inzwischen offline sind); überspringt der Host ihren Schritt, zählen die schon abgegebenen Stimmen, ohne Stimme wird niemand angegriffen. Werwölfe können sich nicht gegenseitig angreifen.',
-      seer: 'Prüft jede Nacht einen anderen lebenden Spieler und erfährt, ob er ein Werwolf ist. Das Ergebnis bleibt sichtbar, bis „Verstanden“ gedrückt wird.',
+        'Erwacht jede Nacht mit den anderen Werwölfen; sie kennen sich. Gemeinsam müssen sie ein Opfer wählen: Es trifft den Spieler mit den meisten Stimmen, bei Gleichstand entscheidet der Zufall. Auf einen Werwolf ohne Verbindung wird nicht gewartet, sobald mindestens eine Stimme abgegeben ist; bereits abgegebene Stimmen zählen auch dann, wenn ihr Werwolf inzwischen offline ist. Überspringt der Host ihren Schritt, zählen die abgegebenen Stimmen; ohne Stimme wird niemand angegriffen. Werwölfe können sich nicht gegenseitig angreifen.',
+      seer: 'Prüft jede Nacht einen anderen lebenden Spieler und erfährt, ob er ein Werwolf ist. Das Ergebnis bleibt sichtbar, bis „Verstanden“ gedrückt wird, höchstens 30 Sekunden.',
       witch:
         'Sieht das Opfer der Werwölfe. Hat für das ganze Spiel einen Heiltrank (rettet das Opfer, auch sich selbst) und einen Gifttrank (tötet einen beliebigen anderen Spieler); beide sind in derselben Nacht einsetzbar. Sich selbst kann sie nicht vergiften.',
       guard:
         'Beschützt jede Nacht einen anderen Spieler vor den Werwölfen und vor dem Gift. Nicht sich selbst und nie zweimal hintereinander dieselbe Person.',
       harlot:
-        'Besucht jede Nacht einen anderen Spieler oder bleibt zu Hause (indem sie sich selbst wählt); dieselbe Person darf sie nicht zwei Nächte hintereinander besuchen, zu Hause bleiben geht immer. Ist sie unterwegs, verfehlen sie die Werwölfe. Töten die Werwölfe ihren Gastgeber, stirbt sie mit, außer er wurde beschützt oder geheilt. Ein Besuch bei einem Werwolf ist folgenlos. Das Gift trifft sie trotzdem.',
+        'Besucht jede Nacht einen anderen Spieler oder bleibt zu Hause (indem sie sich selbst wählt); dieselbe Person darf sie nicht zwei Nächte hintereinander besuchen, zu Hause bleiben geht immer. Ist sie unterwegs, verfehlen sie die Werwölfe. Töten die Werwölfe ihren Gastgeber, stirbt sie mit, außer er wurde beschützt oder geheilt. Ein Besuch bei einem Werwolf bleibt folgenlos. Das Gift der Hexe trifft sie auch unterwegs.',
       hunter:
         'Stirbt der Jäger, nachts oder durch die Abstimmung, erschießt er einen lebenden Spieler (60 Sekunden Zeit, sonst kein Schuss). Ein erschossener Jäger schießt ebenfalls.',
       armor:
-        'Amor verbindet vor der ersten Nacht zwei andere Spieler als Liebespaar. Stirbt einer, stirbt der andere aus Liebeskummer. Verliebte aus verschiedenen Teams spielen für sich: Sie gewinnen, sobald sie in der Überzahl sind (2 gegen 1, auch gegen einen Werwolf). Ein Werwolf in so einem Paar erwacht weiter mit den anderen Werwölfen und stimmt mit ab, die nichts von der Liebe wissen, zählt aber nicht mehr zum Rudel. Verliebte aus demselben Team gewinnen mit ihrem Team.',
+        'Amor verbindet vor der ersten Nacht zwei andere Spieler als Liebespaar. Stirbt einer, stirbt der andere aus Liebeskummer. Verliebte aus verschiedenen Teams spielen für sich: Sie gewinnen, sobald sie in der Überzahl sind (2 gegen 1, auch gegen einen Werwolf). Ein Werwolf in so einem Paar erwacht weiterhin mit den anderen Werwölfen (die nichts von der Liebe wissen) und stimmt mit ab, zählt aber nicht mehr zum Rudel. Verliebte aus demselben Team gewinnen mit ihrem Team.',
       joker:
         'Neutral. Wird der Joker vom Dorf herausgewählt, gewinnt er sofort. Stirbt er nachts, ist er einfach tot.',
       villager: 'Keine Spezialfähigkeit. Diskutieren, die Werwölfe finden und herauswählen.',
@@ -129,13 +128,13 @@ export const de = {
       village:
         'Dorf: Alle Werwölfe sind tot (auch ein verliebter Werwolf), außer ein gemischtes Liebespaar ist dann in der Überzahl (siehe Liebespaar).',
       wolves:
-        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge. Ein Werwolf gegen einen Spieler: Der Bürgermeister (nicht der Joker) gewinnt, wenn als Nächstes abgestimmt wird (1 zu 1, er entscheidet den Gleichstand); eine offene Nachfolge eines toten Bürgermeisters wird nur abgewartet, wenn als Nächstes eine Tagesabstimmung ansteht und der Gegner des Werwolfs nicht der Joker ist (das gilt auch für den Jäger); gegen den Jäger ist es unentschieden, gegen die Hexe entscheiden ihre Tränke.',
+        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge. Ein Werwolf gegen einen Spieler: Ist dieser Bürgermeister (nicht der Joker) und wird als Nächstes abgestimmt, gewinnt das Dorf (bei 1 zu 1 entscheidet seine Stimme); eine offene Nachfolge eines toten Bürgermeisters wird nur abgewartet, wenn als Nächstes eine Tagesabstimmung ansteht und der Gegner des Werwolfs nicht der Joker ist (das gilt auch für den Jäger); gegen den Jäger ist es unentschieden, gegen die Hexe entscheiden ihre Tränke.',
       witch:
         'Ein Werwolf gegen die Hexe mit beiden Tränken, wenn als Nächstes eine Nacht kommt: Das Dorf gewinnt, weil sie sich retten und den Werwolf vergiften kann.',
       lovers:
-        'Liebespaar: Ein Paar aus verschiedenen Teams ist in der Überzahl (2 gegen 1). Sind alle Werwölfe tot und hat so ein Paar ohne Werwolf (z. B. Joker und Dorfbewohner) zusammen mit mindestens zwei weiteren Spielern überlebt, gewinnen Dorf und Liebespaar gemeinsam; lebt außer dem Paar nur noch eine Person, gewinnt das Paar allein.',
+        'Liebespaar: Ein Paar aus verschiedenen Teams gewinnt, sobald es in der Überzahl ist (2 gegen 1). Sind alle Werwölfe tot und hat so ein Paar ohne Werwolf (z. B. Joker und Dorfbewohner) zusammen mit mindestens zwei weiteren Spielern überlebt, gewinnen Dorf und Liebespaar gemeinsam; lebt außer dem Paar nur noch eine Person, gewinnt das Paar allein.',
       joker: 'Joker: vom Dorf herausgewählt.',
-      draw: 'Unentschieden: Niemand lebt mehr, oder der letzte Werwolf steht dem Jäger gegenüber (sie reißen sich gegenseitig mit), außer der Jäger ist Bürgermeister (oder wird es durch eine offene Nachfolge) und als Nächstes wird abgestimmt.',
+      draw: 'Unentschieden: Niemand lebt mehr, oder der letzte Werwolf steht dem Jäger gegenüber (sie reißen sich gegenseitig in den Tod), außer der Jäger ist Bürgermeister (oder wird es durch eine offene Nachfolge) und als Nächstes wird abgestimmt.',
     },
   },
   lobby: {
@@ -148,11 +147,11 @@ export const de = {
     maxOne: '(max. 1)',
     passiveRoles: 'Passive Rollen',
     waitingForHost: 'Warte darauf, dass der Host die Rollen konfiguriert.',
-    roleSummary: 'Konfigurierte Rollen: {total} / {players}. Dorfbewohner automatisch: {villagers}',
+    roleSummary: 'Konfigurierte Rollen: {total} / {players}. Automatisch Dorfbewohner: {villagers}',
     minimumPlayers: 'Mindestanzahl Spieler zum Starten: {count}',
     tooManyRoles: 'Zu viele Rollen für die aktuelle Spieleranzahl.',
     disconnectedWarning:
-      '{count} Spieler sind nicht verbunden. Entferne sie oder warte auf die Rückverbindung vor dem Start.',
+      '{count} Spieler sind nicht verbunden. Entferne sie oder warte vor dem Start, bis sie wieder verbunden sind.',
     startGame: 'Spiel starten',
     discussionTimer: 'Diskussionszeit vor der Abstimmung (Sekunden)',
   },
@@ -160,16 +159,16 @@ export const de = {
     title: 'Deine Rolle',
     hint: 'Sieh dir deine Rolle an und drücke „Verstanden“. Das Spiel startet, sobald alle bereit sind.',
     readyStatus: 'Du bist bereit. Warte auf die anderen...',
-    playersReady: 'Bereite Spieler: {ready} / {total}',
+    playersReady: 'Bereit: {ready} / {total} Spieler',
     startsIn: 'Das Spiel startet spätestens in {seconds}s.',
   },
   mayor: {
     title: 'Bürgermeisterwahl',
     description:
-      'Wählt den ersten Bürgermeister. Seine Stimme entscheidet bei Gleichstand während der Tagesabstimmung.',
+      'Wählt den ersten Bürgermeister. Seine Stimme entscheidet bei Gleichstand in der Tagesabstimmung.',
     voteSubmittedAbstain: 'Stimme abgegeben: Enthalten.',
     voteSubmittedPlayer: 'Stimme abgegeben: {name}.',
-    revote: 'Stichwahl zwischen Kandidaten mit Gleichstand.',
+    revote: 'Stichwahl zwischen den gleichplatzierten Kandidaten.',
     chooseMayor: 'Bürgermeister wählen',
     deadCannotVote: 'Du bist tot und kannst nicht abstimmen.',
     endVoting: 'Bürgermeisterwahl beenden',
@@ -180,12 +179,12 @@ export const de = {
     loverB: 'Liebespartner B',
     distinctLovers: 'Wähle zwei unterschiedliche Liebende.',
     linkLovers: 'Liebende verbinden',
-    workingTitle: 'Amor handelt',
+    workingTitle: 'Amor ist am Zug',
     workingDescription: 'Amor wählt heimlich zwei Liebende aus.',
     skipStep: 'Amor-Schritt überspringen',
   },
   night: {
-    title: 'Nachtphase - {step}',
+    title: 'Nachtphase – {step}',
     transitionNext: 'Übergang... nächster Schritt: {step}.',
     otherWolves: 'Andere Wölfe: {names}',
     wolfVotes: 'Werwolf-Stimmen:',
@@ -199,14 +198,14 @@ export const de = {
     revealAlignment: 'Gesinnung aufdecken',
     lastVision: 'Letzte Vision: {name} ist {result}.',
     wolvesTargeted: 'Die Wölfe haben {name} ausgewählt.',
-    wolvesNoTarget: 'Die Wölfe haben kein Ziel.',
+    wolvesNoTarget: 'Die Wölfe haben kein Opfer gewählt.',
     useHealPotion: 'Heiltrank nutzen',
     poisonTarget: 'Giftziel',
     choosePlayer: 'Spieler wählen',
     usePoison: 'Gift nutzen',
     skip: 'Überspringen',
     lastProtected:
-      'Letzte Nacht hast du {name} beschützt. Du kannst diese Person nicht erneut schützen.',
+      'Letzte Nacht hast du {name} beschützt. Du kannst diese Person heute nicht erneut beschützen.',
     lastVisited:
       'Letzte Nacht hast du {name} besucht. Du kannst diese Person heute nicht erneut besuchen.',
     protectPlayer: 'Spieler beschützen',
@@ -224,17 +223,17 @@ export const de = {
     title: 'Tag {count}',
     nightReport: 'Nachtbericht',
     noNightDeaths: 'Letzte Nacht ist niemand gestorben.',
-    voteToEliminate: 'Abstimmung zur Eliminierung',
+    voteToEliminate: 'Wer soll ausscheiden?',
     voteSubmittedAbstain: 'Stimme abgegeben: Enthalten.',
     voteSubmittedPlayer: 'Stimme abgegeben: {name}.',
-    revote: 'Stichwahl zwischen Spielern mit Gleichstand.',
-    chooseEliminate: 'Wähle, wer eliminiert werden soll',
+    revote: 'Stichwahl zwischen den gleichplatzierten Spielern.',
+    chooseEliminate: 'Wähle, wer ausscheiden soll',
     deadCannotVote: 'Du bist tot und kannst nicht abstimmen.',
-    eliminated: '{name} ({role}) wurde eliminiert.',
+    eliminated: '{name} ({role}) wurde herausgewählt.',
     endVoting: 'Abstimmung beenden',
     proceedToNight: 'Zur Nacht übergehen',
     discussionActive: 'Diskussionszeit: {seconds}s bis zur Abstimmung.',
-    discussionHint: 'Diskutiert, bevor die Abstimmung öffnet.',
+    discussionHint: 'Diskutiert, bevor die Abstimmung beginnt.',
   },
   gameOver: {
     title: 'Spiel vorbei',
@@ -256,7 +255,7 @@ export const de = {
   overlays: {
     hunterTitle: 'Letzter Schuss des Jägers',
     hunterChoose: 'Wähle, auf wen du schießt',
-    hunterFire: 'Feuern',
+    hunterFire: 'Schießen',
     mayorTitle: 'Neuen Bürgermeister wählen',
     mayorDescription: 'Als sterbender Bürgermeister musst du deine Nachfolge bestimmen.',
     mayorChoose: 'Neuen Bürgermeister wählen',
@@ -265,8 +264,7 @@ export const de = {
     seerGreeting: 'Deine Vision...',
     loversTitle: 'Amor hat gewählt',
     loversInLove: 'Du hast dich in {name} verliebt!',
-    loversRule:
-      'Stirbt einer von euch, stirbt auch der andere. Seid ihr aus verschiedenen Teams, spielt ihr für euch und gewinnt, sobald ihr in der Überzahl seid (2 gegen 1).',
+    loversRule: 'Stirbt einer von euch, stirbt auch der andere.',
     loversNotInLove: 'Amor hat dich nicht gewählt. Du bist nicht verliebt.',
     loversHint: 'Schließe danach wieder die Augen.',
     loversProgress:
@@ -280,14 +278,14 @@ export const de = {
       unknown: 'Unbekannter Fehler',
       nameRequired: 'Name erforderlich',
       roomNotFound: 'Raum nicht gefunden',
-      gameAlreadyStarted: 'Spiel hat bereits begonnen',
+      gameAlreadyStarted: 'Das Spiel hat bereits begonnen',
       nameAlreadyTaken: 'Name ist bereits vergeben',
       playerNotInRoom: 'Spieler ist nicht im Raum',
       invalidSession: 'Ungültige Sitzung',
       roomMissing: 'Raum fehlt',
       playerMissing: 'Spieler fehlt',
       onlyHostStart: 'Nur der Host kann starten',
-      alreadyStarted: 'Bereits gestartet',
+      alreadyStarted: 'Das Spiel läuft bereits',
       notRoleReveal: 'Nicht in der Rollenaufdeckungsphase',
       socketMismatch: 'Socket stimmt nicht überein',
       invalidRoomOrPhase: 'Ungültiger Raum oder falsche Phase',
@@ -301,7 +299,7 @@ export const de = {
       needPlayers: 'Mindestens {count} Spieler erforderlich',
       playersDisconnected:
         '{count} Spieler sind nicht verbunden. Warte auf die Rückverbindung oder entferne sie vor dem Start.',
-      roleCountExceedsPlayers: 'Rollenanzahl überschreitet Spieleranzahl',
+      roleCountExceedsPlayers: 'Mehr Rollen als Spieler',
       needWerewolf: 'Mindestens 1 Werwolf erforderlich',
       onlyOneRole: 'Nur 1× {role} erlaubt',
       canOnlyKickLobby: 'Entfernen ist nur in der Lobby möglich',
@@ -331,8 +329,8 @@ export const de = {
       kicked: '{name} wurde aus dem Raum entfernt.',
       leftGame: '{name} hat das Spiel verlassen.',
       armorLeft: 'Amor hat das Spiel verlassen. Amor-Phase wird übersprungen.',
-      disconnected: '{name} getrennt.',
-      hunterTimeout: 'Jäger-Schuss abgelaufen. Kein Ziel gewählt.',
+      disconnected: '{name} hat die Verbindung verloren.',
+      hunterTimeout: 'Zeit für den Jägerschuss abgelaufen. Kein Ziel gewählt.',
       hunterAwakens: 'Das Dorf wacht auf. Der Jäger wählt ein Ziel.',
       diedPrivate: '{name} ist gestorben ({reason}). Rolle: {role}.',
       diedPublic: '{name} ist gestorben. Rolle: {role}.',
@@ -341,19 +339,20 @@ export const de = {
       mayorSuccessionNoAlive:
         'Bürgermeister-Nachfolge abgelaufen. Keine lebenden Spieler zur Auswahl.',
       mayorElected: '{name} wurde zum Bürgermeister gewählt.',
-      mayorVoteTied: 'Bürgermeisterwahl unentschieden. Stichwahl zwischen markierten Spielern.',
+      mayorVoteTied:
+        'Gleichstand bei der Bürgermeisterwahl. Stichwahl zwischen den markierten Spielern.',
       mayorElectionBegins: 'Bürgermeisterwahl beginnt.',
       mayorDisabled: 'Bürgermeisterrolle deaktiviert. Wahl wird übersprungen.',
-      voteSkipped: 'Abstimmung übersprungen. Niemand wurde eliminiert.',
-      majorityAbstained: 'Mehrheit hat sich enthalten. Niemand wurde eliminiert.',
+      voteSkipped: 'Abstimmung übersprungen. Niemand scheidet aus.',
+      majorityAbstained: 'Die Mehrheit hat sich enthalten. Niemand scheidet aus.',
       voteTieMayorDouble:
-        'Abstimmung unentschieden. Die Bürgermeister-Stimme zählte doppelt und entschied.',
-      voteTiedRevote: 'Abstimmung unentschieden. Stichwahl zwischen markierten Spielern.',
-      voteTiedRandom: 'Erneut unentschieden. {name} wurde zufällig ausgewählt.',
-      voteTiedRandomFallback: 'Erneut unentschieden. Ein Spieler wurde zufällig ausgewählt.',
+        'Gleichstand bei der Abstimmung. Die Stimme des Bürgermeisters zählte doppelt und hat entschieden.',
+      voteTiedRevote: 'Gleichstand bei der Abstimmung. Stichwahl zwischen den markierten Spielern.',
+      voteTiedRandom: 'Erneuter Gleichstand. {name} wurde zufällig ausgewählt.',
+      voteTiedRandomFallback: 'Erneuter Gleichstand. Ein Spieler wurde zufällig ausgewählt.',
       votedOut: '{name} wurde herausgewählt. Rolle: {role}.',
-      wolfAttackTarget: 'Die Wölfe haben {target} als Ziel auserkoren.',
-      wolfNoTarget: 'Die Wölfe haben kein Ziel ausgewählt.',
+      wolfAttackTarget: 'Die Wölfe haben {target} als Opfer gewählt.',
+      wolfNoTarget: 'Die Wölfe haben kein Opfer gewählt.',
       witchHealed: 'Die Hexe hat {target} gerettet.',
       witchPoisoned: 'Die Hexe hat {target} vergiftet.',
       guardProtected: 'Der Wächter hat {target} beschützt.',
@@ -374,7 +373,7 @@ export const de = {
       wolvesMajority: 'Die Werwölfe haben die Mehrheit.',
       wolvesParity: 'Die Werwölfe haben Gleichstand erreicht.',
       noPlayersRemainDraw: 'Niemand ist mehr übrig; das Spiel endet unentschieden.',
-      loversLastStanding: 'Das Liebespaar ist als Letztes übrig.',
+      loversLastStanding: 'Nur noch das Liebespaar lebt.',
       loversMajority: 'Das Liebespaar ist in der Überzahl.',
       allWerewolvesDeadLovers: 'Alle Werwölfe sind tot, und das Liebespaar hat gemeinsam überlebt.',
       mayorDecidesLastVote:
@@ -390,7 +389,7 @@ export const de = {
   roles: {
     werewolf: {
       name: 'Werwolf',
-      description: 'Stimme dich nachts ab, um einen Dorfbewohner zu fressen.',
+      description: 'Wähle nachts mit den anderen Werwölfen ein Opfer, das ihr fresst.',
     },
     seer: {
       name: 'Seherin',
@@ -402,7 +401,8 @@ export const de = {
     },
     witch: {
       name: 'Hexe',
-      description: 'Einmaliger Heil- und Gifttrank. Du darfst beide in derselben Nacht nutzen.',
+      description:
+        'Je ein Heil- und ein Gifttrank für das ganze Spiel; du darfst beide in derselben Nacht nutzen.',
     },
     armor: {
       name: 'Amor',
@@ -415,7 +415,7 @@ export const de = {
     guard: {
       name: 'Wächter',
       description:
-        'Beschütze jede Nacht eine andere Person vor allen Angriffen, nie zweimal hintereinander dieselbe.',
+        'Beschütze jede Nacht eine andere Person vor den Werwölfen und dem Gift, nie zweimal hintereinander dieselbe.',
     },
     harlot: {
       name: 'Hure',
@@ -481,13 +481,13 @@ export const de = {
     kickConfirm: '{name} aus diesem Raum entfernen?',
     closeRoom: 'Sitzung schließen',
     closeRoomConfirm:
-      'Diesen Raum komplett schließen? Das trennt alle Spieler und löscht den Raum. Vorgang nicht umkehrbar.',
+      'Diesen Raum komplett schließen? Das trennt alle Spieler und löscht den Raum. Das kann nicht rückgängig gemacht werden.',
     closeRoomSuccess: 'Raum {code} wurde geschlossen.',
     kickAriaLabel: '{name} aus diesem Raum entfernen',
     joinAsObserver: 'Als Beobachter beitreten',
     leaveRoom: 'Beobachteransicht verlassen',
     detailTitle: 'Raum {code}',
-    observerViewTitle: 'Beobachte {code}',
+    observerViewTitle: 'Beobachtung: Raum {code}',
     observerHint:
       'Du beobachtest diesen Raum als Admin. Rollen und private Informationen sind ausgeblendet.',
     actionFailed: 'Admin-Aktion fehlgeschlagen.',
@@ -515,7 +515,7 @@ export const de = {
     noPlayers: 'Keine Spieler in diesem Raum.',
     adminTokenMissing: {
       title: 'Admin-Authentifizierung erforderlich',
-      body: 'Mid-Game-Kick benötigt das Admin-Token. Öffne einmal die Admin-Seite, um es zu setzen.',
+      body: 'Zum Entfernen während des Spiels wird das Admin-Token benötigt. Öffne einmal die Admin-Seite, um es zu hinterlegen.',
       confirm: 'Admin-Seite öffnen',
     },
     adminTokenInvalid: 'Ungültiges Admin-Token. Lade die Admin-Seite neu und versuche es erneut.',

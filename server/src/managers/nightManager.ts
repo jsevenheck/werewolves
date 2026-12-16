@@ -1,5 +1,5 @@
 import type { Namespace } from 'socket.io';
-import { NIGHT_RESOLVE_DELAY_MS } from '../config/constants';
+import { NIGHT_RESOLVE_DELAY_MS, SEER_RESULT_TIMEOUT_MS } from '../config/constants';
 import { scheduleNightStep, schedulePhaseTransition } from './phaseManager';
 import { addLog, localizedMessage } from '../utils/helpers';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
@@ -70,6 +70,24 @@ function tryFinalizeWolfVote(
   }
   scheduleNightStep(room, 'seer', broadcastRoom, io);
   return true;
+}
+
+/** The Seer's result popup closes by itself after 30s, so the night never waits forever. */
+function startSeerResultTimer(
+  room: Room,
+  broadcastRoom: (room: Room) => void,
+  io: Namespace<ClientToServerEvents, ServerToClientEvents>
+) {
+  if (room.seerResultTimer) clearTimeout(room.seerResultTimer);
+  room.seerResultEndsAt = Date.now() + SEER_RESULT_TIMEOUT_MS;
+  room.seerResultTimer = setTimeout(() => {
+    room.seerResultTimer = null;
+    room.seerResultEndsAt = null;
+    if (room.phase !== 'night' || room.phaseStep !== 'seer' || !room.seerAwaitingDismiss) return;
+    room.seerAwaitingDismiss = false;
+    advanceNightStep(room, broadcastRoom, io);
+  }, SEER_RESULT_TIMEOUT_MS);
+  room.seerResultTimer.unref?.();
 }
 
 function advanceNightStep(
@@ -249,4 +267,10 @@ function resolveNight(
   }
 }
 
-export { tryFinalizeWolfVote, advanceNightStep, handleWitchDecision, resolveNight };
+export {
+  tryFinalizeWolfVote,
+  advanceNightStep,
+  startSeerResultTimer,
+  handleWitchDecision,
+  resolveNight,
+};

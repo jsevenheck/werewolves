@@ -45,8 +45,7 @@ export const en = {
     gotIt: 'Got it!',
     host: 'Host',
     kick: 'Kick',
-    lover:
-      'Lover: {name}. If one of you dies, so does the other. From different teams, you play for yourselves and win as soon as you outnumber everyone else (2 against 1).',
+    lover: 'Lover: {name}. If one of you dies, so does the other.',
     player: 'Player: {name}',
     selectPlayer: 'Select player',
     selectTarget: 'Select target',
@@ -107,7 +106,7 @@ export const en = {
     roles: {
       werewolf:
         'Wakes up with the other Werewolves every night; they know each other. Together they pick a victim: the player with the most votes, a tie is decided at random. They must pick a victim. A Werewolf without a connection is not waited for once at least one vote was cast; votes already cast (also by Werewolves who went offline) count; if the host skips their step, the votes already cast count, without any vote nobody is attacked. Werewolves cannot attack each other.',
-      seer: 'Each night inspects another living player and learns whether they are a Werewolf. The result stays on screen until "Got it" is tapped.',
+      seer: 'Each night inspects another living player and learns whether they are a Werewolf. The result stays on screen until "Got it" is tapped, for at most 30 seconds.',
       witch:
         "Sees the Werewolves' victim. Has one healing potion (saves the victim, also herself) and one poison (kills any other player) for the whole game; both can be used in the same night. She cannot poison herself.",
       guard:
@@ -261,8 +260,7 @@ export const en = {
     seerGreeting: 'Your vision...',
     loversTitle: 'Amor has chosen',
     loversInLove: 'You fell in love with {name}!',
-    loversRule:
-      'If one of you dies, so does the other. If you are on different teams, you play for yourselves and win as soon as you outnumber everyone else (2 against 1).',
+    loversRule: 'If one of you dies, so does the other.',
     loversNotInLove: 'You were not chosen. You are not in love.',
     loversHint: 'Close your eyes again after reading.',
     loversProgress:
