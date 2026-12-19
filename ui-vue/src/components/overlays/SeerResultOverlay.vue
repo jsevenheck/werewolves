@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useGameStore } from '../../stores/game';
 import { useGameI18n } from '../../composables/useGameI18n';
 import type { TypedSocket } from '../../composables/useSocket';
+import { useDialogFocus } from '../../composables/useDialogFocus';
 
 interface Props {
   socket: TypedSocket;
@@ -17,6 +18,8 @@ const store = useGameStore();
 const { room, playerId } = storeToRefs(store);
 
 const isWerewolf = props.result.result === 'Werewolf';
+const confirmButton = ref<HTMLButtonElement | null>(null);
+useDialogFocus(confirmButton);
 
 // Countdown of the server's 30s timeout; the night moves on by itself afterwards.
 const now = ref(Date.now());
@@ -42,18 +45,24 @@ function dismiss() {
 </script>
 
 <template>
-  <div class="seer-result-overlay" @click.self="dismiss">
+  <div
+    class="seer-result-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="seer-result-name"
+    @click.self="dismiss"
+  >
     <div class="panel seer-result-panel">
       <div v-if="remainingSeconds !== null" class="overlay-timer">{{ remainingSeconds }}s</div>
       <p class="seer-result-greeting">{{ t('overlays.seerGreeting') }}</p>
-      <h2 class="seer-result-name">{{ result.name }}</h2>
+      <h2 id="seer-result-name" class="seer-result-name">{{ result.name }}</h2>
       <p
         class="seer-result-alignment"
         :class="isWerewolf ? 'seer-result-wolf' : 'seer-result-safe'"
       >
         {{ seerResultLabel(result.result) }}
       </p>
-      <button type="button" class="seer-result-btn" @click="dismiss">
+      <button ref="confirmButton" type="button" class="seer-result-btn" @click="dismiss">
         {{ t('common.gotIt') }}
       </button>
     </div>
@@ -125,12 +134,12 @@ function dismiss() {
   padding: 0.65rem 1.5rem;
   border-radius: 10px;
   border: none;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, #c2410c, #9a3412);
   color: #fff;
   width: 100%;
 }
 
 .seer-result-btn:hover {
-  background: linear-gradient(135deg, #fb923c, #f97316);
+  background: linear-gradient(135deg, #9a3412, #7c2d12);
 }
 </style>

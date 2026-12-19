@@ -94,8 +94,9 @@ test('witch can heal and poison across nights', async ({ browser }) => {
     await healBtn.click();
     const poisonBtn = witch.locator('#poison-btn');
     const poisonSelect = witch.locator('#poison-select');
-    await expect(poisonBtn).toBeEnabled();
     await expect(poisonSelect).toBeEnabled();
+    // No target chosen yet, so the poison cannot be submitted.
+    await expect(poisonBtn).toBeDisabled();
     await expect(witch.locator('#skip-witch')).toBeVisible();
     await witch.locator('#skip-witch').click();
 
@@ -161,8 +162,8 @@ test('witch can heal and poison in the same night', async ({ browser }) => {
     const poisonSelect = witch.locator('#poison-select');
     const poisonBtn = witch.locator('#poison-btn');
     await expect(poisonSelect).toBeEnabled();
-    await expect(poisonBtn).toBeEnabled();
     await poisonSelect.selectOption({ label: names[3] });
+    await expect(poisonBtn).toBeEnabled();
     await poisonBtn.click();
 
     await host.waitForSelector('h3:has-text("Night Report")', {

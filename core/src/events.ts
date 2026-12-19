@@ -54,12 +54,15 @@ export interface ClientToServerEvents {
   ) => void;
   seerContinue: (payload: { roomCode: string; playerId: string }) => void;
   acknowledgeLovers: (payload: { roomCode: string; playerId: string }) => void;
-  submitWitchDecision: (payload: {
-    roomCode: string;
-    playerId: string;
-    action: 'heal' | 'poison' | 'skip';
-    targetId?: string | null;
-  }) => void;
+  submitWitchDecision: (
+    payload: {
+      roomCode: string;
+      playerId: string;
+      action: 'heal' | 'poison' | 'skip';
+      targetId?: string | null;
+    },
+    cb?: (response: OkResponse | ErrorResponse) => void
+  ) => void;
   submitGuardProtection: (
     payload: { roomCode: string; playerId: string; targetId: string },
     cb?: (response: OkResponse | ErrorResponse) => void

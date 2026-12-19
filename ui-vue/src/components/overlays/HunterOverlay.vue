@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useGameStore } from '../../stores/game';
 import { useGameI18n } from '../../composables/useGameI18n';
 import type { TypedSocket } from '../../composables/useSocket';
+import { useDialogFocus } from '../../composables/useDialogFocus';
 
 interface Props {
   socket: TypedSocket;
@@ -15,6 +16,9 @@ const { t } = useGameI18n();
 const { room, roomCode, playerId } = storeToRefs(store);
 
 const selectedTarget = ref('');
+// The target list comes first: nothing can be submitted before a choice.
+const targetSelect = ref<HTMLSelectElement | null>(null);
+useDialogFocus(targetSelect);
 const now = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -61,16 +65,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div id="hunter-overlay" class="hunter-overlay">
+  <div
+    id="hunter-overlay"
+    class="hunter-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="hunter-title"
+  >
     <div class="panel overlay-panel">
       <div v-if="remainingSeconds !== null" class="overlay-timer">
         {{ formatSeconds(remainingSeconds) }}
       </div>
-      <h2>{{ t('overlays.hunterTitle') }}</h2>
+      <h2 id="hunter-title">{{ t('overlays.hunterTitle') }}</h2>
       <form id="hunter-form" class="actions" @submit.prevent="submitShot">
         <label>
           <span>{{ t('overlays.hunterChoose') }}</span>
-          <select v-model="selectedTarget" name="target" required>
+          <select ref="targetSelect" v-model="selectedTarget" name="target" required>
             <option value="">{{ t('common.selectPlayer') }}</option>
             <option v-for="player in targets" :key="player.id" :value="player.id">
               {{ player.name }}

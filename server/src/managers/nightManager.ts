@@ -143,19 +143,19 @@ function handleWitchDecision(
   targetId: string | null,
   broadcastRoom: (room: Room) => void,
   io: Namespace<ClientToServerEvents, ServerToClientEvents>
-) {
+): boolean {
   // Handle skip action - advance to guard step immediately
   if (action === 'skip') {
     scheduleNightStep(room, 'guard', broadcastRoom, io);
-    return;
+    return true;
   }
 
   // Apply heal action if valid
   if (action === 'heal') {
-    if (!room.witchState.healAvailable) return;
-    if (!room.wolfTarget) return;
+    if (!room.witchState.healAvailable) return false;
+    if (!room.wolfTarget) return false;
     const target = room.players[room.wolfTarget];
-    if (!target || !target.alive) return;
+    if (!target || !target.alive) return false;
     room.witchState.healAvailable = false;
     room.healedTarget = room.wolfTarget;
     addLog(
@@ -170,11 +170,11 @@ function handleWitchDecision(
 
   // Apply poison action if valid
   if (action === 'poison') {
-    if (!room.witchState.poisonAvailable) return;
+    if (!room.witchState.poisonAvailable) return false;
     // The witch may not poison herself.
-    if (targetId === playerId) return;
+    if (targetId === playerId) return false;
     const target = targetId ? room.players[targetId] : null;
-    if (!target || !target.alive) return;
+    if (!target || !target.alive) return false;
     room.witchState.poisonAvailable = false;
     room.poisonTarget = targetId;
     addLog(
@@ -205,11 +205,12 @@ function handleWitchDecision(
   // If no more actions available, advance to guard step
   if (!canHeal && !canPoison) {
     scheduleNightStep(room, 'guard', broadcastRoom, io);
-    return;
+    return true;
   }
 
   // Witch can still act, broadcast updated state
   broadcastRoom(room);
+  return true;
 }
 
 function resolveNight(

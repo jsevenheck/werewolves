@@ -87,7 +87,7 @@
 .werewolves-root button {
   cursor: pointer;
   font-weight: 600;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, #c2410c, #9a3412);
   border: none;
   color: #fff;
   transition: opacity 0.2s ease;
@@ -348,7 +348,7 @@
 .hunter-overlay .panel button {
   cursor: pointer;
   font-weight: 600;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, #c2410c, #9a3412);
   border: none;
   color: #fff;
 }
@@ -424,7 +424,7 @@
 .mayor-overlay .panel button {
   cursor: pointer;
   font-weight: 600;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, #c2410c, #9a3412);
   border: none;
   color: #fff;
 }

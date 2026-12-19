@@ -202,6 +202,7 @@ async function shareRoomLink() {
             <span
               class="toggle-control"
               role="switch"
+              :aria-label="passiveRoleName(role)"
               :aria-checked="enabled"
               tabindex="0"
               @click="onPassiveRoleChange(role, !enabled)"

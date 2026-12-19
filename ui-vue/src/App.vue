@@ -22,6 +22,7 @@ import RoleReveal from './components/RoleReveal.vue';
 import MayorPhase from './components/MayorPhase.vue';
 import ArmorPhase from './components/ArmorPhase.vue';
 import NightPhase from './components/NightPhase.vue';
+import SeerResultOverlay from './components/overlays/SeerResultOverlay.vue';
 import DayPhase from './components/DayPhase.vue';
 import GameOver from './components/GameOver.vue';
 import HunterOverlay from './components/overlays/HunterOverlay.vue';
@@ -95,6 +96,9 @@ const hunterPrompt = computed(() => store.hunterPrompt && store.room?.awaitingHu
 const mayorPrompt = computed(() => store.mayorPrompt && store.room?.awaitingMayorSelection);
 const roleRevealPrompt = computed(
   () => store.roleRevealPrompt && store.room?.phase === 'roleReveal' && !store.room.phaseTransition
+);
+const seerResultPrompt = computed(() =>
+  store.room?.self?.seerResultPending ? (store.room.seerResult ?? null) : null
 );
 const loversRevealPrompt = computed(
   () => store.loversRevealPrompt && !!store.room && store.room.phase !== 'ended'
@@ -180,7 +184,9 @@ function attemptResume(saved: StoredSession): Promise<boolean> {
     }
     socket.emit('resumePlayer', saved, (res) => {
       if (res && 'error' in res && res.error) {
+        // The server rejected the session for good (room gone, player removed): leave the old room view.
         notify(localizeError(res));
+        store.resetState();
         store.clearSession();
         resolve(false);
         return;
@@ -210,6 +216,9 @@ function onRoomClosed() {
   notify(t('app.notifications.roomClosed'));
   store.resetState();
   store.clearSession();
+  // The server disconnects right after this event, and socket.io does not reconnect a
+  // server-side disconnect on its own; the landing page needs a live socket again.
+  socket.once('disconnect', () => socket.connect());
 }
 
 function onConnect() {
@@ -260,7 +269,9 @@ onBeforeUnmount(() => {
   <!-- While a popup is open the game behind it takes no focus or clicks. -->
   <div
     class="werewolves-root app"
-    :inert="!!(roleRevealPrompt || loversRevealPrompt || hunterPrompt || mayorPrompt)"
+    :inert="
+      !!(roleRevealPrompt || loversRevealPrompt || hunterPrompt || mayorPrompt || seerResultPrompt)
+    "
   >
     <!-- Admin route (`?admin=1`) replaces the entire phase UI with a
          self-contained admin console. The admin page uses its own socket
@@ -358,6 +369,7 @@ onBeforeUnmount(() => {
         <LoversRevealOverlay v-if="loversRevealPrompt" :socket="socket" />
         <HunterOverlay v-if="hunterPrompt" :socket="socket" />
         <MayorSelectionOverlay v-if="mayorPrompt" :socket="socket" />
+        <SeerResultOverlay v-if="seerResultPrompt" :socket="socket" :result="seerResultPrompt" />
       </Teleport>
     </template>
   </div>
