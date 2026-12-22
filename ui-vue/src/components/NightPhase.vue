@@ -20,15 +20,17 @@ const wolfTarget = ref('');
 const seerTarget = ref('');
 const seerRequestPending = ref(false);
 const poisonTarget = ref('');
-const resetSeerRequest = () => {
-  seerRequestPending.value = false;
-};
-props.socket.on('connect', resetSeerRequest);
-onBeforeUnmount(() => props.socket.off('connect', resetSeerRequest));
 const guardTarget = ref('');
 const harlotTarget = ref('');
 const witchActionTaken = ref(false);
 const witchActionPending = ref(false);
+// An answer lost with the connection never arrives, so unlock the forms after a reconnect.
+const resetPendingRequests = () => {
+  seerRequestPending.value = false;
+  witchActionPending.value = false;
+};
+props.socket.on('connect', resetPendingRequests);
+onBeforeUnmount(() => props.socket.off('connect', resetPendingRequests));
 
 const self = computed(() => room.value?.self || null);
 const isHost = computed(() => room.value?.hostId === playerId.value);

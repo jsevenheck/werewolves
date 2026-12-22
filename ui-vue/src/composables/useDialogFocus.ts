@@ -1,11 +1,11 @@
 import { nextTick, onMounted, onUnmounted, type Ref } from 'vue';
 
-// Modal popups: focus their main button on open and give the focus back on close.
-export function useDialogFocus(button: Ref<HTMLElement | null>) {
+// Modal popups: focus their main control on open and give the focus back on close.
+export function useDialogFocus(control: Ref<HTMLElement | null>) {
   let previous: Element | null = null;
   onMounted(() => {
     previous = document.activeElement;
-    button.value?.focus();
+    control.value?.focus();
   });
   onUnmounted(() => {
     const target = previous;
@@ -13,6 +13,12 @@ export function useDialogFocus(button: Ref<HTMLElement | null>) {
     void nextTick(() => {
       if (target instanceof HTMLElement && target.isConnected && !target.closest('[inert]')) {
         target.focus();
+      }
+      // The old element is often gone or disabled by now (e.g. the Seer's form).
+      if (document.activeElement === document.body) {
+        document
+          .querySelector<HTMLElement>('.werewolves-root :is(button, select, input):enabled')
+          ?.focus({ preventScroll: true });
       }
     });
   });

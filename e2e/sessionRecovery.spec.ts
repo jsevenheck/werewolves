@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type WebSocketRoute } from '@playwright/test';
 import {
   closeContexts,
   configureRoles,
@@ -66,5 +66,51 @@ test('witch is not stuck when her poison target leaves the room', async ({ brows
     await host.waitForSelector('h3:has-text("Night Report")', { timeout: 15000 });
   } finally {
     await closeContexts(contexts);
+  }
+});
+
+test('guest leaves the old room view when it was closed while they were offline', async ({
+  browser,
+}) => {
+  const hostContext = await browser.newContext();
+  const guestContext = await browser.newContext();
+  const host = await hostContext.newPage();
+  const guest = await guestContext.newPage();
+  let offline = false;
+  let connection: { page: WebSocketRoute; server: WebSocketRoute } | null = null;
+
+  try {
+    // setOffline() keeps open WebSockets alive, so cut the connection by hand.
+    await guest.routeWebSocket(/\/socket\.io\//, (ws) => {
+      if (offline) {
+        void ws.close();
+        return;
+      }
+      connection = { page: ws, server: ws.connectToServer() };
+    });
+    await guest.route(/\/socket\.io\//, (route) => (offline ? route.abort() : route.continue()));
+
+    await host.goto('/');
+    await host.fill('#create-form input[name="name"]', 'Host');
+    await host.click('#create-form button[type="submit"]');
+    const code = await host.locator('[data-room-code]').getAttribute('data-room-code');
+    await guest.goto(`/?room=${code}`);
+    await guest.fill('#join-form input[name="name"]', 'Guest');
+    await guest.click('#join-form button[type="submit"]');
+    await expect(guest.locator('[data-room-code]')).toBeVisible();
+
+    offline = true;
+    await connection!.server.close();
+    await connection!.page.close();
+    await host.getByRole('button', { name: 'Close Session' }).click();
+    await host.getByRole('button', { name: 'Yes, close' }).click();
+    await expect(host.locator('#create-form')).toBeVisible();
+    await expect(guest.locator('[data-room-code]')).toBeVisible();
+
+    offline = false;
+    await expect(guest.locator('#create-form')).toBeVisible({ timeout: 15000 });
+    await expect(guest.locator('[data-room-code]')).toHaveCount(0);
+  } finally {
+    await closeContexts([hostContext, guestContext]);
   }
 });

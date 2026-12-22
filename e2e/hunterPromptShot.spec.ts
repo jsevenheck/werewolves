@@ -46,7 +46,9 @@ test('hunter prompt allows a follow-up shot', async ({ browser }) => {
       await dayPage.waitForSelector(`text=${hunterPlayer.name} was voted out`, { timeout: 20000 });
       const overlayReady = await ensureHunterOverlay(hunterPlayer.page, code);
       expect(overlayReady).toBe(true);
+      await expect(hunterPlayer.page.locator('#hunter-form select')).toBeFocused();
       await submitHunterShot(hunterPlayer.page);
+      await expect(hunterPlayer.page.locator('.werewolves-root :focus')).toHaveCount(1);
       // After hunter shot, proceed to night if game didn't end
       await proceedToNightIfAvailable(host);
     }

@@ -49,7 +49,7 @@ function dismiss() {
     class="seer-result-overlay"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="seer-result-name"
+    aria-labelledby="seer-result-name seer-result-alignment"
     @click.self="dismiss"
   >
     <div class="panel seer-result-panel">
@@ -57,6 +57,7 @@ function dismiss() {
       <p class="seer-result-greeting">{{ t('overlays.seerGreeting') }}</p>
       <h2 id="seer-result-name" class="seer-result-name">{{ result.name }}</h2>
       <p
+        id="seer-result-alignment"
         class="seer-result-alignment"
         :class="isWerewolf ? 'seer-result-wolf' : 'seer-result-safe'"
       >
