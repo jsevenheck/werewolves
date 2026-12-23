@@ -27,6 +27,7 @@ const baseRoom = (): RoomView => ({
     joker: 0,
     guard: 0,
     harlot: 0,
+    jesus: 0,
   },
   passiveRoleConfig: { mayor: true },
   discussionTimerSeconds: 60,

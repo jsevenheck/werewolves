@@ -7,7 +7,7 @@ import { notify } from '../utils/helpers';
 import { MIN_PLAYERS } from '@shared/constants';
 import type { TypedSocket } from '../composables/useSocket';
 
-const SINGLETON_ROLES = new Set(['seer', 'witch', 'armor', 'guard', 'harlot']);
+const SINGLETON_ROLES = new Set(['seer', 'witch', 'armor', 'guard', 'harlot', 'jesus']);
 
 const isSingletonRole = (role: string): boolean => {
   return SINGLETON_ROLES.has(role);
@@ -45,6 +45,7 @@ const roleConfig = computed(
       joker: 1,
       guard: 0,
       harlot: 0,
+      jesus: 0,
     }
 );
 const passiveRoleConfig = computed(() => room.value?.passiveRoleConfig || { mayor: true });

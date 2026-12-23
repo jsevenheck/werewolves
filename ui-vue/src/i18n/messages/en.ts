@@ -45,6 +45,8 @@ export const en = {
     gotIt: 'Got it!',
     host: 'Host',
     kick: 'Kick',
+    jesusWaiting:
+      'You are dead, but you return on day {day}. Until then keep your eyes closed at night and do not vote.',
     lover: 'Lover: {name}. If one of you dies, so does the other.',
     player: 'Player: {name}',
     selectPlayer: 'Select player',
@@ -117,6 +119,8 @@ export const en = {
         'When the Hunter dies, at night or by vote, they shoot one living player (60 seconds to choose, otherwise no shot). A shot Hunter shoots as well.',
       armor:
         'Amor links two other players as Lovers before the first night. If one Lover dies, the other dies of heartbreak. Lovers from different teams play for themselves: they win when they outnumber everyone else (2 against 1, even against a Werewolf). A Werewolf in such a couple still wakes and votes with the other Werewolves, who do not know about the love, but no longer counts for the pack. Lovers from the same team win with their team.',
+      jesus:
+        'Plays for the village and does not wake at night. On the third day after his death he returns to the game, once: killed in the first night he is back on day 3, voted out on day 1 he is back on day 4. Until then he is out like any dead player (no vote, no night secrets). His second death is final. An office of Mayor or a Lover he lost does not come back.',
       joker:
         'Neutral. If the village votes the Joker out, the Joker wins at once. Dying at night is just a death.',
       villager: 'No special ability. Discuss, find the Werewolves and vote them out.',
@@ -126,9 +130,9 @@ export const en = {
     winTitle: 'Who wins',
     win: {
       village:
-        'Village: all Werewolves are dead (including a Werewolf in love), unless a mixed couple then outnumbers everyone else (see Lovers).',
+        'Village (incl. Jesus, dead or alive): all Werewolves are dead (including a Werewolf in love), unless a mixed couple then outnumbers everyone else (see Lovers).',
       wolves:
-        "Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come. One Werewolf against one player: the Mayor (not the Joker) wins if a day vote comes next (the vote is 1-1 and the Mayor breaks the tie); a dead Mayor's succession that is still open is only waited for when a day vote comes next and the Werewolf's opponent is not the Joker (this also applies to the Hunter); against the Hunter it is a draw, against the Witch her potions decide.",
+        "Werewolves: they outnumber the other living players. At equal numbers they win as well, unless the village still has counterplay: with two or more Werewolves a Witch with both potions, a living Hunter, a living Mayor outside the pack (not the Joker, but also a Mayor in a mixed couple) or a Mayor succession still to come. A dead Jesus who returns after the coming night is counterplay as well (also against a single Werewolf); once the attack of that night is over, he already counts as alive. One Werewolf against one player: the Mayor (not the Joker) wins if a day vote comes next (the vote is 1-1 and the Mayor breaks the tie); a dead Mayor's succession that is still open is only waited for when a day vote comes next and the Werewolf's opponent is not the Joker (this also applies to the Hunter); against the Hunter it is a draw, against the Witch her potions decide.",
       witch:
         'One Werewolf against the Witch with both potions when a night comes next: the village wins, because she can save herself and poison the Werewolf.',
       lovers:
@@ -220,6 +224,7 @@ export const en = {
     title: 'Day {count}',
     nightReport: 'Night Report',
     noNightDeaths: 'No one died last night.',
+    jesusReturned: '{name} (Jesus) has returned from the dead and plays on.',
     voteToEliminate: 'Vote to eliminate',
     voteSubmittedAbstain: 'Vote submitted: Abstain.',
     voteSubmittedPlayer: 'Vote submitted: {name}.',
@@ -242,6 +247,7 @@ export const en = {
   },
   panels: {
     players: 'Players ({count})',
+    returnsOnDay: 'Returns on day {day}',
     events: 'Events',
     noEvents: 'No events yet.',
     closeSession: 'Close Session',
@@ -351,6 +357,7 @@ export const en = {
       guardProtected: 'Guard protected {target}.',
       harlotVisited: 'Harlot visited {target}.',
       harlotStayedHome: 'Harlot stayed home.',
+      jesusReturned: '{name} (Jesus) has returned from the dead.',
       seerInspected: 'Seer inspected {target} ({result}).',
     },
     deathReasons: {
@@ -412,6 +419,11 @@ export const en = {
       name: 'Harlot',
       description:
         'Visit a player or stay home each night (not the same player two nights in a row). Away from home the wolves miss you, but if they successfully kill your host, you die too.',
+    },
+    jesus: {
+      name: 'Jesus',
+      description:
+        'On the third day after your death you return to the game, once. You win with the village.',
     },
     villager: {
       name: 'Villager',

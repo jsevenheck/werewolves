@@ -22,7 +22,7 @@ Werewolves is a social deduction game where:
 - `socketId`: string or null active socket id for reconnect.
 - `resumeToken`: random token required to resume a session (stored client-side).
 - `name`: display name shown to others.
-- `role`: enum (`werewolf`, `seer`, `hunter`, `witch`, `armor`, `joker`, `guard`, `harlot`, `villager`).
+- `role`: enum (`werewolf`, `seer`, `hunter`, `witch`, `armor`, `joker`, `guard`, `harlot`, `jesus`, `villager`).
 - `team`: derived team id for win logic (`wolves`, `village`, `neutral`). Joker players are
   `neutral`; the `winner.team` can also be `joker` (Joker voted out), `lovers`
   (a mixed couple outnumbers everyone else) or `draw` (nobody is left);
@@ -60,6 +60,9 @@ Werewolves is a social deduction game where:
 - `harlotVisitedTarget`: player visited by harlot this night, or null.
 - `harlotActed`: boolean, true if harlot has submitted a visit this night.
 - `lastHarlotVisitedTarget`: player the harlot visited last night (null if she stayed home or did not act), for the consecutive visit rule; sent only to the harlot.
+- `jesusReturnDay`: day on which Jesus returns, or null. Set at his first death to
+  `dayCount + JESUS_RETURN_DAYS` (3) and kept afterwards, so he returns only once. Sent to
+  every player (his death already revealed the role).
 - `wolfVotes`: map playerId -> targetId (undefined = not voted yet; null only as the host-skip
   marker for a Werewolf who had not voted, never as a player's vote).
 - `wolfTarget`: chosen target after wolf vote resolves.
@@ -233,6 +236,8 @@ loop:
               This is by design — the guard's protection is absolute for that night.
         process queued deaths with `resolveDeaths()`
         increment day count, update phase='day', reset votes
+        if jesusReturnDay is this day and Jesus is still dead -> he is alive again (public log and
+          a line in the night report); see "Jesus" below
     day:
       ...vote resolution...
       once winner target established:
@@ -290,6 +295,7 @@ resolveDeaths():
     if already dead continue
     mark dead, append log
     set public log to reveal victim + role only
+    if role is jesus and jesusReturnDay is null -> jesusReturnDay = dayCount + 3
     if role is hunter -> add to hunterShotQueue (only queued; the prompt starts after
       the whole chain incl. heartbreak has resolved, see below)
     if player is mayorId -> add to mayorSelectionQueue (only queued; the succession starts after
@@ -306,6 +312,19 @@ resolveDeaths():
   Witch exception, counterplay at parity, shared win, examples) are in
   [win-conditions.md](win-conditions.md).
   endGame clears every pending Hunter/Mayor prompt and timer.
+
+Jesus (village, no action, at most one per game):
+  returns at the start of the third day after his first death, whatever killed him:
+    dead in the first night (dayCount 0) -> back on day 3; voted out on day 1 -> back on day 4,
+    so he always misses exactly two days
+  until then he is dead: no vote, no target, and his death triggers the usual chain
+    (Mayor succession, a Lover's heartbreak); neither the office nor the Lover comes back
+  unlike other dead players he sees no deadOnly / private logs while he waits, because he
+    would take the night's secrets back into the game
+  after the return his role stays visible to everyone (his death had revealed it)
+  his second death is final; from then on he is a normal dead spectator
+  leaving or being kicked while dead cancels the return
+  win conditions while he waits: see win-conditions.md, "Jesus on his way back"
 
 HunterShot(targetId):
   wake the village with a public event before showing the hunter prompt

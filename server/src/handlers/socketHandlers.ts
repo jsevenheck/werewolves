@@ -1122,6 +1122,7 @@ function setupSocketHandlers(
     room.harlotVisitedTarget = null;
     room.lastHarlotVisitedTarget = null;
     room.harlotActed = false;
+    room.jesusReturnDay = null;
     room.voteState = createVoteState();
     room.pendingDeaths = [];
     room.winner = null;

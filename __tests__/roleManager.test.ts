@@ -46,6 +46,7 @@ describe('roleManager', () => {
       joker: 0,
       guard: 1,
       harlot: 1,
+      jesus: 0,
     };
     // Only werewolf is sent; all other roles must be retained from the base.
     const normalized = normalizeRoleConfig({ werewolf: 1 }, base);
@@ -135,6 +136,7 @@ describe('roleManager', () => {
         joker: 0,
         guard: 0,
         harlot: 0,
+        jesus: 0,
       },
     } as Room;
     expect(validateCounts(room)).toEqual({ ok: true });

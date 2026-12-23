@@ -1,6 +1,13 @@
 import type { Namespace } from 'socket.io';
-import { addLog, clearRoomTimers, getPlayerRoleLabel, localizedMessage } from '../utils/helpers';
+import {
+  addLog,
+  clearRoomTimers,
+  getJesusReturningNextMorning,
+  getPlayerRoleLabel,
+  localizedMessage,
+} from '../utils/helpers';
 import { HUNTER_SHOT_TIMEOUT_MS } from '../config/constants';
+import { JESUS_RETURN_DAYS } from '../../../core/src/constants';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
 import type { NightDeathAnnouncement, Room, Team } from '../../../core/src/types';
 import { startNextMayorSelection } from './mayorManager';
@@ -143,6 +150,10 @@ function resolveDeaths(
         role: player.role ?? 'villager',
       })
     );
+    // Only the first death counts: Jesus returns once.
+    if (player.role === 'jesus' && !room.jesusReturnDay) {
+      room.jesusReturnDay = room.dayCount + JESUS_RETURN_DAYS;
+    }
     if (player.role === 'hunter' && !room.winner) {
       const alreadyQueued =
         room.awaitingHunterShot === player.id || room.hunterShotQueue.includes(player.id);
@@ -220,7 +231,18 @@ function endGame(room: Room, team: Team, reason: string, coWinner?: 'lovers') {
 
 function checkWinners(room: Room) {
   if (room.winner) return;
-  const alive = Object.values(room.players).filter((p) => p.alive);
+  // During a night the Werewolves' attack is still to come until their step is over.
+  const nightAttackPending =
+    room.phase === 'night' && (room.phaseStep === 'wolves' || room.nextNightStep === 'wolves');
+  const returningJesus = getJesusReturningNextMorning(room);
+  // After the attack nothing but his return comes next, so Jesus counts as alive.
+  const jesusCounts = room.phase === 'night' && !nightAttackPending;
+  // Otherwise a night lies before his return: the game may still turn at parity
+  // (the attack can be averted), but he does not count as a living player.
+  const jesusCounterplay = !!returningJesus && !jesusCounts;
+  const alive = Object.values(room.players).filter(
+    (p) => p.alive || (jesusCounts && p.id === returningJesus?.id)
+  );
   if (!alive.length) {
     endGame(room, 'draw', 'No players remain; the game is a draw.');
     return;
@@ -289,8 +311,6 @@ function checkWinners(room: Room) {
     // A day vote comes next (checked during the night after the Werewolves'
     // attack, or by day before the vote resolved): the vote is 1-1 and the
     // Mayor breaks the tie. Before the attack the Werewolf kills first.
-    const nightAttackPending =
-      room.phase === 'night' && (room.phaseStep === 'wolves' || room.nextNightStep === 'wolves');
     // dayVoteResolved is only set once Hunter / Mayor prompts are done; a death
     // by day (always the vote or its chain) already means the vote is over.
     const dayVoteDone = room.dayVoteResolved || room.lastDayDeaths.length > 0;
@@ -301,8 +321,9 @@ function checkWinners(room: Room) {
       return;
     }
     // A dead Mayor's successor is still to come: appointed before the vote, the
-    // other player wins it (not the Joker, who wants to be voted out).
-    if (dayVoteNext && other && other.role !== 'joker' && hasPendingMayorSelection) return;
+    // other player wins it (not the Joker, who wants to be voted out, and not a
+    // Jesus who is still dead and so cannot be appointed).
+    if (dayVoteNext && other?.alive && other.role !== 'joker' && hasPendingMayorSelection) return;
     if (witchAlive) {
       // Next phase is a night: the Werewolf must attack the Witch, who heals
       // herself and poisons the Werewolf.
@@ -313,6 +334,7 @@ function checkWinners(room: Room) {
       // Otherwise the poison can still change the outcome: play it out.
       if (room.witchState.poisonAvailable) return;
     }
+    if (jesusCounterplay) return;
     // The Werewolf kills the Hunter, who shoots the Werewolf: nobody is left.
     if (other?.role === 'hunter') {
       endGame(room, 'draw', 'The Werewolf and the Hunter take each other down.');
@@ -329,7 +351,13 @@ function checkWinners(room: Room) {
   // not: the Joker wants to be voted out.
   const counterMayorAlive =
     mayor?.alive === true && mayor.role !== 'joker' && !pack.some((p) => p.id === mayor.id);
-  if (witchWithBothPotions || hunterAlive || hasPendingMayorSelection || counterMayorAlive) {
+  if (
+    witchWithBothPotions ||
+    hunterAlive ||
+    hasPendingMayorSelection ||
+    counterMayorAlive ||
+    jesusCounterplay
+  ) {
     return;
   }
   endGame(room, 'wolves', 'Werewolves reached parity.');

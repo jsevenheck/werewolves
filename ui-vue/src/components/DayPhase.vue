@@ -2,7 +2,7 @@
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
-import { getPlayerName, notify } from '../utils/helpers';
+import { getJesusWaitDay, getPlayerName, notify } from '../utils/helpers';
 import { useGameI18n } from '../composables/useGameI18n';
 import type { TypedSocket } from '../composables/useSocket';
 
@@ -20,6 +20,12 @@ const selectedTarget = ref('');
 const self = computed(() => room.value?.self || null);
 const isHost = computed(() => room.value?.hostId === playerId.value);
 const lastNightDeaths = computed(() => room.value?.lastNightDeaths ?? []);
+const jesusWaitDay = computed(() => getJesusWaitDay(room.value));
+const returnedJesus = computed(() =>
+  room.value?.jesusReturnDay === room.value?.dayCount
+    ? room.value?.players.find((p) => p.role === 'jesus')
+    : undefined
+);
 const dayVoteResolved = computed(() => room.value?.dayVoteResolved ?? false);
 const lastDayDeaths = computed(() => room.value?.lastDayDeaths ?? []);
 const lastDayMessage = computed(() =>
@@ -125,6 +131,9 @@ function proceedToNight() {
       </ul>
     </template>
     <p v-else>{{ t('day.noNightDeaths') }}</p>
+    <p v-if="returnedJesus" id="jesus-returned" style="color: #7dd3fc; font-weight: 600">
+      {{ t('day.jesusReturned', { name: returnedJesus.name }) }}
+    </p>
 
     <h3>{{ t('day.voteToEliminate') }}</h3>
     <p v-if="discussionActive" style="color: #fbbf24; font-weight: 600">
@@ -176,6 +185,9 @@ function proceedToNight() {
       </template>
       <p v-else-if="discussionActive" style="color: #fbbf24">{{ t('day.discussionHint') }}</p>
     </template>
+    <p v-else-if="self?.role === 'jesus' && jesusWaitDay">
+      {{ t('common.jesusWaiting', { day: jesusWaitDay }) }}
+    </p>
     <p v-else>{{ t('day.deadCannotVote') }}</p>
 
     <!-- Vote resolved state - show result and wait for host to proceed -->

@@ -24,6 +24,7 @@ const makeRoom = (players: Record<string, Player>): Room => ({
     joker: 0,
     guard: 0,
     harlot: 0,
+    jesus: 0,
   } as RoleConfig,
   passiveRoleConfig: { mayor: true },
   discussionTimerSeconds: 60,

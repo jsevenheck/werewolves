@@ -9,7 +9,13 @@ import {
   POST_MAYOR_DELAY_MS,
   POST_REVEAL_DELAY_MS,
 } from '../config/constants';
-import { createVoteState, addLog, clearRoomTimers, localizedMessage } from '../utils/helpers';
+import {
+  createVoteState,
+  addLog,
+  clearRoomTimers,
+  getJesusReturningNextMorning,
+  localizedMessage,
+} from '../utils/helpers';
 import type { ClientToServerEvents, ServerToClientEvents } from '../../../core/src/events';
 import type { NightStep, PhaseTransition, Room } from '../../../core/src/types';
 import { resolveNight, advanceNightStep } from './nightManager';
@@ -91,6 +97,7 @@ function scheduleNightStep(
 }
 
 function beginDay(room: Room) {
+  const jesus = getJesusReturningNextMorning(room);
   room.dayCount += 1;
   room.phase = 'day';
   room.phaseStep = null;
@@ -106,6 +113,15 @@ function beginDay(room: Room) {
     null,
     localizedMessage('server.logs.dayBegun', { count: room.dayCount })
   );
+  if (jesus) {
+    jesus.alive = true;
+    addLog(
+      room,
+      `${jesus.name} (Jesus) has returned from the dead.`,
+      null,
+      localizedMessage('server.logs.jesusReturned', { name: jesus.name })
+    );
+  }
 }
 
 function schedulePhaseTransition(

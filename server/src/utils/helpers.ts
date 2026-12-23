@@ -108,6 +108,17 @@ function getPlayerRoleLabel(player: Player): string {
   return ROLE_INFO[role]?.label || role;
 }
 
+/** The dead Jesus who has not returned yet, or null. */
+function getWaitingJesus(room: Room): Player | null {
+  if (!room.jesusReturnDay || room.jesusReturnDay <= room.dayCount) return null;
+  return Object.values(room.players).find((p) => p.role === 'jesus' && !p.alive) ?? null;
+}
+
+/** The dead Jesus if he returns when the next day begins, or null. */
+function getJesusReturningNextMorning(room: Room): Player | null {
+  return room.jesusReturnDay === room.dayCount + 1 ? getWaitingJesus(room) : null;
+}
+
 export {
   sanitizeName,
   shuffle,
@@ -118,4 +129,6 @@ export {
   isDiscussionLocked,
   clearRoomTimers,
   getPlayerRoleLabel,
+  getWaitingJesus,
+  getJesusReturningNextMorning,
 };

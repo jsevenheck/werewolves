@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
-import { getPlayerName, notify } from '../utils/helpers';
+import { getJesusWaitDay, getPlayerName, notify } from '../utils/helpers';
 import { useGameI18n } from '../composables/useGameI18n';
 import { NIGHT_DELAY_MS } from '@shared/constants';
 import type { TypedSocket } from '../composables/useSocket';
@@ -33,6 +33,7 @@ props.socket.on('connect', resetPendingRequests);
 onBeforeUnmount(() => props.socket.off('connect', resetPendingRequests));
 
 const self = computed(() => room.value?.self || null);
+const jesusWaitDay = computed(() => getJesusWaitDay(room.value));
 const isHost = computed(() => room.value?.hostId === playerId.value);
 const stepLabel = computed(() => nightStepName(room.value?.phaseStep));
 const isTransition = computed(() => room.value?.phaseStep === 'transition');
@@ -484,7 +485,10 @@ watch(
 
     <!-- Dead spectator -->
     <template v-else>
-      <p>{{ t('night.deadSpectating') }}</p>
+      <p v-if="self?.role === 'jesus' && jesusWaitDay">
+        {{ t('common.jesusWaiting', { day: jesusWaitDay }) }}
+      </p>
+      <p v-else>{{ t('night.deadSpectating') }}</p>
     </template>
 
     <div v-if="showHostSkip" class="actions host-actions">

@@ -45,6 +45,8 @@ export const de = {
     gotIt: 'Verstanden!',
     host: 'Host',
     kick: 'Entfernen',
+    jesusWaiting:
+      'Du bist tot, kehrst aber an Tag {day} zurück. Halte bis dahin nachts die Augen geschlossen und stimme nicht mit ab.',
     lover: 'Liebespartner: {name}. Stirbt einer von euch, stirbt auch der andere.',
     player: 'Spieler: {name}',
     selectPlayer: 'Spieler auswählen',
@@ -117,6 +119,8 @@ export const de = {
         'Stirbt der Jäger, nachts oder durch die Abstimmung, erschießt er einen lebenden Spieler (60 Sekunden Zeit, sonst kein Schuss). Ein erschossener Jäger schießt ebenfalls.',
       armor:
         'Amor verbindet vor der ersten Nacht zwei andere Spieler als Liebespaar. Stirbt einer, stirbt der andere aus Liebeskummer. Verliebte aus verschiedenen Teams spielen für sich: Sie gewinnen, sobald sie in der Überzahl sind (2 gegen 1, auch gegen einen Werwolf). Ein Werwolf in so einem Paar erwacht weiterhin mit den anderen Werwölfen (die nichts von der Liebe wissen) und stimmt mit ab, zählt aber nicht mehr zum Rudel. Verliebte aus demselben Team gewinnen mit ihrem Team.',
+      jesus:
+        'Gehört zum Dorf und erwacht nachts nicht. Am dritten Tag nach seinem Tod darf er einmalig wieder mitspielen: Stirbt er in der ersten Nacht, ist er an Tag 3 zurück; wird er an Tag 1 herausgewählt, an Tag 4. Bis dahin ist er wie jeder Tote raus (keine Stimme, keine Geheimnisse der Nacht). Sein zweiter Tod ist endgültig. Ein verlorenes Bürgermeisteramt oder ein toter Liebespartner kommt nicht zurück.',
       joker:
         'Neutral. Wird der Joker vom Dorf herausgewählt, gewinnt er sofort. Stirbt er nachts, ist er einfach tot.',
       villager: 'Keine Spezialfähigkeit. Diskutieren, die Werwölfe finden und herauswählen.',
@@ -126,9 +130,9 @@ export const de = {
     winTitle: 'Wer gewinnt',
     win: {
       village:
-        'Dorf: Alle Werwölfe sind tot (auch ein verliebter Werwolf), außer ein gemischtes Liebespaar ist dann in der Überzahl (siehe Liebespaar).',
+        'Dorf (samt Jesus, ob tot oder lebendig): Alle Werwölfe sind tot (auch ein verliebter Werwolf), außer ein gemischtes Liebespaar ist dann in der Überzahl (siehe Liebespaar).',
       wolves:
-        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge. Ein Werwolf gegen einen Spieler: Ist dieser Bürgermeister (nicht der Joker) und wird als Nächstes abgestimmt, gewinnt das Dorf (bei 1 zu 1 entscheidet seine Stimme); eine offene Nachfolge eines toten Bürgermeisters wird nur abgewartet, wenn als Nächstes eine Tagesabstimmung ansteht und der Gegner des Werwolfs nicht der Joker ist (das gilt auch für den Jäger); gegen den Jäger ist es unentschieden, gegen die Hexe entscheiden ihre Tränke.',
+        'Werwölfe: Sie sind in der Überzahl. Bei Gleichstand gewinnen sie ebenfalls, außer das Dorf hat noch Gegenspiel: bei zwei oder mehr Werwölfen eine Hexe mit beiden Tränken, ein lebender Jäger, ein lebender Bürgermeister außerhalb des Rudels (nicht der Joker, aber auch einer im gemischten Liebespaar) oder eine noch offene Bürgermeister-Nachfolge. Auch ein toter Jesus, der nach der kommenden Nacht zurückkehrt, ist Gegenspiel (auch gegen einen einzelnen Werwolf); sobald der Angriff dieser Nacht vorbei ist, zählt er schon als lebend. Ein Werwolf gegen einen Spieler: Ist dieser Bürgermeister (nicht der Joker) und wird als Nächstes abgestimmt, gewinnt das Dorf (bei 1 zu 1 entscheidet seine Stimme); eine offene Nachfolge eines toten Bürgermeisters wird nur abgewartet, wenn als Nächstes eine Tagesabstimmung ansteht und der Gegner des Werwolfs nicht der Joker ist (das gilt auch für den Jäger); gegen den Jäger ist es unentschieden, gegen die Hexe entscheiden ihre Tränke.',
       witch:
         'Ein Werwolf gegen die Hexe mit beiden Tränken, wenn als Nächstes eine Nacht kommt: Das Dorf gewinnt, weil sie sich retten und den Werwolf vergiften kann.',
       lovers:
@@ -223,6 +227,7 @@ export const de = {
     title: 'Tag {count}',
     nightReport: 'Nachtbericht',
     noNightDeaths: 'Letzte Nacht ist niemand gestorben.',
+    jesusReturned: '{name} (Jesus) ist von den Toten zurückgekehrt und spielt wieder mit.',
     voteToEliminate: 'Wer soll ausscheiden?',
     voteSubmittedAbstain: 'Stimme abgegeben: Enthalten.',
     voteSubmittedPlayer: 'Stimme abgegeben: {name}.',
@@ -245,6 +250,7 @@ export const de = {
   },
   panels: {
     players: 'Spieler ({count})',
+    returnsOnDay: 'Kehrt an Tag {day} zurück',
     events: 'Ereignisse',
     noEvents: 'Noch keine Ereignisse.',
     closeSession: 'Sitzung schließen',
@@ -358,6 +364,7 @@ export const de = {
       guardProtected: 'Der Wächter hat {target} beschützt.',
       harlotVisited: 'Die Hure hat {target} besucht.',
       harlotStayedHome: 'Die Hure ist zu Hause geblieben.',
+      jesusReturned: '{name} (Jesus) ist von den Toten zurückgekehrt.',
       seerInspected: 'Die Seherin hat {target} geprüft ({result}).',
     },
     deathReasons: {
@@ -421,6 +428,11 @@ export const de = {
       name: 'Hure',
       description:
         'Besuche jede Nacht eine Person oder bleib zu Hause (nicht zwei Nächte hintereinander dieselbe Person). Bist du unterwegs, verfehlen dich die Wölfe; töten sie aber deinen Gastgeber, stirbst du mit.',
+    },
+    jesus: {
+      name: 'Jesus',
+      description:
+        'Am dritten Tag nach deinem Tod darfst du einmalig wieder mitspielen. Du gewinnst mit dem Dorf.',
     },
     villager: {
       name: 'Dorfbewohner',

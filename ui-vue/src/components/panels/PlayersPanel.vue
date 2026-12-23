@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../../stores/game';
 import { useGameI18n } from '../../composables/useGameI18n';
-import { notify } from '../../utils/helpers';
+import { getJesusWaitDay, notify } from '../../utils/helpers';
 import type { TypedSocket } from '../../composables/useSocket';
 
 interface Props {
@@ -17,6 +17,9 @@ const { room, playerId } = storeToRefs(store);
 
 const players = computed(() => room.value?.players || []);
 const isHost = computed(() => room.value?.hostId === playerId.value);
+const jesusWaitDay = computed(() => getJesusWaitDay(room.value));
+// His first death already revealed him, so a returned Jesus keeps the role tag.
+const jesusRevealed = (role: string) => role === 'jesus' && !!room.value?.jesusReturnDay;
 const canKick = computed(() => isHost.value && room.value?.phase === 'lobby');
 
 function kickPlayer(targetId: string) {
@@ -83,11 +86,14 @@ function kickPlayer(targetId: string) {
             >{{ t('common.disconnected') }}</span
           >
           <span
-            v-if="!player.alive && player.role"
+            v-if="player.role && (!player.alive || jesusRevealed(player.role))"
             class="tag"
             style="border-color: #38bdf8; color: #38bdf8"
           >
             {{ roleName(player.role) }}
+          </span>
+          <span v-if="!player.alive && player.role === 'jesus' && jesusWaitDay" class="tag">
+            {{ t('panels.returnsOnDay', { day: jesusWaitDay }) }}
           </span>
         </div>
       </div>

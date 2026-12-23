@@ -9,6 +9,7 @@ Run a multiplayer Werewolf/Mafia party game in the browser with no human moderat
 - Private roles per device, werewolf team awareness, and lover linking.
 - Day/night phases with voting and role actions.
 - Joker instant win on day vote; Hunter shot on death; Harlot can stay home and survives wolf attacks while away (no visit to the same player two nights in a row).
+- Jesus (village) returns to the game once, on the third day after his death.
 - Lovers chosen by Amor share their fate; a mixed couple (different teams) wins once it outnumbers everyone else (2 against 1); a surviving couple without a Werewolf shares the village's win. Nobody left alive is a draw.
 - Mayor election with tie-breaking and succession on death.
 - Reconnect support and mobile-friendly UI.

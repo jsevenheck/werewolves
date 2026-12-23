@@ -55,6 +55,7 @@ function createRoom(
     harlotVisitedTarget: null,
     lastHarlotVisitedTarget: null,
     harlotActed: false,
+    jesusReturnDay: null,
     voteState: createVoteState(),
     pendingDeaths: [],
     winner: null,

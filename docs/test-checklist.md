@@ -31,6 +31,8 @@ Manual and automated testing expectations for the Werewolves game.
 - **Guard protection from poison**: Guard selects a player that the Witch poisons; confirm the player survives the poison.
 - **Guard consecutive protection restriction**: Guard protects player A on night 1; on night 2, confirm player A is not available in the target list (guard cannot protect the same player two nights in a row).
 - **Guard cannot self-protect**: Confirm guard cannot select themselves as protection target.
+- **Jesus returns**: Configure Jesus and let him die in the first night (or by vote on day 1). His card shows "Returns on day 3" (day 4); until then he cannot vote, is no target and sees no private night events, unlike other dead players. On that day the night report announces his return, he votes again and his role stays visible to all. His second death is final.
+- **Jesus and the win check**: With 5 players (1 Werewolf, Jesus killed first), let the Werewolf kill a Villager in nights 2 and 3 with no one voted out: the game must go on on day 3 (Werewolf vs. Villager and Jesus) instead of ending at parity.
 - **Harlot dies visiting wolf victim**: Configure a Harlot, let them visit the wolf's target during night; confirm the Harlot dies along with the wolf's victim.
 - **Harlot not twice in a row**: The next night last night's host is missing from the Harlot's list and a hint names them; staying home is offered every night and does not lock anyone.
 - **Harlot survives visiting non-victim**: Harlot visits someone who is not the wolf's target; confirm the Harlot survives.

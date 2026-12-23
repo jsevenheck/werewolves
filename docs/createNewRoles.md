@@ -150,6 +150,7 @@ export type Role =
   | 'joker'
   | 'guard'
   | 'harlot'
+  | 'jesus'
   | 'villager'
   | 'elder';
 

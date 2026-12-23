@@ -17,6 +17,8 @@ const MAYOR_SELECTION_TIMEOUT_MS = 60000;
 const MAX_VISIBLE_LOGS = 8;
 const MAX_PLAYER_NAME_LENGTH = 20;
 const MIN_PLAYERS = 5;
+// Jesus returns on this day after his death (1 = the first day that starts after it).
+const JESUS_RETURN_DAYS = 3;
 
 export {
   NIGHT_DELAY_MS,
@@ -34,4 +36,5 @@ export {
   MAX_VISIBLE_LOGS,
   MAX_PLAYER_NAME_LENGTH,
   MIN_PLAYERS,
+  JESUS_RETURN_DAYS,
 };
