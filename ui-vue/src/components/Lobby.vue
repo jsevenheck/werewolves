@@ -53,6 +53,9 @@ const discussionTimerSeconds = computed(() => room.value?.discussionTimerSeconds
 const totals = computed(() =>
   Object.values(roleConfig.value).reduce((sum, count) => sum + count, 0)
 );
+const rolesInGame = computed(() =>
+  Object.entries(roleConfig.value).filter(([, count]) => count > 0)
+);
 const playersCount = computed(() => room.value?.players.length || 0);
 const villagerSlots = computed(() => Math.max(playersCount.value - totals.value, 0));
 const needsAdjust = computed(() => totals.value > playersCount.value);
@@ -231,7 +234,29 @@ async function shareRoomLink() {
         </label>
       </div>
     </form>
-    <p v-else>{{ t('lobby.waitingForHost') }}</p>
+    <template v-else>
+      <p>{{ t('lobby.waitingForHost') }}</p>
+      <div id="role-overview">
+        <h3>{{ t('lobby.rolesInGame') }}</h3>
+        <ul class="role-overview-list">
+          <li v-for="[role, count] in rolesInGame" :key="role" :data-role="role">
+            <span>{{ roleName(role) }}</span>
+            <strong>{{ count }}</strong>
+          </li>
+        </ul>
+        <h3>{{ t('lobby.passiveRoles') }}</h3>
+        <ul class="role-overview-list">
+          <li
+            v-for="[role, enabled] in Object.entries(passiveRoleConfig)"
+            :key="role"
+            :data-role="role"
+          >
+            <span>{{ passiveRoleName(role) }}</span>
+            <strong>{{ enabled ? t('lobby.on') : t('lobby.off') }}</strong>
+          </li>
+        </ul>
+      </div>
+    </template>
     <p class="role-summary">
       {{
         t('lobby.roleSummary', { total: totals, players: playersCount, villagers: villagerSlots })

@@ -111,6 +111,8 @@ loop:
   switch phase:
     lobby:
       host config roles; on start validate counts
+      everyone else sees the setup read-only and live: each role in the game with its
+      count (roles set to 0 are left out) and every passive role with On / Off
       (counts include a connected-check: start is blocked while any player
       is disconnected, so no one is silently locked out of role assignment)
       assign roles randomly; set phase=roleReveal
@@ -319,6 +321,7 @@ Jesus (village, no action, at most one per game):
     so he always misses exactly two days
   until then he is dead: no vote, no target, and his death triggers the usual chain
     (Mayor succession, a Lover's heartbreak); neither the office nor the Lover comes back
+    (on his return the couple is dissolved)
   unlike other dead players he sees no deadOnly / private logs while he waits, because he
     would take the night's secrets back into the game
   after the return his role stays visible to everyone (his death had revealed it)

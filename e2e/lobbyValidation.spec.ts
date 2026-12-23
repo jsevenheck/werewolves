@@ -70,3 +70,29 @@ test('precheck blocks starting when role count exceeds players', async ({ browse
     await closeContexts(contexts);
   }
 });
+
+test('guests see the role setup read-only and live', async ({ browser }) => {
+  const { contexts, pages } = await createLobbyWithPlayers(browser, ['Host', 'Guest']);
+  const [host, guest] = pages;
+  const overview = guest.locator('#role-overview');
+
+  try {
+    await expect(overview.locator('[data-role="mayor"]')).toContainText('On');
+
+    await host.locator('.role-input[data-role="werewolf"]').fill('3');
+    await host.locator('.role-input[data-role="jesus"]').fill('1');
+    await host.locator('.role-input[data-role="witch"]').fill('0');
+    await host.locator('.toggle-control[role="switch"]').click();
+
+    await expect(overview.locator('[data-role="werewolf"] strong')).toHaveText('3');
+    await expect(overview.locator('[data-role="jesus"] strong')).toHaveText('1');
+    await expect(overview.locator('[data-role="witch"]')).toHaveCount(0);
+    await expect(overview.locator('[data-role="mayor"] strong')).toHaveText('Off');
+
+    await expect(guest.locator('#role-config')).toHaveCount(0);
+    await expect(overview.locator('input, button, [role="switch"]')).toHaveCount(0);
+    await expect(host.locator('#role-overview')).toHaveCount(0);
+  } finally {
+    await closeContexts(contexts);
+  }
+});

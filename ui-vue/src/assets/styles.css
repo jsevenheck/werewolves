@@ -224,6 +224,20 @@
   transform: translateX(20px);
 }
 
+.werewolves-root .role-overview-list {
+  list-style: none;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0;
+  max-width: 320px;
+}
+
+.werewolves-root .role-overview-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+}
+
 .werewolves-root .role-summary {
   margin-top: 1rem;
 }
