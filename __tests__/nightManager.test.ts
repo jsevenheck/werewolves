@@ -35,6 +35,7 @@ const makeRoom = (): Room => ({
     joker: 0,
     guard: 0,
     harlot: 0,
+    jesus: 0,
   } as RoleConfig,
   passiveRoleConfig: { mayor: true },
   discussionTimerSeconds: 60,
@@ -249,6 +250,22 @@ describe('nightManager', () => {
 
     expect(room.witchState.poisonAvailable).toBe(true);
     expect(room.poisonTarget).toBeNull();
+  });
+
+  test('handleWitchDecision reports a rejected poison so the client can unlock', () => {
+    const room = makeRoom();
+    room.players = {
+      w1: buildPlayer({ id: 'w1', role: 'witch', team: 'village', alive: true }),
+      v2: buildPlayer({ id: 'v2', role: 'villager', team: 'village', alive: true }),
+    };
+
+    // 'gone' left the room between selection and submit.
+    expect(handleWitchDecision(room, 'w1', 'poison', 'gone', vi.fn(), undefined as never)).toBe(
+      false
+    );
+    expect(room.witchState.poisonAvailable).toBe(true);
+    expect(handleWitchDecision(room, 'w1', 'poison', 'v2', vi.fn(), undefined as never)).toBe(true);
+    expect(room.poisonTarget).toBe('v2');
   });
 
   test('resolveNight queues deaths, resolves, and transitions', () => {

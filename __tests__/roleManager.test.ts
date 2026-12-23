@@ -46,6 +46,7 @@ describe('roleManager', () => {
       joker: 0,
       guard: 1,
       harlot: 1,
+      jesus: 0,
     };
     // Only werewolf is sent; all other roles must be retained from the base.
     const normalized = normalizeRoleConfig({ werewolf: 1 }, base);
@@ -107,6 +108,19 @@ describe('roleManager', () => {
     });
   });
 
+  test('validateCounts allows each unique role only once', () => {
+    const none = Object.fromEntries(Object.keys(DEFAULT_ROLE_CONFIG).map((role) => [role, 0]));
+    for (const role of ['seer', 'witch', 'armor', 'guard', 'harlot', 'jesus'] as const) {
+      const room = { players: makePlayers(6), minPlayers: 5 } as Room;
+      room.roleConfig = { ...none, werewolf: 1, [role]: 1 } as unknown as RoleConfig;
+      expect(validateCounts(room)).toEqual({ ok: true });
+      room.roleConfig[role] = 2;
+      expect(validateCounts(room)).toMatchObject({
+        message: { key: 'server.errors.onlyOneRole' },
+      });
+    }
+  });
+
   test('validateCounts blocks start while players are disconnected', () => {
     const players = makePlayers(5);
     // mark one player as disconnected
@@ -135,6 +149,7 @@ describe('roleManager', () => {
         joker: 0,
         guard: 0,
         harlot: 0,
+        jesus: 0,
       },
     } as Room;
     expect(validateCounts(room)).toEqual({ ok: true });

@@ -707,12 +707,24 @@ function setupSocketHandlers(
     advanceNightStep(room, (r) => broadcastRoom(r, io), io);
   });
 
-  socket.on('submitWitchDecision', ({ roomCode, playerId, action, targetId }) => {
+  socket.on('submitWitchDecision', ({ roomCode, playerId, action, targetId }, cb) => {
     const room = getRoom(roomCode);
-    if (!room || room.phase !== 'night' || room.phaseStep !== 'witch') return;
+    if (!room || room.phase !== 'night' || room.phaseStep !== 'witch') {
+      return cb?.(errorResponse('Invalid room or phase', 'server.errors.invalidRoomOrPhase'));
+    }
     const player = getPlayerForSocket(room, playerId, socket.id);
-    if (!player || player.role !== 'witch' || !player.alive) return;
-    handleWitchDecision(room, playerId, action, targetId ?? null, (r) => broadcastRoom(r, io), io);
+    if (!player || player.role !== 'witch' || !player.alive) {
+      return cb?.(errorResponse('Invalid player', 'server.errors.invalidPlayer'));
+    }
+    const accepted = handleWitchDecision(
+      room,
+      playerId,
+      action,
+      targetId ?? null,
+      (r) => broadcastRoom(r, io),
+      io
+    );
+    cb?.(accepted ? { ok: true } : errorResponse('Invalid target', 'server.errors.invalidTarget'));
   });
 
   socket.on('submitGuardProtection', ({ roomCode, playerId, targetId }, cb) => {
@@ -1110,6 +1122,7 @@ function setupSocketHandlers(
     room.harlotVisitedTarget = null;
     room.lastHarlotVisitedTarget = null;
     room.harlotActed = false;
+    room.jesusReturnDay = null;
     room.voteState = createVoteState();
     room.pendingDeaths = [];
     room.winner = null;

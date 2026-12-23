@@ -11,6 +11,7 @@ const ROLE: Record<string, Role> = {
   H: 'hunter',
   J: 'joker',
   Ha: 'harlot',
+  Je: 'jesus',
 };
 const TEAM: Record<Role, Team> = {
   werewolf: 'wolves',
@@ -22,6 +23,7 @@ const TEAM: Record<Role, Team> = {
   armor: 'village',
   guard: 'village',
   harlot: 'village',
+  jesus: 'village',
 };
 
 const play = (
@@ -32,6 +34,8 @@ const play = (
     voted?: boolean;
     step?: Room['phaseStep'];
     succession?: boolean;
+    /** A dead Jesus who returns in this many days (1 = next morning). */
+    jesusIn?: number;
   } = {}
 ) => {
   const players: Record<string, Player> = {};
@@ -61,12 +65,29 @@ const play = (
       seerResult: null,
     };
   });
+  if (opts.jesusIn) {
+    players.jesus = {
+      id: 'jesus',
+      name: 'jesus',
+      role: 'jesus',
+      team: 'village',
+      alive: false,
+      connected: true,
+      socketId: null,
+      resumeToken: 't',
+      isHost: false,
+      ready: false,
+      seerResult: null,
+    };
+  }
   const potions = opts.potions ?? 'none';
   const room = {
     phase: opts.phase ?? 'day',
     // A night check defaults to after the Werewolves' attack (resolve).
     phaseStep: opts.step ?? (opts.phase === 'night' ? 'resolve' : null),
     nextNightStep: null,
+    dayCount: 2,
+    jesusReturnDay: opts.jesusIn ? 2 + opts.jesusIn : null,
     // Default: by day after the vote, so the night comes next.
     dayVoteResolved: opts.voted ?? true,
     players,
@@ -139,6 +160,20 @@ describe('docs/win-conditions.md example matrix', () => {
     [38, ['W', 'H'], { phase: 'night', succession: true }, 'Continue'],
     [39, ['W', 'J'], { phase: 'night', succession: true }, 'Werewolves'],
     [40, ['W', 'V'], { succession: true }, 'Werewolves'],
+    [41, ['W', 'Je'], {}, 'Werewolves'],
+    [42, ['W', 'V'], { phase: 'night', jesusIn: 1 }, 'Continue'],
+    [43, ['W', 'W', 'V'], { phase: 'night', jesusIn: 1 }, 'Werewolves'],
+    [44, ['W'], { phase: 'night', jesusIn: 1 }, 'Werewolves'],
+    [45, [], { phase: 'night', jesusIn: 1 }, 'Village'],
+    [46, ['W', 'V'], { jesusIn: 1 }, 'Continue'],
+    [47, ['W', 'H'], { jesusIn: 1 }, 'Continue'],
+    [48, ['W', 'W', 'V', 'V'], { jesusIn: 1 }, 'Continue'],
+    [49, ['W', 'W', 'V'], { jesusIn: 1 }, 'Werewolves'],
+    [50, ['W', 'V'], { jesusIn: 2 }, 'Werewolves'],
+    [51, [], { jesusIn: 1 }, 'Draw'],
+    [52, ['W', 'V'], { phase: 'night', step: 'wolves', jesusIn: 1 }, 'Continue'],
+    [53, ['L(W)', 'L(V)', 'V'], { phase: 'night', jesusIn: 1 }, 'Continue'],
+    [54, ['V'], { jesusIn: 2 }, 'Village'],
   ] as const)('row %i: %j %j -> %s', (_row, alive, opts, expected) => {
     expect(play([...alive], opts as Parameters<typeof play>[1])).toBe(expected);
   });

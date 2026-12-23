@@ -13,7 +13,7 @@ type SubmissionState = {
 export type PassiveRoleConfig = Partial<Record<PassiveRole, boolean>>;
 
 type RoleCountKey =
-  'werewolf' | 'seer' | 'hunter' | 'witch' | 'armor' | 'joker' | 'guard' | 'harlot';
+  'werewolf' | 'seer' | 'hunter' | 'witch' | 'armor' | 'joker' | 'guard' | 'harlot' | 'jesus';
 
 export type RoleConfig = {
   werewolf: number;
@@ -24,6 +24,7 @@ export type RoleConfig = {
   joker: number;
   guard?: number;
   harlot?: number;
+  jesus?: number;
   passiveRoles?: PassiveRoleConfig;
 };
 
@@ -43,6 +44,7 @@ const ROLE_FIELDS: RoleCountKey[] = [
   'joker',
   'guard',
   'harlot',
+  'jesus',
 ];
 
 const joinRoom = async (page: Page, name: string, code: string) => {

@@ -27,6 +27,7 @@ const makeRoom = (): Room => ({
     joker: 0,
     guard: 0,
     harlot: 0,
+    jesus: 0,
   },
   passiveRoleConfig: { mayor: true },
   discussionTimerSeconds: 60,
@@ -173,6 +174,45 @@ describe('broadcastManager', () => {
 
     expect(sanitizeRoom(room, 'mayor').mayorSelectionEndsAt).toBe(12345);
     expect(sanitizeRoom(room, 'other').mayorSelectionEndsAt).toBeNull();
+  });
+
+  test('a dead Jesus sees no secrets until his return is behind him; his role stays public', () => {
+    const room = makeRoom();
+    room.dayCount = 1;
+    room.jesusReturnDay = 3;
+    room.players = {
+      j: buildPlayer({ id: 'j', role: 'jesus', alive: false }),
+      dead: buildPlayer({ id: 'dead', alive: false }),
+      v: buildPlayer({ id: 'v' }),
+    };
+    addLog(room, 'Wolves chose v.', null, null, null, true);
+
+    expect(sanitizeRoom(room, 'dead').logs).toHaveLength(1);
+    expect(sanitizeRoom(room, 'j').logs).toHaveLength(0);
+
+    room.dayCount = 3;
+    room.players.j.alive = true;
+    const view = sanitizeRoom(room, 'v');
+    expect(view.players.find((p) => p.id === 'j')?.role).toBe('jesus');
+    expect(sanitizeRoom(room, 'j').logs).toHaveLength(0);
+
+    // Admin observers see no roles, so his return must not name him either.
+    const adminView = buildAdminRoomView(room);
+    expect(adminView.jesusReturnDay).toBeUndefined();
+    expect(adminView.players.every((p) => p.role === null)).toBe(true);
+
+    // Dead for good: a normal spectator.
+    room.players.j.alive = false;
+    expect(sanitizeRoom(room, 'j').logs).toHaveLength(1);
+  });
+
+  test('a living Jesus who has not died yet stays hidden', () => {
+    const room = makeRoom();
+    room.players = {
+      j: buildPlayer({ id: 'j', role: 'jesus' }),
+      v: buildPlayer({ id: 'v' }),
+    };
+    expect(sanitizeRoom(room, 'v').players.find((p) => p.id === 'j')?.role).toBeNull();
   });
 
   test("sanitizeRoom sends last night's Harlot host only to the Harlot", () => {

@@ -36,10 +36,15 @@ test('seer can inspect and see the result', async ({ browser }) => {
     await seer.locator('#seer-form select[name="target"]').selectOption({ label: names[0] });
     await seer.locator('#seer-form button[type="submit"]').click();
 
-    await seer.locator('.seer-result-overlay').waitFor({ state: 'visible', timeout: 10000 });
-    await seer.locator('.seer-result-btn').click();
+    const vision = seer.getByRole('dialog', { name: `${names[0]} Werewolf` });
+    await expect(vision).toBeVisible({ timeout: 10000 });
+    await expect(seer.locator('.seer-result-btn')).toBeFocused();
+    await expect(seer.locator('.werewolves-root')).toHaveAttribute('inert', '');
+    await seer.keyboard.press('Enter');
 
     await seer.locator('#seer-form').waitFor({ state: 'detached', timeout: 10000 });
+    // The focus returns to the game, not to the page body.
+    await expect(seer.locator('.werewolves-root :focus')).toHaveCount(1);
     const toggleRole = seer.locator('#toggle-role');
     await toggleRole.waitFor({ state: 'visible', timeout: 10000 });
     for (let i = 0; i < 5; i += 1) {

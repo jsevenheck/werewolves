@@ -100,6 +100,10 @@ export function useGameI18n() {
       const key = deathReasonKey(params.reason);
       params.reason = key && te(key) ? t(key) : params.reason;
     }
+    // The server sends the vision as the raw 'Werewolf' / 'Not Werewolf' value.
+    if (message.key === 'server.logs.seerInspected' && typeof params.result === 'string') {
+      params.result = seerResultLabel(params.result);
+    }
     return t(message.key, params);
   }
 

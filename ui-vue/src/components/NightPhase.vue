@@ -2,11 +2,10 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
-import { getPlayerName, notify } from '../utils/helpers';
+import { getJesusWaitDay, getPlayerName, notify } from '../utils/helpers';
 import { useGameI18n } from '../composables/useGameI18n';
 import { NIGHT_DELAY_MS } from '@shared/constants';
 import type { TypedSocket } from '../composables/useSocket';
-import SeerResultOverlay from './overlays/SeerResultOverlay.vue';
 
 interface Props {
   socket: TypedSocket;
@@ -21,17 +20,20 @@ const wolfTarget = ref('');
 const seerTarget = ref('');
 const seerRequestPending = ref(false);
 const poisonTarget = ref('');
-const resetSeerRequest = () => {
-  seerRequestPending.value = false;
-};
-props.socket.on('connect', resetSeerRequest);
-onBeforeUnmount(() => props.socket.off('connect', resetSeerRequest));
 const guardTarget = ref('');
 const harlotTarget = ref('');
 const witchActionTaken = ref(false);
 const witchActionPending = ref(false);
+// An answer lost with the connection never arrives, so unlock the forms after a reconnect.
+const resetPendingRequests = () => {
+  seerRequestPending.value = false;
+  witchActionPending.value = false;
+};
+props.socket.on('connect', resetPendingRequests);
+onBeforeUnmount(() => props.socket.off('connect', resetPendingRequests));
 
 const self = computed(() => room.value?.self || null);
+const jesusWaitDay = computed(() => getJesusWaitDay(room.value));
 const isHost = computed(() => room.value?.hostId === playerId.value);
 const stepLabel = computed(() => nightStepName(room.value?.phaseStep));
 const isTransition = computed(() => room.value?.phaseStep === 'transition');
@@ -74,9 +76,6 @@ const seerTargets = computed(() =>
   (room.value?.players ?? []).filter((p) => p.alive && p.id !== playerId.value)
 );
 const seerResult = computed(() => room.value?.seerResult || null);
-const pendingSeerResult = computed(() =>
-  self.value?.seerResultPending ? (room.value?.seerResult ?? null) : null
-);
 
 // Witch form
 const isWitch = computed(
@@ -182,37 +181,35 @@ function submitSeerInspect() {
   );
 }
 
-function healTarget() {
+function sendWitchDecision(action: 'heal' | 'poison' | 'skip', targetId?: string) {
   if (!playerId.value || !room.value || witchActionPending.value) return;
-  witchActionTaken.value = true;
   witchActionPending.value = true;
-  props.socket.emit('submitWitchDecision', {
-    roomCode: room.value.code,
-    playerId: playerId.value,
-    action: 'heal',
-  });
+  props.socket.emit(
+    'submitWitchDecision',
+    { roomCode: room.value.code, playerId: playerId.value, action, targetId },
+    (res) => {
+      if (res && 'error' in res && res.error) {
+        // Rejected (e.g. the poison target left): nothing changed on the server, so unlock.
+        witchActionPending.value = false;
+        if (action === 'poison') poisonTarget.value = '';
+        notify(localizeError(res));
+        return;
+      }
+      if (action !== 'skip') witchActionTaken.value = true;
+    }
+  );
+}
+
+function healTarget() {
+  sendWitchDecision('heal');
 }
 
 function poisonSubmit() {
-  if (!poisonTarget.value || !playerId.value || !room.value || witchActionPending.value) return;
-  witchActionTaken.value = true;
-  witchActionPending.value = true;
-  props.socket.emit('submitWitchDecision', {
-    roomCode: room.value.code,
-    playerId: playerId.value,
-    action: 'poison',
-    targetId: poisonTarget.value,
-  });
+  if (poisonTarget.value) sendWitchDecision('poison', poisonTarget.value);
 }
 
 function skipWitch() {
-  if (!playerId.value || !room.value || witchActionPending.value) return;
-  witchActionPending.value = true;
-  props.socket.emit('submitWitchDecision', {
-    roomCode: room.value.code,
-    playerId: playerId.value,
-    action: 'skip',
-  });
+  sendWitchDecision('skip');
 }
 
 function submitGuardProtection() {
@@ -293,6 +290,12 @@ watch(
     witchActionPending.value = false;
   }
 );
+// A poison target who left or died must not stay selected (the <select> would show it blank).
+watch(aliveWitchTargets, (targets) => {
+  if (poisonTarget.value && !targets.some((p) => p.id === poisonTarget.value)) {
+    poisonTarget.value = '';
+  }
+});
 watch(
   () => isGuard.value,
   (active) => {
@@ -426,7 +429,7 @@ watch(
           <button
             id="poison-btn"
             type="button"
-            :disabled="witchActionPending || !witchState.poisonAvailable"
+            :disabled="witchActionPending || !witchState.poisonAvailable || !poisonTarget"
             @click="poisonSubmit"
           >
             {{ t('night.usePoison') }}
@@ -482,7 +485,10 @@ watch(
 
     <!-- Dead spectator -->
     <template v-else>
-      <p>{{ t('night.deadSpectating') }}</p>
+      <p v-if="self?.role === 'jesus' && jesusWaitDay">
+        {{ t('common.jesusWaiting', { day: jesusWaitDay }) }}
+      </p>
+      <p v-else>{{ t('night.deadSpectating') }}</p>
     </template>
 
     <div v-if="showHostSkip" class="actions host-actions">
@@ -491,6 +497,4 @@ watch(
       </button>
     </div>
   </section>
-
-  <SeerResultOverlay v-if="pendingSeerResult" :socket="props.socket" :result="pendingSeerResult" />
 </template>

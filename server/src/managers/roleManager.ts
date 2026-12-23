@@ -54,7 +54,14 @@ function validateCounts(room: Room): { ok: true } | ErrorResponse {
     return errorResponse('Need at least 1 Werewolf', 'server.errors.needWerewolf');
   }
   // Singleton roles validation (max 1)
-  const singletonRoles: (keyof RoleConfig)[] = ['seer', 'witch', 'armor', 'guard', 'harlot'];
+  const singletonRoles: (keyof RoleConfig)[] = [
+    'seer',
+    'witch',
+    'armor',
+    'guard',
+    'harlot',
+    'jesus',
+  ];
   for (const role of singletonRoles) {
     if (room.roleConfig[role] > 1) {
       const roleName = role.charAt(0).toUpperCase() + role.slice(1);

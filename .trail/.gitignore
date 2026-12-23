@@ -3,3 +3,4 @@ cache/*
 cache/.cache/*
 !cache/.cache/wiring-stamp.json
 cache/
+statusline.cjs

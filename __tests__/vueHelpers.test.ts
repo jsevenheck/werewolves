@@ -10,6 +10,7 @@ Object.defineProperty(global, 'window', {
 // Import after mocking
 import {
   escapeHtml,
+  getJesusWaitDay,
   getPlayerName,
   formatPhase,
   capitalize,
@@ -71,6 +72,7 @@ describe('getPlayerName', () => {
       joker: 0,
       guard: 0,
       harlot: 0,
+      jesus: 0,
     },
     passiveRoleConfig: { mayor: true },
     discussionTimerSeconds: 60,
@@ -124,6 +126,17 @@ describe('getPlayerName', () => {
   });
 });
 
+describe('getJesusWaitDay', () => {
+  test('names the return day only while the return is still ahead', () => {
+    const view = (dayCount: number, jesusReturnDay: number | null) =>
+      ({ dayCount, jesusReturnDay }) as RoomView;
+    expect(getJesusWaitDay(view(2, 3))).toBe(3);
+    expect(getJesusWaitDay(view(3, 3))).toBeNull();
+    expect(getJesusWaitDay(view(1, null))).toBeNull();
+    expect(getJesusWaitDay(null)).toBeNull();
+  });
+});
+
 describe('formatPhase', () => {
   const baseRoom = (): RoomView => ({
     code: 'ABCD',
@@ -142,6 +155,7 @@ describe('formatPhase', () => {
       joker: 0,
       guard: 0,
       harlot: 0,
+      jesus: 0,
     },
     passiveRoleConfig: { mayor: true },
     discussionTimerSeconds: 60,

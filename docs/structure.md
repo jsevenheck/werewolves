@@ -98,8 +98,8 @@ Business logic separated by concern:
 ### Handlers Layer
 
 - `socketHandlers.ts`: Player Socket.IO event handlers organized by game phase
-- `adminSocketHandlers.ts`: Admin-only event handlers (list/join/leave rooms,
-  admin kick, host mid-game kick). Every handler checks `socket.data.adminToken`
+- `adminSocketHandlers.ts`: Admin-only event handlers (list/join/leave/close
+  rooms, admin kick, host mid-game kick). Every handler checks `socket.data.adminToken`
   before mutating state.
 
 ### Utils Layer
@@ -133,6 +133,9 @@ Phase-specific screens in `ui-vue/src/components/*Phase.vue`. Shared UI in
   Pinia store; never touches player game state.
 - `panels/HostControlPanel.vue`: Collapsible host side panel for mid-game kicks
   (lobby kicks still use `PlayersPanel.vue`).
+- `Lobby.vue`: Role setup. The host gets inputs; everyone else sees the same roles
+  (incl. unused ones) and passive roles as a live read-only list. Both render whatever
+  `roleConfig` / `passiveRoleConfig` contain, so new roles appear without extra markup.
 - `panels/RulesPanel.vue`: Collapsible rules section shown in the lobby (flow,
   every active role, the Mayor, win conditions); texts are `rules.*` in the
   i18n catalogs, covered by `__tests__/i18nContract.test.ts`.
@@ -153,8 +156,8 @@ Reusable client logic in `ui-vue/src/composables/`:
 - `useHostAdminKick.ts`: Lazily opens a short-lived admin socket for the
   host's mid-game kick (`hostMidGameKickPlayer`), since the host's regular
   player socket has no admin token.
-- `useDialogFocus.ts`: Modal popups (role and Lovers popup) focus their main
-  button on open and give the focus back on close, once `App.vue` has lifted
+- `useDialogFocus.ts`: Modal popups (role, Lovers, Seer result, Hunter and Mayor
+  successor) focus their main control on open and give the focus back on close, once `App.vue` has lifted
   `inert` from the background.
 
 ## Internationalization
@@ -252,7 +255,7 @@ server/src/index.ts
         ├── setupSocketHandlers(nsp, socket)     # player events
         └── setupAdminSocketHandlers(nsp, socket) # admin events
              ├── models/ (room, player)
-             ├── managers/ (role, phase, night, vote, death, broadcast, admin)
+             ├── managers/ (role, phase, night, vote, mayor, death, broadcast, admin)
              └── utils/ (helpers, adminAuth)
 ```
 
@@ -280,8 +283,8 @@ socket via `useAdminSocket`.
 for multiple audio variants per clip. Variants are discovered only in
 `/audio/custom/` (e.g., `custom/day_1.mp3`, `custom/day_2.mp3`) via HEAD requests
 and one is randomly selected per playback. Narration is derived from semantic
-game cues rather than every server pacing state: `transition`, `resolve`,
-`postMayor`, and `nightToDay` remain visible game states but do not trigger
+game cues rather than every server pacing state: `transition`, `resolve`
+and `nightToDay` remain visible game states but do not trigger
 redundant audio. A monotonically increasing request ID prevents an older,
 slow-loading clip from playing after a newer room state; a separate cache
 generation prevents a pending old-locale clip from surviving a language

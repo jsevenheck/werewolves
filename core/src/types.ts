@@ -1,5 +1,14 @@
 export type Role =
-  'werewolf' | 'seer' | 'hunter' | 'witch' | 'armor' | 'joker' | 'guard' | 'harlot' | 'villager';
+  | 'werewolf'
+  | 'seer'
+  | 'hunter'
+  | 'witch'
+  | 'armor'
+  | 'joker'
+  | 'guard'
+  | 'harlot'
+  | 'jesus'
+  | 'villager';
 // 'joker', 'lovers' and 'draw' only appear as a game result (Winner.team).
 export type Team = 'wolves' | 'village' | 'neutral' | 'joker' | 'lovers' | 'draw';
 export type Phase = 'lobby' | 'roleReveal' | 'mayor' | 'armor' | 'night' | 'day' | 'ended';
@@ -26,6 +35,7 @@ export interface RoleConfig {
   joker: number;
   guard: number;
   harlot: number;
+  jesus: number;
 }
 
 export interface PassiveRoleConfig {
@@ -145,6 +155,11 @@ export interface Room {
   // Player the Harlot visited last night (not herself), for the "not twice in a row" rule.
   lastHarlotVisitedTarget?: string | null;
   harlotActed: boolean;
+  /**
+   * Day on which Jesus returns, set at his first death and kept afterwards: he returns
+   * only once. Null / undefined while he has not died yet.
+   */
+  jesusReturnDay?: number | null;
   voteState: VoteState;
   pendingDeaths: PendingDeath[];
   winner: Winner | null;
@@ -246,6 +261,8 @@ export interface RoomView {
   harlotVisitedTarget: string | null;
   // Player the Harlot visited last night (not herself), for the "not twice in a row" rule.
   lastHarlotVisitedTarget?: string | null;
+  /** Day on which the dead Jesus returns (or returned); null before his first death. */
+  jesusReturnDay?: number | null;
   nextNightStep: NightStep;
   phaseTransition: PhaseTransition;
   seerResult: SeerResult | null;

@@ -86,6 +86,12 @@ const ROLE_INFO: RoleInfo = {
     description:
       'Each night visit a player (not the same one two nights in a row) or stay home. While you are away, the Werewolves cannot kill you; but if they kill the player you visit, you die too.',
   },
+  jesus: {
+    label: 'Jesus',
+    team: 'village',
+    description:
+      'On the third day after your death you return to the game, once. Until then you are out like any dead player.',
+  },
   villager: {
     label: 'Villager',
     team: 'village',
@@ -102,6 +108,7 @@ const DEFAULT_ROLE_CONFIG: RoleConfig = {
   joker: 1,
   guard: 0,
   harlot: 0,
+  jesus: 0,
 };
 
 const DEFAULT_PASSIVE_ROLE_CONFIG: PassiveRoleConfig = {

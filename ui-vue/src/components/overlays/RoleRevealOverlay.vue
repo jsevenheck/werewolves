@@ -156,12 +156,12 @@ onBeforeUnmount(() => {
   padding: 0.65rem 1.5rem;
   border-radius: 10px;
   border: none;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, #c2410c, #9a3412);
   color: #fff;
   width: 100%;
 }
 
 .role-reveal-btn:hover {
-  background: linear-gradient(135deg, #fb923c, #f97316);
+  background: linear-gradient(135deg, #9a3412, #7c2d12);
 }
 </style>

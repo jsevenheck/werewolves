@@ -312,4 +312,177 @@ describe('handler flows with real managers', () => {
     expect(room.winner?.team).toBe('wolves');
     expect(room.roleRevealEndsAt).toBeNull();
   });
+
+  describe('Jesus', () => {
+    // One night without other roles: the Werewolf kills `victim`, then the day begins.
+    const playNight = (game: ReturnType<typeof night>, victim: string) => {
+      wolfVote(game, 'w', victim);
+      vi.advanceTimersByTime(15_000);
+    };
+    // Everyone alive votes (`target` null = abstain), then the host starts the night.
+    const playDay = (game: ReturnType<typeof night>, target: string | null) => {
+      const code = game.room.code;
+      for (const p of Object.values(game.room.players).filter((x) => x.alive)) {
+        const targetId = p.id === target ? null : target;
+        game.handlersFor(p.id).submitDayVote({ roomCode: code, playerId: p.id, targetId });
+      }
+      if (game.room.winner) return;
+      const host = game.room.hostId!;
+      game.handlersFor(host).hostProceedToNight({ roomCode: code, playerId: host });
+      vi.advanceTimersByTime(10_000);
+      expect(game.room.phaseStep).toBe('wolves');
+    };
+    const start = (roles: Record<string, Role>) => {
+      vi.useFakeTimers();
+      const game = night(roles);
+      game.room.discussionTimerSeconds = 0;
+      room = game.room;
+      return game;
+    };
+
+    test('killed in the first night he is back on day 3, just in time to stop the parity', () => {
+      const game = start({
+        w: 'werewolf',
+        j: 'jesus',
+        a: 'villager',
+        b: 'villager',
+        c: 'villager',
+      });
+      const { players } = game.room;
+
+      playNight(game, 'j');
+      expect(game.room.jesusReturnDay).toBe(3);
+      playDay(game, null);
+      playNight(game, 'a');
+      expect(game.room.dayCount).toBe(2);
+      expect(players.j.alive).toBe(false);
+      // The Werewolf cannot choose a dead Jesus, and he cannot vote.
+      game
+        .handlersFor('j')
+        .submitDayVote({ roomCode: game.room.code, playerId: 'j', targetId: 'w' });
+      expect(game.room.voteState.votes.j).toBeUndefined();
+      playDay(game, null);
+      playNight(game, 'b');
+
+      // Werewolf against c, but Jesus returns this morning.
+      expect(game.room.winner).toBeNull();
+      expect(game.room.phase).toBe('day');
+      expect(players.j.alive).toBe(true);
+      expect(game.room.logs.some((l) => l.message?.key === 'server.logs.jesusReturned')).toBe(true);
+
+      playDay(game, 'w');
+      expect(game.room.winner?.team).toBe('village');
+    });
+
+    test('voted out on day 1 he is back on day 4, and his second death is final', () => {
+      const game = start({
+        w: 'werewolf',
+        j: 'jesus',
+        ...Object.fromEntries('abcdefghi'.split('').map((id) => [id, 'villager' as Role])),
+      });
+      const jesus = game.room.players.j;
+
+      playNight(game, 'a');
+      playDay(game, 'j');
+      expect(game.room.jesusReturnDay).toBe(4);
+      playNight(game, 'b');
+      playDay(game, null);
+      playNight(game, 'c');
+      playDay(game, null);
+      expect(jesus.alive).toBe(false);
+      playNight(game, 'd');
+      expect(game.room.dayCount).toBe(4);
+      expect(jesus.alive).toBe(true);
+
+      playDay(game, 'j');
+      for (const victim of ['e', 'f', 'g']) {
+        playNight(game, victim);
+        expect(jesus.alive).toBe(false);
+        if (!game.room.winner) playDay(game, null);
+      }
+      expect(game.room.jesusReturnDay).toBe(4);
+    });
+
+    test('his lost office of Mayor stays with the successor after his return', () => {
+      const game = start({
+        w: 'werewolf',
+        j: 'jesus',
+        a: 'villager',
+        b: 'villager',
+        c: 'villager',
+        d: 'villager',
+      });
+      game.room.mayorId = 'j';
+
+      playNight(game, 'j');
+      expect(game.room.awaitingMayorSelection).toBe('j');
+      game.handlersFor('j').selectMayor({ roomCode: game.room.code, playerId: 'j', targetId: 'c' });
+      vi.advanceTimersByTime(10_000);
+      playDay(game, null);
+      playNight(game, 'a');
+      playDay(game, null);
+      playNight(game, 'b');
+
+      expect(game.room.players.j.alive).toBe(true);
+      expect(game.room.mayorId).toBe('c');
+    });
+
+    test('the village wins when the last two die in the night before his return', () => {
+      const game = start({ w: 'werewolf', j: 'jesus', h: 'hunter' });
+      game.room.dayCount = 2;
+      game.room.jesusReturnDay = 3;
+      game.room.players.j.alive = false;
+
+      playNight(game, 'h');
+      expect(game.room.awaitingHunterShot).toBe('h');
+      game.handlersFor('h').hunterShoot({ roomCode: game.room.code, playerId: 'h', targetId: 'w' });
+
+      expect(game.room.winner?.team).toBe('village');
+    });
+
+    test('a dead Jesus who leaves no longer keeps a parity open', () => {
+      const game = start({ w: 'werewolf', j: 'jesus', a: 'villager' });
+      game.room.phase = 'day';
+      game.room.phaseStep = null;
+      game.room.dayCount = 2;
+      game.room.dayVoteResolved = true;
+      game.room.jesusReturnDay = 3;
+      game.room.players.j.alive = false;
+
+      game.handlersFor('j').leaveRoom({ roomCode: game.room.code, playerId: 'j' }, vi.fn());
+
+      expect(game.room.winner?.team).toBe('wolves');
+    });
+
+    test('his Lover stays dead and the couple is over when he returns', () => {
+      const game = start({
+        w: 'werewolf',
+        j: 'jesus',
+        a: 'villager',
+        b: 'villager',
+        c: 'villager',
+      });
+      game.room.lovers = { aId: 'a', bId: 'j' };
+      game.room.dayCount = 2;
+      game.room.jesusReturnDay = 3;
+      game.room.players.j.alive = false;
+      game.room.players.a.alive = false;
+
+      playNight(game, 'b');
+
+      expect(game.room.players.j.alive).toBe(true);
+      expect(game.room.players.a.alive).toBe(false);
+      expect(game.room.lovers).toBeNull();
+    });
+
+    test('a new game forgets the return', () => {
+      const game = start({ w: 'werewolf', j: 'jesus' });
+      game.room.phase = 'ended';
+      game.room.jesusReturnDay = 3;
+
+      game.handlersFor('w').restartGame({ roomCode: game.room.code, playerId: 'w' });
+
+      expect(game.room.jesusReturnDay).toBeNull();
+    });
+  });
 });

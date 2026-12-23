@@ -55,7 +55,7 @@ pnpm run test:e2e
 
 ## Basic Flow
 
-- Host configures role counts and starts the game.
+- Host configures role counts and starts the game; everyone else sees the setup read-only in the lobby.
 - Everyone sees their private role in a popup (and later in the role card) and
   presses "Got it"; the game continues once everyone confirmed (at most 30s).
 - Optional Mayor election (the host can end it early once more than half have

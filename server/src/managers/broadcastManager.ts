@@ -1,5 +1,5 @@
 import type { Namespace } from 'socket.io';
-import { localizedMessage } from '../utils/helpers';
+import { getWaitingJesus, localizedMessage } from '../utils/helpers';
 import { updateRoomActivity } from '../models/room';
 import { MAX_VISIBLE_LOGS } from '../config/constants';
 import { getAdminObserversForRoom, removeAdminObserver } from '../managers/adminManager';
@@ -207,11 +207,20 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     alive: player.alive,
     connected: player.connected,
     isHost: player.id === room.hostId,
-    role: player.id === viewerId || !player.alive || gameEnded ? player.role : null,
+    // A returned Jesus stays revealed: his death already announced the role.
+    role:
+      player.id === viewerId ||
+      !player.alive ||
+      gameEnded ||
+      (player.role === 'jesus' && !!room.jesusReturnDay)
+        ? player.role
+        : null,
     ...(room.phase === 'roleReveal' ? { ready: player.ready } : {}),
   }));
   const viewerAlive = viewer ? viewer.alive : false;
-  const logs = visibleLogs(room, !viewerAlive || gameEnded);
+  // A dead Jesus who still returns must not learn the secrets the other dead may see.
+  const spectating = !viewerAlive && getWaitingJesus(room)?.id !== viewerId;
+  const logs = visibleLogs(room, spectating || gameEnded);
   return {
     code: room.code,
     phase: room.phase,
@@ -271,6 +280,7 @@ function sanitizeRoom(room: Room, viewerId: string): RoomView {
     harlotVisitedTarget: viewer?.role === 'harlot' ? room.harlotVisitedTarget : null,
     lastHarlotVisitedTarget:
       viewer?.role === 'harlot' ? (room.lastHarlotVisitedTarget ?? null) : null,
+    jesusReturnDay: room.jesusReturnDay ?? null,
     nextNightStep: room.phaseStep === 'transition' ? room.nextNightStep : null,
     phaseTransition: room.phaseTransition,
     seerResult: viewer?.role === 'seer' ? viewer.seerResult : null,

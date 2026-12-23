@@ -22,6 +22,12 @@ function getPlayerName(room: RoomView, id: string, fallback: string) {
   return room.players.find((p) => p.id === id)?.name || fallback;
 }
 
+/** The day on which the dead Jesus returns, or null if no return is ahead. */
+function getJesusWaitDay(room: RoomView | null | undefined): number | null {
+  const day = room?.jesusReturnDay;
+  return room && day && day > room.dayCount ? day : null;
+}
+
 function formatPhase(room: RoomView) {
   if (room.winner) return 'Ended';
   if (room.phase === 'night' && room.phaseStep) {
@@ -34,4 +40,12 @@ function capitalize(str = '') {
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-export { notify, pushNotification, getPlayerName, formatPhase, capitalize, escapeHtml };
+export {
+  notify,
+  pushNotification,
+  getPlayerName,
+  getJesusWaitDay,
+  formatPhase,
+  capitalize,
+  escapeHtml,
+};

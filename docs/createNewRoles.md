@@ -7,16 +7,22 @@ Roles can be **active** (with night/day actions like Seer, Witch) or **passive**
 
 - Add the role to shared types in `core/src/types.ts` (Role union, RoleConfig, optional Team/NightStep/Phase).
 - Add server role metadata and defaults in `server/src/config/constants.ts` (ROLE_INFO, DEFAULT_ROLE_CONFIG).
+- At most one per game? Add the role to `singletonRoles` in `server/src/managers/roleManager.ts`
+  **and** `SINGLETON_ROLES` in `ui-vue/src/components/Lobby.vue`.
+- Add the role to the fallback configs in `Lobby.vue` and `AdminPage.vue` (the typecheck
+  reports the latter). The lobby itself lists the role by itself, for the host and read-only for
+  everyone else, in the order of `DEFAULT_ROLE_CONFIG`.
 - Add localized role name/description keys in `ui-vue/src/i18n/messages/en.ts` and
   `ui-vue/src/i18n/messages/de.ts` under `roles.<roleId>`.
-  Keep purely presentational metadata (e.g., color) in `ui-vue/src/utils/roleDetails.ts` if needed.
+  Add the role to `ROLE_DETAILS` in `ui-vue/src/utils/roleDetails.ts` (color, English fallback text).
 - Explain the role for players in the lobby rules: add `rules.roles.<roleId>` (EN + DE) and
   the role id to `ACTIVE_ROLES` in `ui-vue/src/components/panels/RulesPanel.vue` (a passive
   role gets its own entry there). `__tests__/i18nContract.test.ts` fails if a role is missing.
 - Update server flow (managers + handlers) for actions, win/lose, and validation.
 - Update client UI + interaction for the role's actions.
 - Ensure role-specific data is only broadcast to allowed players in `server/src/managers/broadcastManager.ts`.
-- Update tests and docs.
+- Update tests (role config fixtures in `__tests__/`, `ROLE_FIELDS` and the types in
+  `e2e/helpers.ts`) and docs.
 
 ## Flowchart: What to Update Where
 
@@ -59,9 +65,9 @@ counts. These are single-instance toggles:
    - Add `passiveRoles.<role>` keys to `ui-vue/src/i18n/messages/en.ts` and
      `ui-vue/src/i18n/messages/de.ts`.
 4. Lobby UI + updates:
-   - `ui-vue/src/components/Lobby.vue`: add a toggle input.
-   - `ui-vue/src/components/Lobby.vue`: send `passiveRoles` in `updateRoleConfig`.
-   - `server/src/handlers/socketHandlers.ts`: normalize `passiveRoles`.
+   - Nothing to add: `Lobby.vue` renders every entry of `passiveRoleConfig` (a toggle for the
+     host, On / Off for everyone else), and `normalizePassiveRoleConfig` accepts every key of
+     `DEFAULT_PASSIVE_ROLE_CONFIG`.
 5. Flow:
    - `server/src/managers/phaseManager.ts`: gate the phase(s) with the toggle.
 
@@ -150,6 +156,7 @@ export type Role =
   | 'joker'
   | 'guard'
   | 'harlot'
+  | 'jesus'
   | 'villager'
   | 'elder';
 

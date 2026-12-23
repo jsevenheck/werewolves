@@ -147,6 +147,7 @@ function makeRoom(overrides: Partial<Room> = {}): Room {
       joker: 0,
       guard: 0,
       harlot: 0,
+      jesus: 0,
     },
     passiveRoleConfig: { mayor: false },
     mayorId: null,

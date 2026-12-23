@@ -11,6 +11,7 @@ const ACTIVE_ROLES = [
   'harlot',
   'hunter',
   'armor',
+  'jesus',
   'joker',
   'villager',
 ];

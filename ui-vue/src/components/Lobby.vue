@@ -7,7 +7,7 @@ import { notify } from '../utils/helpers';
 import { MIN_PLAYERS } from '@shared/constants';
 import type { TypedSocket } from '../composables/useSocket';
 
-const SINGLETON_ROLES = new Set(['seer', 'witch', 'armor', 'guard', 'harlot']);
+const SINGLETON_ROLES = new Set(['seer', 'witch', 'armor', 'guard', 'harlot', 'jesus']);
 
 const isSingletonRole = (role: string): boolean => {
   return SINGLETON_ROLES.has(role);
@@ -45,6 +45,7 @@ const roleConfig = computed(
       joker: 1,
       guard: 0,
       harlot: 0,
+      jesus: 0,
     }
 );
 const passiveRoleConfig = computed(() => room.value?.passiveRoleConfig || { mayor: true });
@@ -202,6 +203,7 @@ async function shareRoomLink() {
             <span
               class="toggle-control"
               role="switch"
+              :aria-label="passiveRoleName(role)"
               :aria-checked="enabled"
               tabindex="0"
               @click="onPassiveRoleChange(role, !enabled)"
@@ -229,7 +231,34 @@ async function shareRoomLink() {
         </label>
       </div>
     </form>
-    <p v-else>{{ t('lobby.waitingForHost') }}</p>
+    <template v-else>
+      <p>{{ t('lobby.waitingForHost') }}</p>
+      <div id="role-overview">
+        <h3>{{ t('lobby.roles') }}</h3>
+        <ul class="role-overview-list">
+          <li
+            v-for="[role, count] in Object.entries(roleConfig)"
+            :key="role"
+            :data-role="role"
+            :class="{ unused: !count }"
+          >
+            <span>{{ roleName(role) }}</span>
+            <strong>{{ count }}</strong>
+          </li>
+        </ul>
+        <h3>{{ t('lobby.passiveRoles') }}</h3>
+        <ul class="role-overview-list">
+          <li
+            v-for="[role, enabled] in Object.entries(passiveRoleConfig)"
+            :key="role"
+            :data-role="role"
+          >
+            <span>{{ passiveRoleName(role) }}</span>
+            <strong>{{ enabled ? t('lobby.on') : t('lobby.off') }}</strong>
+          </li>
+        </ul>
+      </div>
+    </template>
     <p class="role-summary">
       {{
         t('lobby.roleSummary', { total: totals, players: playersCount, villagers: villagerSlots })

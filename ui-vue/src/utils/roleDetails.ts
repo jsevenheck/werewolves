@@ -49,6 +49,11 @@ export const ROLE_DETAILS: Record<Role, RoleDetail> & Record<string, RoleDetail 
       'Visit a player or stay home each night (not the same player two nights in a row). Away from home the wolves miss you, but if they successfully kill your host, you die too.',
     color: '#ec4899',
   },
+  jesus: {
+    name: 'Jesus',
+    description: 'On the third day after your death you return to the game, once.',
+    color: '#7dd3fc',
+  },
   villager: {
     name: 'Villager',
     description: 'Use your wits during the day. No special powers.',
