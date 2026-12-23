@@ -417,6 +417,27 @@ describe('handler flows with real managers', () => {
       expect(game.room.winner?.team).toBe('wolves');
     });
 
+    test('his Lover stays dead and the couple is over when he returns', () => {
+      const game = start({
+        w: 'werewolf',
+        j: 'jesus',
+        a: 'villager',
+        b: 'villager',
+        c: 'villager',
+      });
+      game.room.lovers = { aId: 'a', bId: 'j' };
+      game.room.dayCount = 2;
+      game.room.jesusReturnDay = 3;
+      game.room.players.j.alive = false;
+      game.room.players.a.alive = false;
+
+      playNight(game, 'b');
+
+      expect(game.room.players.j.alive).toBe(true);
+      expect(game.room.players.a.alive).toBe(false);
+      expect(game.room.lovers).toBeNull();
+    });
+
     test('a new game forgets the return', () => {
       const game = start({ w: 'werewolf', j: 'jesus' });
       game.room.phase = 'ended';

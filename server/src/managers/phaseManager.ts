@@ -115,6 +115,8 @@ function beginDay(room: Room) {
   );
   if (jesus) {
     jesus.alive = true;
+    // His Lover died with him and stays dead: the couple is over.
+    if (room.lovers?.aId === jesus.id || room.lovers?.bId === jesus.id) room.lovers = null;
     addLog(
       room,
       `${jesus.name} (Jesus) has returned from the dead.`,
