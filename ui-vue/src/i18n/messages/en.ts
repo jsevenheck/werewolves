@@ -149,7 +149,7 @@ export const en = {
     linkCopied: 'Room link copied to clipboard.',
     linkCopyFailed: 'Unable to share or copy the room link.',
     maxOne: '(max 1)',
-    rolesInGame: 'Roles in the game',
+    roles: 'Roles',
     passiveRoles: 'Passive Roles',
     on: 'On',
     off: 'Off',

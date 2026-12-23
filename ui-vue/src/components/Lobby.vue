@@ -53,9 +53,6 @@ const discussionTimerSeconds = computed(() => room.value?.discussionTimerSeconds
 const totals = computed(() =>
   Object.values(roleConfig.value).reduce((sum, count) => sum + count, 0)
 );
-const rolesInGame = computed(() =>
-  Object.entries(roleConfig.value).filter(([, count]) => count > 0)
-);
 const playersCount = computed(() => room.value?.players.length || 0);
 const villagerSlots = computed(() => Math.max(playersCount.value - totals.value, 0));
 const needsAdjust = computed(() => totals.value > playersCount.value);
@@ -237,9 +234,14 @@ async function shareRoomLink() {
     <template v-else>
       <p>{{ t('lobby.waitingForHost') }}</p>
       <div id="role-overview">
-        <h3>{{ t('lobby.rolesInGame') }}</h3>
+        <h3>{{ t('lobby.roles') }}</h3>
         <ul class="role-overview-list">
-          <li v-for="[role, count] in rolesInGame" :key="role" :data-role="role">
+          <li
+            v-for="[role, count] in Object.entries(roleConfig)"
+            :key="role"
+            :data-role="role"
+            :class="{ unused: !count }"
+          >
             <span>{{ roleName(role) }}</span>
             <strong>{{ count }}</strong>
           </li>

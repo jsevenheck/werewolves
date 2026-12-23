@@ -149,7 +149,7 @@ export const de = {
     linkCopied: 'Raum-Link wurde in die Zwischenablage kopiert.',
     linkCopyFailed: 'Der Raum-Link konnte nicht geteilt oder kopiert werden.',
     maxOne: '(max. 1)',
-    rolesInGame: 'Rollen im Spiel',
+    roles: 'Rollen',
     passiveRoles: 'Passive Rollen',
     on: 'An',
     off: 'Aus',

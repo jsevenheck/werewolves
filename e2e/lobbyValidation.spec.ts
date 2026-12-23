@@ -86,7 +86,13 @@ test('guests see the role setup read-only and live', async ({ browser }) => {
 
     await expect(overview.locator('[data-role="werewolf"] strong')).toHaveText('3');
     await expect(overview.locator('[data-role="jesus"] strong')).toHaveText('1');
-    await expect(overview.locator('[data-role="witch"]')).toHaveCount(0);
+    // Unused roles stay listed, in the host's order, so that everyone sees what exists.
+    await expect(overview.locator('[data-role="witch"] strong')).toHaveText('0');
+    const roleOrder = (selector: string, page: typeof host) =>
+      page.locator(selector).evaluateAll((els) => els.map((el) => el.getAttribute('data-role')));
+    expect(await roleOrder('#role-overview ul:first-of-type li', guest)).toEqual(
+      await roleOrder('.role-input', host)
+    );
     await expect(overview.locator('[data-role="mayor"] strong')).toHaveText('Off');
 
     await expect(guest.locator('#role-config')).toHaveCount(0);
