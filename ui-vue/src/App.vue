@@ -212,13 +212,21 @@ function onMayorPrompt() {
   store.mayorPrompt = true;
 }
 
-function onRoomClosed() {
-  notify(t('app.notifications.roomClosed'));
+function leaveClosedRoom(message: string) {
+  notify(message);
   store.resetState();
   store.clearSession();
   // The server disconnects right after this event, and socket.io does not reconnect a
   // server-side disconnect on its own; the landing page needs a live socket again.
   socket.once('disconnect', () => socket.connect());
+}
+
+function onRoomClosed() {
+  leaveClosedRoom(t('app.notifications.roomClosed'));
+}
+
+function onKicked() {
+  leaveClosedRoom(t('app.notifications.kicked'));
 }
 
 function onConnect() {
@@ -253,6 +261,7 @@ onMounted(() => {
   socket.on('hunterPrompt', onHunterPrompt);
   socket.on('mayorPrompt', onMayorPrompt);
   socket.on('roomClosed', onRoomClosed);
+  socket.on('kicked', onKicked);
 });
 
 onBeforeUnmount(() => {
@@ -262,6 +271,7 @@ onBeforeUnmount(() => {
   socket.off('hunterPrompt', onHunterPrompt);
   socket.off('mayorPrompt', onMayorPrompt);
   socket.off('roomClosed', onRoomClosed);
+  socket.off('kicked', onKicked);
 });
 </script>
 
@@ -269,6 +279,7 @@ onBeforeUnmount(() => {
   <!-- While a popup is open the game behind it takes no focus or clicks. -->
   <div
     class="werewolves-root app"
+    tabindex="-1"
     :inert="
       !!(roleRevealPrompt || loversRevealPrompt || hunterPrompt || mayorPrompt || seerResultPrompt)
     "

@@ -98,6 +98,7 @@ function kickPlayerFromRoom(
     const targetSocket = io.sockets.get(target.socketId);
     if (targetSocket) {
       deleteSocketIndex(target.socketId);
+      targetSocket.emit('kicked');
       targetSocket.disconnect(true);
     }
   }

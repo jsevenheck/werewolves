@@ -364,7 +364,8 @@ onRestartGame(hostId):
 onPlayerKick(hostId, targetId):
   only allowed during lobby phase
   only the acting host may kick; host cannot kick themselves
-  target player's socket is disconnected immediately
+  target player's client receives `kicked` (message, back to the start page, session
+    cleared), then its socket is disconnected immediately
   target is removed from the room entirely (same cleanup as onPlayerLeave in lobby)
   remaining players receive a broadcast with the updated room state
 
@@ -372,7 +373,7 @@ onAdminKickPlayer(roomCode, targetId):
   admin-only (socket.data.adminToken === true, verified at handshake against WEREWOLVES_ADMIN_TOKEN)
   works in ANY phase (lobby, night, day, ended)
   can kick any player, including the host and the last remaining player
-  target socket is disconnected, player record removed, host fallback applied
+  target client receives `kicked`, its socket is disconnected, player record removed, host fallback applied
   a localized 'kicked' log entry is added; admins never appear in room.players
   in a running game the player is removed like one who left (same cleanup as
     leaveRoom): Lovers dissolved, targets/votes/prompts cleared, votes, night

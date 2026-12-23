@@ -1184,6 +1184,7 @@ function setupSocketHandlers(
       const targetSocket = io.sockets.get(target.socketId);
       deleteSocketIndex(target.socketId);
       if (targetSocket) {
+        targetSocket.emit('kicked');
         targetSocket.disconnect(true);
       }
     }

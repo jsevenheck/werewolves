@@ -44,6 +44,8 @@ test('seer can inspect and see the result', async ({ browser }) => {
 
     await seer.locator('#seer-form').waitFor({ state: 'detached', timeout: 10000 });
     // The focus returns to the game, not to the page body.
+    await expect(seer.locator('.werewolves-root')).toBeFocused();
+    await seer.keyboard.press('Tab');
     await expect(seer.locator('.werewolves-root :focus')).toHaveCount(1);
     const toggleRole = seer.locator('#toggle-role');
     await toggleRole.waitFor({ state: 'visible', timeout: 10000 });

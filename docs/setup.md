@@ -60,10 +60,10 @@ pnpm run test:e2e
   presses "Got it"; the game continues once everyone confirmed (at most 30s).
 - Optional Mayor election (the host can end it early once more than half have
   not voted and at least one vote was cast).
-- Armor links Lovers once; every player gets a Lovers popup, then the first
+- Amor links Lovers once; every player gets a Lovers popup, then the first
   night starts once everyone confirmed (at most 30s).
 - Night/day cycles follow until a side wins (rules: `docs/spec.md`).
-- Host can skip waiting times, the armor step, a night action step, the Hunter
+- Host can skip waiting times, the Amor step, a night action step, the Hunter
   shot and the Mayor succession if a player is offline or unresponsive.
 - If the host disconnects, another connected player becomes the acting host until the original host reconnects.
 - Players can switch between English and German via the language switcher in

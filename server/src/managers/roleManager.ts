@@ -66,7 +66,7 @@ function validateCounts(room: Room): { ok: true } | ErrorResponse {
     if (room.roleConfig[role] > 1) {
       const roleName = role.charAt(0).toUpperCase() + role.slice(1);
       return errorResponse(`Only 1 ${roleName} allowed`, 'server.errors.onlyOneRole', {
-        role: roleName,
+        role,
       });
     }
   }

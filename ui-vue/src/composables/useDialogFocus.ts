@@ -16,9 +16,8 @@ export function useDialogFocus(control: Ref<HTMLElement | null>) {
       }
       // The old element is often gone or disabled by now (e.g. the Seer's form).
       if (document.activeElement === document.body) {
-        document
-          .querySelector<HTMLElement>('.werewolves-root :is(button, select, input):enabled')
-          ?.focus({ preventScroll: true });
+        // Focus the game itself: Tab goes on with its first control, but no control looks selected.
+        document.querySelector<HTMLElement>('.werewolves-root')?.focus({ preventScroll: true });
       }
     });
   });

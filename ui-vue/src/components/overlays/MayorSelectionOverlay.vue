@@ -5,6 +5,7 @@ import { useGameStore } from '../../stores/game';
 import { useGameI18n } from '../../composables/useGameI18n';
 import type { TypedSocket } from '../../composables/useSocket';
 import { useDialogFocus } from '../../composables/useDialogFocus';
+import { useLiveSelection } from '../../composables/useLiveSelection';
 
 interface Props {
   socket: TypedSocket;
@@ -36,6 +37,7 @@ function formatSeconds(seconds: number) {
 const targets = computed(() => {
   return (room.value?.players || []).filter((p) => p.alive && p.id !== playerId.value);
 });
+useLiveSelection(selectedTarget, targets);
 
 function submitSelection() {
   if (!selectedTarget.value || !playerId.value) return;
@@ -82,7 +84,7 @@ onBeforeUnmount(() => {
             </option>
           </select>
         </label>
-        <button type="submit">{{ t('overlays.mayorAppoint') }}</button>
+        <button type="submit" :disabled="!selectedTarget">{{ t('overlays.mayorAppoint') }}</button>
       </form>
     </div>
   </div>

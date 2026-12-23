@@ -54,3 +54,14 @@ test('browser and malformed stored locales normalize to supported languages', as
 
   await storedLocaleContext.close();
 });
+
+test('the language switcher on the start page can be clicked on desktop and phone', async ({
+  page,
+}) => {
+  await page.goto('/');
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    // A trial click fails when another element (the panel) covers the switcher.
+    await page.locator('#language-switcher-select').click({ trial: true, timeout: 5000 });
+  }
+});

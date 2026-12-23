@@ -146,6 +146,8 @@ export interface ServerToClientEvents {
   hunterPrompt: (payload: { roomCode: string }) => void;
   mayorPrompt: (payload: { roomCode: string }) => void;
   roomClosed: () => void;
+  /** Sent to a player removed by the host or an admin, right before the disconnect. */
+  kicked: () => void;
 }
 
 export interface InterServerEvents {

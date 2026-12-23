@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
 import { getJesusWaitDay, getPlayerName, notify } from '../utils/helpers';
 import { useGameI18n } from '../composables/useGameI18n';
+import { useLiveSelection } from '../composables/useLiveSelection';
 import { NIGHT_DELAY_MS } from '@shared/constants';
 import type { TypedSocket } from '../composables/useSocket';
 
@@ -290,12 +291,13 @@ watch(
     witchActionPending.value = false;
   }
 );
-// A poison target who left or died must not stay selected (the <select> would show it blank).
-watch(aliveWitchTargets, (targets) => {
-  if (poisonTarget.value && !targets.some((p) => p.id === poisonTarget.value)) {
-    poisonTarget.value = '';
-  }
+useLiveSelection(wolfTarget, aliveTargets, {
+  onDrop: () => (store.pendingWolfVote = undefined),
 });
+useLiveSelection(seerTarget, seerTargets);
+useLiveSelection(poisonTarget, aliveWitchTargets);
+useLiveSelection(guardTarget, guardTargets);
+useLiveSelection(harlotTarget, harlotTargets);
 watch(
   () => isGuard.value,
   (active) => {
@@ -361,7 +363,7 @@ watch(
               </option>
             </select>
           </label>
-          <button type="submit">{{ t('common.submitVote') }}</button>
+          <button type="submit" :disabled="!wolfTarget">{{ t('common.submitVote') }}</button>
         </template>
         <small>{{
           t('common.votesSubmitted', {
@@ -384,7 +386,10 @@ watch(
             </option>
           </select>
         </label>
-        <button type="submit" :disabled="seerRequestPending || self?.seerResultPending === true">
+        <button
+          type="submit"
+          :disabled="!seerTarget || seerRequestPending || self?.seerResultPending === true"
+        >
           {{ t('night.revealAlignment') }}
         </button>
         <p v-if="seerResult">
@@ -454,7 +459,7 @@ watch(
             </option>
           </select>
         </label>
-        <button type="submit">{{ t('night.protect') }}</button>
+        <button type="submit" :disabled="!guardTarget">{{ t('night.protect') }}</button>
       </form>
     </template>
 
@@ -474,7 +479,7 @@ watch(
             </option>
           </select>
         </label>
-        <button type="submit">{{ t('night.visit') }}</button>
+        <button type="submit" :disabled="!harlotTarget">{{ t('night.visit') }}</button>
       </form>
     </template>
 

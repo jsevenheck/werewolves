@@ -49,3 +49,42 @@ test('day vote eliminates a player', async ({ browser }) => {
     await closeContexts(contexts);
   }
 });
+
+test('a revote drops the choice of a player who is no longer a candidate', async ({ browser }) => {
+  const names = ['Host', 'Player 2', 'Player 3', 'Player 4', 'Player 5'];
+  const { contexts, pages } = await createLobbyWithPlayers(browser, names);
+  const [host] = pages;
+
+  try {
+    await configureRoles(host, {
+      werewolf: 1,
+      seer: 0,
+      hunter: 0,
+      witch: 0,
+      armor: 0,
+      joker: 0,
+      guard: 0,
+      passiveRoles: { mayor: false },
+    });
+    await startGameAndReady(pages);
+    // Without a wolf vote all five are alive.
+    await host.click('#skip-step', { timeout: 15000 });
+    await waitForDayOnAllPages(pages);
+
+    // Host and Player 2 tie with two votes each; Player 5 voted for someone else.
+    const votes = ['Player 2', 'Host', 'Host', 'Player 2', 'Player 3'];
+    for (const [index, page] of pages.entries()) {
+      await page.locator('#vote-form select').selectOption({ label: votes[index] });
+      await page.click('#vote-submit');
+    }
+
+    const last = pages[4];
+    await expect(last.locator('#vote-form')).toContainText('Revote', { timeout: 10000 });
+    await expect(last.locator('#vote-form select')).toHaveValue('');
+    await expect(last.locator('#vote-submit')).toBeDisabled();
+    // A choice that is still valid stays.
+    await expect(pages[0].locator('#vote-submit')).toBeEnabled();
+  } finally {
+    await closeContexts(contexts);
+  }
+});
