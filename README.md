@@ -4,7 +4,7 @@ Run a multiplayer Werewolf/Mafia party game in the browser with no human moderat
 
 ## Features
 
-- Lobby with join code and host role configuration.
+- Lobby with join code and host role configuration; everyone else sees all available roles with their counts and the passive roles (On / Off) live and read-only.
 - Collapsible rules section in the lobby (EN/DE): game flow, every role incl. the Mayor, and all win conditions.
 - Private roles per device, werewolf team awareness, and lover linking.
 - Day/night phases with voting and role actions.
@@ -125,8 +125,8 @@ pnpm run test:e2e
 
 ## How to Play
 
-1. Host creates a room and shares the room link from the lobby (or the 4-letter code). Opening the link pre-fills the join code for a new player.
-2. Host configures role counts, then starts the game (minimum 5 players required).
+1. Host creates a room and shares the room link from the lobby (or the 4-character code). Opening the link pre-fills the join code for a new player.
+2. Host configures role counts, then starts the game (minimum 5 players required). The other players see the same list read-only.
 3. Every player sees a popup with their private role and presses "Got it". The game continues once everyone confirmed (at most 30s).
 4. Optional Mayor election (eyes open), then everyone closes their eyes.
 5. Armor (Amor) links two Lovers; every player then gets a popup ("you are in love with X" or "you are not in love") and the first night starts once everyone confirmed (at most 30s).
@@ -138,7 +138,7 @@ Mobile browsers require a user gesture before audio can play. If a player enable
 
 **Bundled Audio (Default):**
 
-- Built-in narrator audio is bundled with the web component at build time (stored in `ui-vue/src/assets/audio/`)
+- Built-in narrator audio is bundled with the client at build time (stored in `ui-vue/src/assets/audio/`)
 - Vite automatically imports and bundles the MP3 files as assets
 - Works out-of-the-box without requiring separately hosted static files
 - No configuration needed - audio just works

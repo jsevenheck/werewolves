@@ -81,6 +81,10 @@ of the third day. What his pending return means depends on what comes before it:
 
 A Werewolf majority always wins, also when Jesus would return the next morning.
 
+The second row does not look at whether the living players can really avert the
+attack. One Werewolf against a plain Villager therefore plays one more night; if
+the attack succeeds, the Werewolf wins that night (row 44).
+
 ### Counterplay at parity
 
 Only relevant with two or more Werewolves in the pack. Any one of these keeps

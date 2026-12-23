@@ -36,7 +36,7 @@ Werewolves is a social deduction game where:
 
 ### Room
 
-- `code`: 4-letter uppercase join code.
+- `code`: 4-character join code (uppercase letters and digits without look-alikes such as O/0).
 - `phase`: enum (`lobby`, `roleReveal`, `mayor`, `armor`, `night`, `day`, `ended`).
 - `phaseStep`: helper for night substeps (`wolves`, `seer`, `witch`, `guard`, `harlot`, `resolve`, `transition`).
 - `dayCount`: starts at 0, increments at each day phase.
@@ -78,7 +78,8 @@ Werewolves is a social deduction game where:
   translate the log; legacy `text`/`publicText` remains for backward compatibility.
   `deadOnly`: when true, the entry is only shown to dead spectators (and to everyone
   once the game ends); alive players never see it. Used for night-action narration so
-  dead players can follow who did what, mirroring in-person spectating.
+  dead players can follow who did what, mirroring in-person spectating. Exception: a dead
+  Jesus who still returns does not see them.
 - `lastNightDeaths`: array of `{name, role}` announced in the day report.
 - `lastDayDeaths`: array of `{name, role}` announced after day vote.
 - `lastDayMessage`: string or null (used when no one is eliminated).
@@ -111,8 +112,9 @@ loop:
   switch phase:
     lobby:
       host config roles; on start validate counts
-      everyone else sees the setup read-only and live: each role in the game with its
-      count (roles set to 0 are left out) and every passive role with On / Off
+      everyone else sees the setup read-only and live: every role in the host's
+      order with its count (unused roles are listed with 0, greyed out) and every passive
+      role with On / Off
       (counts include a connected-check: start is blocked while any player
       is disconnected, so no one is silently locked out of role assignment)
       assign roles randomly; set phase=roleReveal
@@ -126,7 +128,8 @@ loop:
       after a reconnect the popup reopens only for players not ready yet
       note: player role tags are shown on the cards for the viewer's own role,
         for players who are already dead, and for everyone once the game ends
-        (phase='ended'). Living players' roles remain hidden during the game.
+        (phase='ended'). Living players' roles remain hidden during the game, except
+        a returned Jesus, whose death had already revealed him.
       if passiveRoleConfig.mayor -> go phase=mayor
       else -> go phase=armor if armor alive else startNight (phase=night, step='wolves')
     mayor:
@@ -241,11 +244,6 @@ loop:
         if jesusReturnDay is this day and Jesus is still dead -> he is alive again (public log and
           a line in the night report); see "Jesus" below
     day:
-      ...vote resolution...
-      once winner target established:
-        set dayVoteResolved=true, broadcast
-        host clicks 'Proceed to Night' to trigger dayToNight transition
-    day:
       announce deaths to all
       collect votes from alive players
       a configurable `discussionTimerSeconds` countdown runs first (default 60s);
@@ -357,6 +355,11 @@ onCloseSession(hostId):
   emit `roomClosed` to all connected clients so they can reset and clear their session
   disconnect all player sockets
   delete the room so fresh joins are possible
+
+onRestartGame(hostId):
+  only the acting host, only once the game has ended
+  back to phase='lobby' with the same players and the same role setup; everything of the
+  last game is reset (roles, Mayor, Lovers, potions, locks, Jesus' return, logs, winner)
 
 onPlayerKick(hostId, targetId):
   only allowed during lobby phase

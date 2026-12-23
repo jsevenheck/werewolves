@@ -216,7 +216,7 @@ Joker voted out, draw when nobody is left). Max length: no fixed limit.
 
 **Bundled Audio (New):**
 
-- Built-in narrator audio files are imported and bundled with the web component at build time
+- Built-in narrator audio files are imported and bundled with the client at build time
 - Located in `ui-vue/src/assets/audio/` (source files, automatically bundled by Vite)
 - Works in all environments without host-served static files
 - No variants supported for bundled audio (only base clips)
