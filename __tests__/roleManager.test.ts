@@ -116,7 +116,8 @@ describe('roleManager', () => {
       expect(validateCounts(room)).toEqual({ ok: true });
       room.roleConfig[role] = 2;
       expect(validateCounts(room)).toMatchObject({
-        message: { key: 'server.errors.onlyOneRole' },
+        // The role id, so that every client can show the name in its own language.
+        message: { key: 'server.errors.onlyOneRole', params: { role } },
       });
     }
   });

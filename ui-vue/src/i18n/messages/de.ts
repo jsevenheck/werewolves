@@ -31,6 +31,7 @@ export const de = {
     notifications: {
       savedSessionExpired: 'Gespeicherte Sitzung ist abgelaufen. Bitte tritt dem Raum erneut bei.',
       roomClosed: 'Der Host hat diese Sitzung geschlossen.',
+      kicked: 'Du wurdest aus dem Raum entfernt.',
       tapAgainEnableAudio: 'Tippe erneut, um Audio zu aktivieren.',
       audioBlocked: 'Audio ist blockiert. Tippe, um den Erzähler zu aktivieren.',
     },
@@ -81,6 +82,8 @@ export const de = {
     narratorOn: 'An',
     narratorOff: 'Aus',
     leaveGame: 'Spiel verlassen',
+    leaveConfirm:
+      'Das laufende Spiel wirklich verlassen? Du kannst in dieser Runde nicht zurückkehren.',
     lastVision: 'Letzte Vision: {name} ist {result}.',
   },
   rules: {
@@ -96,7 +99,7 @@ export const de = {
         'Bürgermeisterwahl (falls aktiv): Alle stimmen mit offenen Augen ab. Bei Gleichstand gibt es eine Stichwahl unter den Gleichplatzierten, bei erneutem Gleichstand entscheidet der Zufall.',
       amor: 'Amor wählt zwei Verliebte. Danach bekommt jeder ein Pop-up (verliebt oder nicht), damit niemand am Tisch erkennt, wer gewählt wurde.',
       night:
-        'Nacht: Alle schließen die Augen. Nacheinander erwachen die Werwölfe, die Seherin, die Hexe, der Wächter und die Hure; tote oder nicht vergebene Rollen werden übersprungen.',
+        'Nacht: Alle schließen die Augen. Nacheinander erwachen die Werwölfe, die Seherin, die Hexe, der Leibwächter und die Hure; tote oder nicht vergebene Rollen werden übersprungen.',
       morning:
         'Morgen: Die Opfer der Nacht werden mit ihrer Rolle bekannt gegeben. Danach läuft eine Diskussionszeit (vom Host einstellbar, Standard 60 Sekunden), bevor die Abstimmung beginnt.',
       vote: 'Tagesabstimmung: Jeder Lebende stimmt für einen Spieler oder enthält sich. Enthält sich mehr als die Hälfte, scheidet niemand aus. Sonst braucht der Führende die einfache Mehrheit der abgegebenen Stimmen. Bei Gleichstand entscheidet der Bürgermeister: Hat er für einen der Gleichplatzierten gestimmt, scheidet dieser aus (seine Stimme zählt doppelt, eine Mehrheit ist dann nicht nötig). Sonst gibt es eine Stichwahl unter den Gleichplatzierten mit derselben Bürgermeister-Regel; bei erneutem Gleichstand entscheidet der Zufall.',
@@ -237,7 +240,7 @@ export const de = {
     revote: 'Stichwahl zwischen den gleichplatzierten Spielern.',
     chooseEliminate: 'Wähle, wer ausscheiden soll',
     deadCannotVote: 'Du bist tot und kannst nicht abstimmen.',
-    eliminated: '{name} ({role}) wurde herausgewählt.',
+    eliminated: '{name} ({role}) ist ausgeschieden.',
     endVoting: 'Abstimmung beenden',
     proceedToNight: 'Zur Nacht übergehen',
     discussionActive: 'Diskussionszeit: {seconds}s bis zur Abstimmung.',
@@ -340,7 +343,7 @@ export const de = {
       armorLeft: 'Amor hat das Spiel verlassen. Amor-Phase wird übersprungen.',
       disconnected: '{name} hat die Verbindung verloren.',
       hunterTimeout: 'Zeit für den Jägerschuss abgelaufen. Kein Ziel gewählt.',
-      hunterAwakens: 'Das Dorf wacht auf. Der Jäger wählt ein Ziel.',
+      hunterAwakens: 'Der Jäger wählt sein letztes Ziel.',
       diedPrivate: '{name} ist gestorben ({reason}). Rolle: {role}.',
       diedPublic: '{name} ist gestorben. Rolle: {role}.',
       mayorSuccessionRandom:
@@ -349,14 +352,15 @@ export const de = {
         'Bürgermeister-Nachfolge abgelaufen. Keine lebenden Spieler zur Auswahl.',
       mayorElected: '{name} wurde zum Bürgermeister gewählt.',
       mayorVoteTied:
-        'Gleichstand bei der Bürgermeisterwahl. Stichwahl zwischen den markierten Spielern.',
+        'Gleichstand bei der Bürgermeisterwahl. Stichwahl zwischen den gleichplatzierten Spielern.',
       mayorElectionBegins: 'Bürgermeisterwahl beginnt.',
       mayorDisabled: 'Bürgermeisterrolle deaktiviert. Wahl wird übersprungen.',
       voteSkipped: 'Abstimmung übersprungen. Niemand scheidet aus.',
       majorityAbstained: 'Die Mehrheit hat sich enthalten. Niemand scheidet aus.',
       voteTieMayorDouble:
         'Gleichstand bei der Abstimmung. Die Stimme des Bürgermeisters zählte doppelt und hat entschieden.',
-      voteTiedRevote: 'Gleichstand bei der Abstimmung. Stichwahl zwischen den markierten Spielern.',
+      voteTiedRevote:
+        'Gleichstand bei der Abstimmung. Stichwahl zwischen den gleichplatzierten Spielern.',
       voteTiedRandom: 'Erneuter Gleichstand. {name} wurde zufällig ausgewählt.',
       voteTiedRandomFallback: 'Erneuter Gleichstand. Ein Spieler wurde zufällig ausgewählt.',
       votedOut: '{name} wurde herausgewählt. Rolle: {role}.',
@@ -364,7 +368,7 @@ export const de = {
       wolfNoTarget: 'Die Wölfe haben kein Opfer gewählt.',
       witchHealed: 'Die Hexe hat {target} gerettet.',
       witchPoisoned: 'Die Hexe hat {target} vergiftet.',
-      guardProtected: 'Der Wächter hat {target} beschützt.',
+      guardProtected: 'Der Leibwächter hat {target} beschützt.',
       harlotVisited: 'Die Hure hat {target} besucht.',
       harlotStayedHome: 'Die Hure ist zu Hause geblieben.',
       jesusReturned: '{name} (Jesus) ist von den Toten zurückgekehrt.',
@@ -423,7 +427,7 @@ export const de = {
       description: 'Lass dich tagsüber herauswählen, um sofort zu gewinnen.',
     },
     guard: {
-      name: 'Wächter',
+      name: 'Leibwächter',
       description:
         'Beschütze jede Nacht eine andere Person vor den Werwölfen und dem Gift, nie zweimal hintereinander dieselbe.',
     },
@@ -466,7 +470,7 @@ export const de = {
     wolves: 'Werwölfe',
     seer: 'Seherin',
     witch: 'Hexe',
-    guard: 'Wächter',
+    guard: 'Leibwächter',
     harlot: 'Hure',
     resolve: 'Auflösung',
     transition: 'Übergang',

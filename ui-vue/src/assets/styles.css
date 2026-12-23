@@ -11,6 +11,11 @@
   box-sizing: border-box;
 }
 
+/* Only focused by script after a popup (useDialogFocus). */
+.werewolves-root.app:focus {
+  outline: none;
+}
+
 .werewolves-root.app {
   max-width: 960px;
   margin: 0 auto;
@@ -46,18 +51,28 @@
   gap: 0.75rem;
 }
 
-/* Landing forms: stack the label text above the input with a clear gap
-   instead of rendering label + input on the same line with no spacing. */
-.werewolves-root .landing-root form label {
+/* Form fields: the label text sits above its input with a clear gap. The lobby rows
+   (.role-row, .discussion-timer-row) have their own layout. The overlays are teleported
+   to <body>, so they are listed separately. */
+.werewolves-root .landing-root form label,
+.werewolves-root .actions label:not([class]),
+.hunter-overlay .actions label,
+.mayor-overlay .actions label {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: 0.4rem;
 }
 
-.werewolves-root .landing-root form label > span {
+.werewolves-root .landing-root form label > span,
+.werewolves-root .actions label:not([class]) > span,
+.hunter-overlay .actions label > span,
+.mayor-overlay .actions label > span {
   font-size: 0.9rem;
   color: rgba(203, 213, 225, 0.9);
+}
+
+.werewolves-root #role-config {
+  margin-top: 1rem;
 }
 
 .werewolves-root input,
@@ -77,9 +92,9 @@
   color: inherit;
 }
 
-.werewolves-root input:focus,
-.werewolves-root select:focus,
-.werewolves-root button:focus {
+.werewolves-root input:focus-visible,
+.werewolves-root select:focus-visible,
+.werewolves-root button:focus-visible {
   outline: 2px solid #f97316;
   outline-offset: 2px;
 }
@@ -110,6 +125,20 @@
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+/* The Kick button moves below a name that leaves no room for it. */
+.werewolves-root .player-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.werewolves-root .player-card-head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .werewolves-root .player-card.dead {
@@ -391,6 +420,18 @@
   background: rgba(71, 85, 105, 0.25);
   padding: 0.4rem 0.7rem;
   border-radius: 8px;
+}
+
+/* Long titles must not run into the countdown. */
+.overlay-timer + h2 {
+  padding-right: 4rem;
+}
+
+/* Same look as the disabled buttons outside the overlays. */
+.hunter-overlay .panel button:disabled,
+.mayor-overlay .panel button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .mayor-overlay {

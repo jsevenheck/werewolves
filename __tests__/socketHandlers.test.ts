@@ -106,7 +106,7 @@ const makeSocket = () => {
 };
 
 const makeIo = () => {
-  const sockets = new Map<string, { disconnect: Mock }>();
+  const sockets = new Map<string, { emit?: Mock; disconnect: Mock }>();
   const io = {
     sockets: {
       get: (id: string) => sockets.get(id),
@@ -114,6 +114,37 @@ const makeIo = () => {
   } as unknown as any;
   return { io, sockets };
 };
+
+describe('kickPlayer', () => {
+  test('tells the kicked player before cutting the connection', () => {
+    const room = {
+      code: 'ABCD',
+      hostId: 'host',
+      phase: 'lobby',
+      players: {
+        host: { id: 'host', name: 'Host', isHost: true, connected: true, socketId: 'socket-1' },
+        guest: { id: 'guest', name: 'Guest', connected: true, socketId: 'socket-guest' },
+      },
+      logs: [],
+    } as unknown as Room;
+    (getRoom as Mock).mockReturnValue(room);
+    const calls: string[] = [];
+    const { io, sockets } = makeIo();
+    sockets.set('socket-guest', {
+      emit: vi.fn((event: string) => calls.push(event)),
+      disconnect: vi.fn(() => calls.push('disconnect')),
+    });
+    const { handlers, socket } = makeSocket();
+    setupSocketHandlers(io, socket as any);
+    const cb = vi.fn();
+
+    handlers.kickPlayer({ roomCode: 'ABCD', playerId: 'host', targetId: 'guest' }, cb);
+
+    expect(cb).toHaveBeenCalledWith({ ok: true });
+    expect(room.players.guest).toBeUndefined();
+    expect(calls).toEqual(['kicked', 'disconnect']);
+  });
+});
 
 describe('socketHandlers host handoff', () => {
   const io = { sockets: { sockets: new Map() } } as unknown as any;

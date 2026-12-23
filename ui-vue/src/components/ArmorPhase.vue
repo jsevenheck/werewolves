@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
 import { notify } from '../utils/helpers';
 import { useGameI18n } from '../composables/useGameI18n';
+import { useLiveSelection } from '../composables/useLiveSelection';
 import type { TypedSocket } from '../composables/useSocket';
 
 interface Props {
@@ -28,6 +29,8 @@ const alivePlayers = computed(() => {
 
 const loverA = ref('');
 const loverB = ref('');
+useLiveSelection(loverA, alivePlayers);
+useLiveSelection(loverB, alivePlayers);
 
 function submitArmor() {
   if (!loverA.value || !loverB.value || loverA.value === loverB.value) {
@@ -71,7 +74,7 @@ function skipArmor() {
             </option>
           </select>
         </label>
-        <button type="submit">{{ t('armor.linkLovers') }}</button>
+        <button type="submit" :disabled="!loverA || !loverB">{{ t('armor.linkLovers') }}</button>
       </form>
     </template>
     <template v-else>

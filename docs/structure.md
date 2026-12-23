@@ -41,7 +41,8 @@ werewolves/
 │       │   ├── useGameI18n.ts
 │       │   ├── useAdminSocket.ts
 │       │   ├── useHostAdminKick.ts
-│       │   └── useDialogFocus.ts
+│       │   ├── useDialogFocus.ts
+│       │   └── useLiveSelection.ts
 │       ├── i18n/             # vue-i18n setup and locale message files
 │       │   ├── index.ts
 │       │   ├── messages/
@@ -159,6 +160,8 @@ Reusable client logic in `ui-vue/src/composables/`:
 - `useDialogFocus.ts`: Modal popups (role, Lovers, Seer result, Hunter and Mayor
   successor) focus their main control on open and give the focus back on close, once `App.vue` has lifted
   `inert` from the background.
+- `useLiveSelection.ts`: Clears a choice in a player list once that player is no
+  longer on offer. Use it for every new form with a player list.
 
 ## Internationalization
 

@@ -46,7 +46,7 @@ function kickPlayer(targetId: string) {
         class="player-card"
         :class="{ dead: !player.alive }"
       >
-        <div style="display: flex; justify-content: space-between; align-items: center">
+        <div class="player-card-head">
           <strong>{{ player.name }}</strong>
           <button
             v-if="canKick && player.id !== playerId"

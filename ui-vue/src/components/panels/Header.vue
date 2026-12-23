@@ -35,6 +35,9 @@ function toggleRole() {
 }
 
 function leaveRoom() {
+  // Leaving a running game is final: the player is out and cannot join again.
+  const running = room.value && !['lobby', 'ended'].includes(room.value.phase);
+  if (running && !window.confirm(t('header.leaveConfirm'))) return;
   if (store.roomCode && store.playerId) {
     props.socket.emit('leaveRoom', { roomCode: store.roomCode, playerId: store.playerId });
   }

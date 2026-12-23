@@ -288,7 +288,8 @@ async function kickMidGameAction(targetId: string, name: string) {
 
 @media (max-width: 480px) {
   .host-control-panel {
-    width: calc(100vw - 2rem);
+    /* Leaves room for the toggle button next to it. */
+    width: calc(100vw - 4rem);
   }
 }
 </style>

@@ -165,16 +165,23 @@ onMounted(() => {
 <style scoped>
 .landing-root {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 .landing-lang {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 1.5rem;
+  right: 1.5rem;
+  /* The panels are stacking contexts (backdrop-filter) and would cover it. */
+  z-index: 1;
 }
 @media (max-width: 480px) {
+  .landing-root {
+    gap: 1rem;
+  }
   .landing-lang {
     position: static;
-    margin-bottom: 0.5rem;
   }
 }
 </style>

@@ -50,7 +50,7 @@ vi.mock('../server/src/managers/broadcastManager', async () => {
 });
 
 function makeIo() {
-  const sockets = new Map<string, { disconnect: Mock }>();
+  const sockets = new Map<string, { emit: Mock; disconnect: Mock }>();
   const io = {
     sockets: {
       get: (id: string) => sockets.get(id),
@@ -271,7 +271,7 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
     room = makeRoom();
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    const targetSocket = { disconnect: vi.fn() };
+    const targetSocket = { emit: vi.fn(), disconnect: vi.fn() };
     sockets.set('socket-target', targetSocket);
 
     const { handlers, socket } = makeSocket('socket-admin', true);
@@ -281,6 +281,11 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
 
     expect(cb).toHaveBeenCalledWith({ ok: true });
     expect(room.players.target).toBeUndefined();
+    // The player is told before the connection is cut, or they would keep a dead room view.
+    expect(targetSocket.emit).toHaveBeenCalledWith('kicked');
+    expect(targetSocket.emit.mock.invocationCallOrder[0]).toBeLessThan(
+      targetSocket.disconnect.mock.invocationCallOrder[0]
+    );
     expect(targetSocket.disconnect).toHaveBeenCalledWith(true);
     expect(broadcastModule.broadcastRoom).toHaveBeenCalled();
   });
@@ -294,7 +299,7 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
     );
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    const targetSocket = { disconnect: vi.fn() };
+    const targetSocket = { emit: vi.fn(), disconnect: vi.fn() };
     sockets.set('socket-target', targetSocket);
 
     const { handlers, socket } = makeSocket('socket-admin', true);
@@ -311,7 +316,7 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
     room = withRunningGame(makeRoom({ phase: 'day', dayCount: 1 }));
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    sockets.set('socket-target', { disconnect: vi.fn() });
+    sockets.set('socket-target', { emit: vi.fn(), disconnect: vi.fn() });
 
     const { handlers, socket } = makeSocket('socket-admin', true);
     setupAdminSocketHandlers(io, socket);
@@ -336,7 +341,7 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
     room.hostId = 'target';
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    sockets.set('socket-target', { disconnect: vi.fn() });
+    sockets.set('socket-target', { emit: vi.fn(), disconnect: vi.fn() });
 
     const { handlers, socket } = makeSocket('socket-admin', true);
     setupAdminSocketHandlers(io, socket);
@@ -354,7 +359,7 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
     room.mayorId = 'target';
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    sockets.set('socket-target', { disconnect: vi.fn() });
+    sockets.set('socket-target', { emit: vi.fn(), disconnect: vi.fn() });
 
     const { handlers, socket } = makeSocket('socket-admin', true);
     setupAdminSocketHandlers(io, socket);
@@ -372,7 +377,7 @@ describe('setupAdminSocketHandlers — adminKickPlayer', () => {
     delete room.players.target;
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    sockets.set('socket-host', { disconnect: vi.fn() });
+    sockets.set('socket-host', { emit: vi.fn(), disconnect: vi.fn() });
 
     const { handlers, socket } = makeSocket('socket-admin', true);
     setupAdminSocketHandlers(io, socket);
@@ -464,7 +469,7 @@ describe('setupAdminSocketHandlers — hostMidGameKickPlayer', () => {
     room = withRunningGame(makeRoom({ phase: 'night', phaseStep: 'wolves' }));
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    sockets.set('socket-target', { disconnect: vi.fn() });
+    sockets.set('socket-target', { emit: vi.fn(), disconnect: vi.fn() });
 
     const { handlers, socket } = makeSocket('socket-admin', true);
     setupAdminSocketHandlers(io, socket);
@@ -480,7 +485,7 @@ describe('setupAdminSocketHandlers — hostMidGameKickPlayer', () => {
     room = makeRoom({ phase: 'day', dayCount: 1 });
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    sockets.set('socket-target', { disconnect: vi.fn() });
+    sockets.set('socket-target', { emit: vi.fn(), disconnect: vi.fn() });
 
     const { handlers, socket } = makeSocket('socket-admin', true);
     setupAdminSocketHandlers(io, socket);
@@ -667,7 +672,7 @@ describe('setupAdminSocketHandlers — adminKickPlayer empties the room', () => 
     delete room.players.target;
     (roomsModule.getRoom as Mock).mockReturnValue(room);
     const { io, sockets } = makeIo();
-    sockets.set('socket-host', { disconnect: vi.fn() });
+    sockets.set('socket-host', { emit: vi.fn(), disconnect: vi.fn() });
 
     const { handlers, socket } = makeSocket('socket-admin', true);
     setupAdminSocketHandlers(io, socket);

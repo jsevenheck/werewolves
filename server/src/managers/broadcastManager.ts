@@ -33,11 +33,12 @@ function notifyAdminObserversRoomClosed(
   }
 }
 
-// Private texts and deadOnly entries only for the dead and after the game.
+// Private texts and deadOnly entries only for the dead and after the game. Filter before
+// slicing: hidden entries must not push out visible ones (that would also hint at them).
 function visibleLogs(room: Room, showPrivate: boolean) {
   return room.logs
-    .slice(-MAX_VISIBLE_LOGS)
     .filter((log) => showPrivate || !log.deadOnly)
+    .slice(-MAX_VISIBLE_LOGS)
     .map((log) => {
       const usePublic = !showPrivate && !!log.publicText;
       const message = usePublic ? (log.publicMessage ?? null) : (log.message ?? null);

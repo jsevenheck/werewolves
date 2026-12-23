@@ -5,6 +5,7 @@ import { useGameStore } from '../../stores/game';
 import { useGameI18n } from '../../composables/useGameI18n';
 import type { TypedSocket } from '../../composables/useSocket';
 import { useDialogFocus } from '../../composables/useDialogFocus';
+import { useLiveSelection } from '../../composables/useLiveSelection';
 
 interface Props {
   socket: TypedSocket;
@@ -39,6 +40,7 @@ function formatSeconds(seconds: number) {
 const targets = computed(() => {
   return (room.value?.players || []).filter((p) => p.alive);
 });
+useLiveSelection(selectedTarget, targets);
 
 function submitShot() {
   if (!selectedTarget.value || !playerId.value) return;
@@ -87,7 +89,7 @@ onBeforeUnmount(() => {
             </option>
           </select>
         </label>
-        <button type="submit">{{ t('overlays.hunterFire') }}</button>
+        <button type="submit" :disabled="!selectedTarget">{{ t('overlays.hunterFire') }}</button>
       </form>
     </div>
   </div>

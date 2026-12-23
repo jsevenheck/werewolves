@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
 import { getPlayerName, notify } from '../utils/helpers';
 import { useGameI18n } from '../composables/useGameI18n';
+import { useLiveSelection } from '../composables/useLiveSelection';
 import type { TypedSocket } from '../composables/useSocket';
 
 interface Props {
@@ -30,12 +31,8 @@ const eligible = computed(() => {
   return room.value.players.filter((p) => p.alive);
 });
 
-// A revote narrows the candidates: drop a local choice that is no longer one of them.
-watch(eligible, (players) => {
-  if (selectedTarget.value && !players.some((p) => p.id === selectedTarget.value)) {
-    selectedTarget.value = '';
-    store.pendingMayorVote = undefined;
-  }
+useLiveSelection(selectedTarget, eligible, {
+  onDrop: () => (store.pendingMayorVote = undefined),
 });
 
 const submitted = computed(() => room.value?.voteState?.submitted || 0);

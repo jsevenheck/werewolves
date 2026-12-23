@@ -4,6 +4,7 @@ import {
   sanitizeRoom,
 } from '../server/src/managers/broadcastManager';
 import { addLog, localizedMessage } from '../server/src/utils/helpers';
+import { MAX_VISIBLE_LOGS } from '../server/src/config/constants';
 import {
   registerAdminObserver,
   _resetAdminManagerForTests,
@@ -319,6 +320,18 @@ describe('broadcastManager', () => {
     // Both still see the public log.
     expect(deadView.logs.map((l) => l.text)).toContain('Public death');
     expect(aliveView.logs.map((l) => l.text)).toContain('Public death');
+  });
+
+  test('hidden entries do not push out what the living may see', () => {
+    const room = makeRoom();
+    room.phase = 'night';
+    room.players = { p1: buildPlayer({ id: 'p1' }) };
+    for (let i = 0; i < MAX_VISIBLE_LOGS; i += 1) addLog(room, `Public ${i}`);
+    addLog(room, 'Wolves chose Bob.', null, null, null, true);
+
+    const texts = sanitizeRoom(room, 'p1').logs.map((log) => log.text);
+    expect(texts).toHaveLength(MAX_VISIBLE_LOGS);
+    expect(texts).not.toContain('Wolves chose Bob.');
   });
 
   test('player role tags are revealed for dead players before game end', () => {

@@ -114,3 +114,62 @@ test('guest leaves the old room view when it was closed while they were offline'
     await closeContexts([hostContext, guestContext]);
   }
 });
+
+test('a kicked guest is told, returns to the start page and can join again', async ({
+  browser,
+}) => {
+  const { contexts, pages, code } = await createLobbyWithPlayers(browser, ['Host', 'Guest']);
+  const [host, guest] = pages;
+
+  try {
+    const message = new Promise<string>((resolve) => {
+      guest.once('dialog', (dialog) => {
+        resolve(dialog.message());
+        void dialog.accept();
+      });
+    });
+    host.on('dialog', (dialog) => dialog.accept());
+    await host.getByRole('button', { name: /^Kick/ }).click();
+
+    expect(await message).toBe('You were removed from the room.');
+    await expect(guest.locator('#join-form')).toBeVisible();
+
+    // Same tab, no reload: the connection must work again.
+    await guest.fill('#join-form input[name="name"]', 'Guest Again');
+    await guest.fill('#join-form input[name="code"]', code);
+    await guest.click('#join-form button[type="submit"]');
+    await expect(guest.locator('[data-room-code]')).toBeVisible();
+  } finally {
+    await closeContexts(contexts);
+  }
+});
+
+test('leaving a running game asks first', async ({ browser }) => {
+  const names = ['Host', 'Player 2', 'Player 3', 'Player 4', 'Player 5'];
+  const { contexts, pages } = await createLobbyWithPlayers(browser, names);
+  const [host, leaver] = pages;
+
+  try {
+    await configureRoles(host, {
+      werewolf: 1,
+      seer: 0,
+      hunter: 0,
+      witch: 0,
+      armor: 0,
+      joker: 0,
+      guard: 0,
+    });
+    await startGameAndReady(pages);
+
+    leaver.removeAllListeners('dialog');
+    leaver.once('dialog', (dialog) => dialog.dismiss());
+    await leaver.click('#leave-room');
+    await expect(leaver.locator('#leave-room')).toBeVisible();
+
+    leaver.once('dialog', (dialog) => dialog.accept());
+    await leaver.click('#leave-room');
+    await expect(leaver.locator('#create-form')).toBeVisible();
+  } finally {
+    await closeContexts(contexts);
+  }
+});

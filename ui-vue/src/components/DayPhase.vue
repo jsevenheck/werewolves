@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
 import { getJesusWaitDay, getPlayerName, notify } from '../utils/helpers';
 import { useGameI18n } from '../composables/useGameI18n';
+import { useLiveSelection } from '../composables/useLiveSelection';
 import type { TypedSocket } from '../composables/useSocket';
 
 interface Props {
@@ -86,6 +87,10 @@ const eligible = computed(() => {
 
 const filtered = computed(() => {
   return eligible.value.filter((player) => player.id !== playerId.value && player.alive);
+});
+useLiveSelection(selectedTarget, filtered, {
+  keep: ['__abstain__'],
+  onDrop: () => (store.pendingVote = undefined),
 });
 
 function onSelectChange() {
