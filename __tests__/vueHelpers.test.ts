@@ -10,6 +10,7 @@ Object.defineProperty(global, 'window', {
 // Import after mocking
 import {
   escapeHtml,
+  getJesusWaitDay,
   getPlayerName,
   formatPhase,
   capitalize,
@@ -122,6 +123,17 @@ describe('getPlayerName', () => {
   test('returns Unknown for non-existent player', () => {
     const room = baseRoom();
     expect(getPlayerName(room, 'nonexistent', 'Unknown')).toBe('Unknown');
+  });
+});
+
+describe('getJesusWaitDay', () => {
+  test('names the return day only while the return is still ahead', () => {
+    const view = (dayCount: number, jesusReturnDay: number | null) =>
+      ({ dayCount, jesusReturnDay }) as RoomView;
+    expect(getJesusWaitDay(view(2, 3))).toBe(3);
+    expect(getJesusWaitDay(view(3, 3))).toBeNull();
+    expect(getJesusWaitDay(view(1, null))).toBeNull();
+    expect(getJesusWaitDay(null)).toBeNull();
   });
 });
 

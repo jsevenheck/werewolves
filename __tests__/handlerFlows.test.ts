@@ -403,6 +403,43 @@ describe('handler flows with real managers', () => {
       expect(game.room.jesusReturnDay).toBe(4);
     });
 
+    test('his lost office of Mayor stays with the successor after his return', () => {
+      const game = start({
+        w: 'werewolf',
+        j: 'jesus',
+        a: 'villager',
+        b: 'villager',
+        c: 'villager',
+        d: 'villager',
+      });
+      game.room.mayorId = 'j';
+
+      playNight(game, 'j');
+      expect(game.room.awaitingMayorSelection).toBe('j');
+      game.handlersFor('j').selectMayor({ roomCode: game.room.code, playerId: 'j', targetId: 'c' });
+      vi.advanceTimersByTime(10_000);
+      playDay(game, null);
+      playNight(game, 'a');
+      playDay(game, null);
+      playNight(game, 'b');
+
+      expect(game.room.players.j.alive).toBe(true);
+      expect(game.room.mayorId).toBe('c');
+    });
+
+    test('the village wins when the last two die in the night before his return', () => {
+      const game = start({ w: 'werewolf', j: 'jesus', h: 'hunter' });
+      game.room.dayCount = 2;
+      game.room.jesusReturnDay = 3;
+      game.room.players.j.alive = false;
+
+      playNight(game, 'h');
+      expect(game.room.awaitingHunterShot).toBe('h');
+      game.handlersFor('h').hunterShoot({ roomCode: game.room.code, playerId: 'h', targetId: 'w' });
+
+      expect(game.room.winner?.team).toBe('village');
+    });
+
     test('a dead Jesus who leaves no longer keeps a parity open', () => {
       const game = start({ w: 'werewolf', j: 'jesus', a: 'villager' });
       game.room.phase = 'day';

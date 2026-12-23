@@ -562,6 +562,63 @@ describe('deathManager', () => {
     }
   });
 
+  // The result with a dead Jesus on his way back, compared with the same line-up
+  // without him or with him alive.
+  test('checkWinners treats a returning Jesus consistently for any role combination', () => {
+    const roles = ['villager', 'witch', 'hunter', 'harlot', 'joker'] as const;
+    const decide = (
+      phase: 'night' | 'day',
+      base: Room['players'],
+      potions: boolean,
+      mayorId: string | null,
+      jesus: 'none' | 'alive' | number
+    ) => {
+      const room = makeRoom();
+      room.phase = phase;
+      room.phaseStep = phase === 'night' ? 'resolve' : null;
+      room.dayVoteResolved = phase === 'day';
+      room.dayCount = 2;
+      room.witchState = { healAvailable: potions, poisonAvailable: potions };
+      room.mayorId = mayorId;
+      room.players = Object.fromEntries(Object.entries(base).map(([id, p]) => [id, { ...p }]));
+      if (jesus !== 'none') {
+        const alive = jesus === 'alive';
+        room.players.j = buildPlayer({ id: 'j', role: 'jesus', team: 'village', alive });
+        room.jesusReturnDay = alive ? null : (jesus as number);
+      }
+      checkWinners(room);
+      return room.winner?.team ?? null;
+    };
+    for (let wolves = 0; wolves <= 3; wolves += 1) {
+      for (let mask = 0; mask < 1 << roles.length; mask += 1) {
+        const base: Room['players'] = {};
+        for (let w = 0; w < wolves; w += 1) {
+          base[`w${w}`] = buildPlayer({ id: `w${w}`, role: 'werewolf', team: 'wolves' });
+        }
+        roles.forEach((role, idx) => {
+          const team = role === 'joker' ? 'neutral' : 'village';
+          if (mask & (1 << idx)) base[role] = buildPlayer({ id: role, role, team });
+        });
+        const parity = wolves > 0 && Object.keys(base).length === 2 * wolves;
+        for (const potions of [true, false]) {
+          for (const mayorId of [null, 'villager']) {
+            const result = (phase: 'night' | 'day', jesus: 'none' | 'alive' | number) =>
+              decide(phase, base, potions, mayorId, jesus);
+
+            // This morning (night after the attack): as if he were alive already.
+            expect(result('night', 3)).toBe(result('night', 'alive'));
+            // Later: as if he were not there.
+            expect(result('night', 4)).toBe(result('night', 'none'));
+            expect(result('day', 4)).toBe(result('day', 'none'));
+            // Next morning: only a parity stays open, unless the village already won it.
+            const without = result('day', 'none');
+            expect(result('day', 3)).toBe(parity && without !== 'village' ? null : without);
+          }
+        }
+      }
+    }
+  });
+
   // Same invariant with every possible Lovers pair and both phases. The only
   // village win with a Werewolf alive is the Witch (both potions) against one
   // Werewolf before a night; a Werewolf in a mixed couple is not in the pack.

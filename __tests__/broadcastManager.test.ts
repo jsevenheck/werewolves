@@ -196,6 +196,11 @@ describe('broadcastManager', () => {
     expect(view.players.find((p) => p.id === 'j')?.role).toBe('jesus');
     expect(sanitizeRoom(room, 'j').logs).toHaveLength(0);
 
+    // Admin observers see no roles, so his return must not name him either.
+    const adminView = buildAdminRoomView(room);
+    expect(adminView.jesusReturnDay).toBeUndefined();
+    expect(adminView.players.every((p) => p.role === null)).toBe(true);
+
     // Dead for good: a normal spectator.
     room.players.j.alive = false;
     expect(sanitizeRoom(room, 'j').logs).toHaveLength(1);

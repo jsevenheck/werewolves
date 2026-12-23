@@ -102,3 +102,26 @@ test('guests see the role setup read-only and live', async ({ browser }) => {
     await closeContexts(contexts);
   }
 });
+
+test('a guest who becomes host gets the inputs with the same setup', async ({ browser }) => {
+  const { contexts, pages } = await createLobbyWithPlayers(browser, ['Host', 'Guest', 'Other']);
+  const [host, guest, other] = pages;
+
+  try {
+    await host.locator('.role-input[data-role="jesus"]').fill('1');
+    await expect(guest.locator('#role-overview [data-role="jesus"] strong')).toHaveText('1');
+
+    await host.click('#leave-room');
+
+    await expect(guest.locator('#role-overview')).toHaveCount(0);
+    const jesusInput = guest.locator('.role-input[data-role="jesus"]');
+    await expect(jesusInput).toHaveValue('1');
+
+    // A change by the new host reaches the others and keeps the rest of the setup.
+    await guest.locator('.role-input[data-role="guard"]').fill('1');
+    await expect(other.locator('#role-overview [data-role="guard"] strong')).toHaveText('1');
+    await expect(other.locator('#role-overview [data-role="jesus"] strong')).toHaveText('1');
+  } finally {
+    await closeContexts(contexts);
+  }
+});
