@@ -249,7 +249,6 @@ const BASH_ALLOW = [
   /^touch\b/,
   /^diff\b/,
   /^patch\b/,
-  /^graft\b/,
 
   // Linting & Formatierung
   /^eslint\b/,
