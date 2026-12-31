@@ -7,6 +7,8 @@ import {
   startRoleRevealTimer,
   tryFinishRoleReveal,
 } from '../server/src/managers/phaseManager';
+import { tryFinalizeWolfVote } from '../server/src/managers/nightManager';
+import { NIGHT_DELAY_MS } from '../server/src/config/constants';
 import type { Player, Room, RoleConfig } from '../core/src/types';
 
 const NIGHT_AND_TIMEOUT_MS = 60_000;
@@ -149,6 +151,60 @@ describe('phaseManager', () => {
     expect(room.nextNightStep).toBeNull();
     expect(broadcastRoom).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
+  });
+
+  test('runs the next available night role after one pause when the Seer leaves during it', () => {
+    vi.useFakeTimers();
+    try {
+      const room = makeRoom();
+      room.players = {
+        wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+        seer: buildPlayer({ id: 'seer', role: 'seer' }),
+        witch: buildPlayer({ id: 'witch', role: 'witch' }),
+      };
+      startNight(room);
+      room.wolfVotes.wolf = 'witch';
+      const steps: Room['phaseStep'][] = [];
+      tryFinalizeWolfVote(room, (state) => steps.push(state.phaseStep), undefined as never);
+      expect(room.nextNightStep).toBe('seer');
+
+      vi.advanceTimersByTime(NIGHT_DELAY_MS - 1);
+      delete room.players.seer;
+      expect(steps).toEqual(['transition']);
+      vi.advanceTimersByTime(1);
+
+      expect(steps).toEqual(['transition', 'witch']);
+      expect(room.nextNightStep).toBeNull();
+      expect(room.transitionTimer).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('applies the locked wolf attack when the last scheduled role leaves during the pause', () => {
+    vi.useFakeTimers();
+    try {
+      const room = makeRoom();
+      room.players = {
+        wolf: buildPlayer({ id: 'wolf', role: 'werewolf', team: 'wolves' }),
+        seer: buildPlayer({ id: 'seer', role: 'seer' }),
+        target: buildPlayer({ id: 'target' }),
+        other: buildPlayer({ id: 'other' }),
+      };
+      startNight(room);
+      room.wolfVotes.wolf = 'target';
+      const phases: Room['phase'][] = [];
+      tryFinalizeWolfVote(room, (state) => phases.push(state.phase), undefined as never);
+      delete room.players.seer;
+      vi.advanceTimersByTime(NIGHT_DELAY_MS);
+
+      expect(room.players.target.alive).toBe(false);
+      expect(room.winner?.team).toBe('wolves');
+      expect(phases).toEqual(['night', 'ended']);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('scheduleNightStep skips seer when none are alive', () => {

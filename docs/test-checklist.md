@@ -24,6 +24,7 @@ Manual and automated testing expectations for the Werewolves game.
 - **Role reveal readiness**: The game continues by itself as soon as all connected players pressed "Got it!", or after 30 seconds; a disconnected player does not block it. After a reload, the popup reappears only if the player had not confirmed yet.
 - **Host skip Amor step**: With an unresponsive or disconnected Amor, host uses Skip Amor step and the game continues into night.
 - **Host skip night step**: With an unresponsive or disconnected Witch/Seer/Wolf, host uses Skip current action and the game continues normally.
+- **Role leaves during a night transition**: If the next scheduled role leaves during the pause, verify the next living role can act at the original deadline. If no role remains, verify the already chosen wolf target is resolved at that deadline.
 - **Transition delays**: Confirm ~3s delay after each night action step, ~6s after role reveal (postReveal), ~7s after mayor (postMayor), ~10s after armor (postArmor, also when everyone confirmed the Lovers popup early), ~6s after night_resolve, ~3s for nightToDay, and ~6s for dayToNight. In E2E mode (`E2E_TESTS=1`), these delays are 0; only the 30s Lovers popup timeout stays, so E2E specs that let Amor choose must confirm the popup on every page.
 - **Witch potion tracking**: Use heal potion once to prevent the wolf kill, confirm potion becomes unavailable later, then poison a target on another night and ensure dead count + Lovers link apply before win checks. After using either potion, verify the button changes to 'Continue' instead of 'Skip'.
 - **Witch same-night actions**: Use heal and poison in one night in quick succession; both potions must be consumed and both effects must resolve.
@@ -65,6 +66,7 @@ Win conditions: the rules and an example matrix (covered by `__tests__/winCondit
 - **Room invite link**: In the lobby, share/copy the room link and open it in a fresh browser; verify the join form is prefilled with the room code.
 - **Lobby validation**: Attempt to start with fewer than 5 players; ensure the backend rejects the start and displays an error alert. Also test too many roles vs player count. Also disconnect a player (close their tab), wait past the 5-second grace period, and confirm the host cannot start (the Start button is disabled and a yellow warning shows the disconnected count). Kick the disconnected player from the lobby and confirm the host can start again. (Lobby kicks are reversible: the kicked player can rejoin via the room code before the game starts.)
 - **Disconnect / reconnect**: Join from a browser, disconnect (close tab), reopen and resume via stored session to confirm state restores (including role, death state, and pending prompts like Hunter shot).
+- **Duplicate and rejected room requests**: A repeated join from the same socket with the same name must not create another player. Rejected create, join and resume requests must leave the current room intact. With browser storage blocked, room updates and teardown must still work in the same tab; a reload cannot reliably restore the session.
 - **Werewolf disconnects**: With two Werewolves, one votes and the other closes the app: after ~5s the night continues with the cast vote. With a single Werewolf offline the night waits until they return or the host skips. A vote cast before going offline keeps counting; the "x / y votes" line does not count an offline Werewolf without a vote.
 - **Seer switches room**: The Seer inspects, then (before "Got it") creates or joins another room: the old game continues at once.
 - **Leave confirmation**: "Leave Game" asks first while a game is running, but not in the lobby or after the game.
@@ -107,7 +109,7 @@ finally to a silent placeholder if neither locale contains the requested cue.
 
 Expected narrator keys:
 
-- `lobby.mp3` (also used for the initial audio unlock)
+- `lobby.mp3` (the initial audio unlock uses a separate silent WAV)
 - `roleReveal.mp3`
 - `postReveal.mp3`
 - `mayor.mp3`

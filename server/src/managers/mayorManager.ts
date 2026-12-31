@@ -65,6 +65,7 @@ function startMayorSelection(
 
       room.awaitingMayorSelection = null;
       room.mayorSelectionTimer = null;
+      room.mayorSelectionEndsAt = null;
 
       // Check for next mayor selection in queue
       if (!startNextMayorSelection(room, broadcastRoom, io)) {

@@ -20,7 +20,7 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      '@shared': path.resolve(__dirname, '../core/src'),
+      '@shared': path.resolve(import.meta.dirname, '../core/src'),
     },
   },
 

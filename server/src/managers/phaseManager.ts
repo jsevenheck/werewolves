@@ -70,15 +70,16 @@ function scheduleNightStep(
   broadcastRoom: (room: Room) => void,
   io: Namespace<ClientToServerEvents, ServerToClientEvents>
 ) {
-  const resolvedStep = resolveNightStep(room, nextStep);
   clearRoomTimers(room);
   room.phaseStep = 'transition';
-  room.nextNightStep = resolvedStep;
+  room.nextNightStep = resolveNightStep(room, nextStep);
   room.phaseTransition = null;
   broadcastRoom(room);
   room.transitionTimer = setTimeout(() => {
     room.transitionTimer = null;
     if (room.phase !== 'night') return;
+    // A role can leave during the pause. Skip it without charging a second pause.
+    const resolvedStep = resolveNightStep(room, nextStep);
     room.phaseStep = resolvedStep;
     room.nextNightStep = null;
     if (resolvedStep === 'resolve') {

@@ -3,6 +3,7 @@ dist/
 dist-lib/
 game-export/
 coverage/
+.vitest/
 test-results/
 
 # Dependencies

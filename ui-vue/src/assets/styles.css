@@ -407,24 +407,27 @@
 }
 
 .overlay-panel {
-  position: relative;
+  min-width: 0;
+  max-height: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.overlay-panel select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .overlay-timer {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
+  width: max-content;
+  margin: 0 0 0.5rem auto;
   font-size: 0.875rem;
   font-weight: 500;
   color: rgba(148, 163, 184, 0.9);
   background: rgba(71, 85, 105, 0.25);
   padding: 0.4rem 0.7rem;
   border-radius: 8px;
-}
-
-/* Long titles must not run into the countdown. */
-.overlay-timer + h2 {
-  padding-right: 4rem;
 }
 
 /* Same look as the disabled buttons outside the overlays. */

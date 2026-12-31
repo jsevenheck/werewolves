@@ -119,6 +119,7 @@ onBeforeUnmount(() => {
   max-height: 100%;
   overflow-y: auto;
   overflow-wrap: anywhere;
+  overscroll-behavior: contain;
 }
 
 .role-reveal-greeting {

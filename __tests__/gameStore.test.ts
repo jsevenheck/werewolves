@@ -168,3 +168,46 @@ describe('game store popups close with their phase', () => {
     expect(store.loversRevealPrompt).toBe(false);
   });
 });
+
+describe('game store session persistence', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  test('a failed storage write does not interrupt a room update or in-tab resume', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('Storage quota exceeded', 'QuotaExceededError');
+      },
+    });
+    const store = useGameStore(createPinia());
+    store.setPlayer('p', 'Player', 'token');
+    store.updateRoom(
+      view({
+        phase: 'day',
+        self: { id: 'p', role: 'hunter', team: 'village', alive: false, ready: true },
+        awaitingHunterShot: true,
+      })
+    );
+
+    expect(store.hunterPrompt).toBe(true);
+    expect(store.loadSession()).toEqual({
+      playerId: 'p',
+      name: 'Player',
+      roomCode: 'ABCD',
+      resumeToken: 'token',
+    });
+  });
+
+  test('a failed storage removal still clears the in-tab saved session', () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => JSON.stringify({ playerId: 'p', roomCode: 'ABCD', resumeToken: 'token' }),
+      removeItem: () => {
+        throw new DOMException('Storage blocked', 'SecurityError');
+      },
+    });
+    const store = useGameStore(createPinia());
+    expect(store.loadSession()).not.toBeNull();
+    store.clearSession();
+    expect(store.loadSession()).toBeNull();
+  });
+});

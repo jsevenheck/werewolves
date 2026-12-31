@@ -1,6 +1,7 @@
 import { startNextMayorSelection, tryResolveMayorVote } from '../server/src/managers/mayorManager';
 import { createVoteState } from '../server/src/utils/helpers';
 import { schedulePhaseTransition } from '../server/src/managers/phaseManager';
+import { MAYOR_SELECTION_TIMEOUT_MS } from '../server/src/config/constants';
 import type { Room } from '../core/src/types';
 import type { MockedFunction } from 'vitest';
 
@@ -154,6 +155,46 @@ describe('mayorManager', () => {
       expect(room.awaitingMayorSelection).toBe('p1');
       expect(room.mayorSelectionEndsAt).toBeGreaterThan(Date.now());
       if (room.mayorSelectionTimer) clearTimeout(room.mayorSelectionTimer);
+    });
+
+    test('clears the deadline when daytime succession times out and voting is resolved', () => {
+      vi.useFakeTimers();
+      const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+      try {
+        const room = {
+          phase: 'day',
+          dayVoteResolved: false,
+          mayorId: 'old',
+          awaitingMayorSelection: null,
+          mayorSelectionQueue: ['old'],
+          mayorSelectionTimer: null,
+          players: {
+            old: { id: 'old', role: 'villager', team: 'village', alive: false },
+            v1: { id: 'v1', name: 'Villager', role: 'villager', team: 'village', alive: true },
+            v2: { id: 'v2', role: 'villager', team: 'village', alive: true },
+            w: { id: 'w', role: 'werewolf', team: 'wolves', alive: true },
+          },
+          logs: [],
+        } as unknown as Room;
+        const broadcastRoom = vi.fn();
+        expect(startNextMayorSelection(room, broadcastRoom)).toBe(true);
+        expect(room.mayorSelectionEndsAt).toBe(Date.now() + MAYOR_SELECTION_TIMEOUT_MS);
+
+        vi.advanceTimersByTime(MAYOR_SELECTION_TIMEOUT_MS - 1);
+        expect(room.mayorId).toBe('old');
+        expect(room.dayVoteResolved).toBe(false);
+        vi.advanceTimersByTime(1);
+
+        expect(room.mayorId).toBe('v1');
+        expect(room.awaitingMayorSelection).toBeNull();
+        expect(room.mayorSelectionTimer).toBeNull();
+        expect(room.mayorSelectionEndsAt).toBeNull();
+        expect(room.dayVoteResolved).toBe(true);
+        expect(broadcastRoom).toHaveBeenCalledTimes(2);
+      } finally {
+        random.mockRestore();
+        vi.useRealTimers();
+      }
     });
 
     test('handles undefined mayorSelectionQueue gracefully', () => {

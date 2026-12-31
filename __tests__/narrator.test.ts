@@ -317,7 +317,7 @@ describe('narrator playback', () => {
     expect(initialHowl.unload).toHaveBeenCalled();
     expect(fallbackHowl.play).toHaveBeenCalled();
     expect(String(fallbackHowl.options.src)).toBe(
-      'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA='
+      'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA=='
     );
   });
 
@@ -745,6 +745,42 @@ describe('narrator bundled audio', () => {
     // Should fall back to bundled audio when assetsBasePath files don't exist
     expect(howl.options.src).toBe(mockBundledUrl);
     expect(audioManifest.getBundledAudioUrl).toHaveBeenCalledWith('night', 'en');
+  });
+
+  test('tries the bundled locale then English if an override cannot be decoded', async () => {
+    const override = '/audio/de/day.mp3';
+    const de = 'blob:http://localhost/bundled-day-de.mp3';
+    const en = 'blob:http://localhost/bundled-day-en.mp3';
+    vi.spyOn(audioManifest, 'getBundledAudioUrl').mockImplementation((_, locale) =>
+      locale === 'de' ? de : en
+    );
+    global.fetch = vi.fn().mockImplementation(async (url: string) => ({
+      ok: url === override,
+      headers: { get: () => 'audio/mpeg' },
+    }));
+    const narrator = createNarrator({
+      initialEnabled: true,
+      initialUnlocked: true,
+      assetsBasePath: '/audio',
+      getLocale: () => 'de',
+    });
+
+    narrator.handleRoomUpdate(null, buildRoom({ phase: 'day' }));
+    await flushPromises();
+    const [custom] = MockHowl.instances;
+    expect(custom.options.src).toBe(override);
+    custom.trigger('loaderror');
+    const [, german] = MockHowl.instances;
+    expect(german.options.src).toBe(de);
+    german.trigger('loaderror');
+    const [, , english] = MockHowl.instances;
+    expect(english.options.src).toBe(en);
+    english.trigger('load');
+    await flushPromises();
+
+    expect(custom.unload).toHaveBeenCalledOnce();
+    expect(german.unload).toHaveBeenCalledOnce();
+    expect(english.play).toHaveBeenCalledOnce();
   });
 
   test('falls back to base bundled audio when a cached variant disappears', async () => {

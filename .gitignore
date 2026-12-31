@@ -5,6 +5,7 @@ npm-debug.log
 dist/
 test-results/
 coverage/
+.vitest/
 settings.local.json
 *.mp3
 !**/audio/**/*.mp3

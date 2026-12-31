@@ -9,7 +9,7 @@ import {
 } from './helpers';
 
 test('seer can inspect and see the result', async ({ browser }) => {
-  const names = ['Werewolf', 'Seer', 'Villager A', 'Villager B', 'Villager C'];
+  const names = ['WWWWWWWWWWWWWWWWWWWW', 'Seer', 'Villager A', 'Villager B', 'Villager C'];
   const { contexts, pages } = await createLobbyWithPlayers(browser, names);
   const [host, seer] = pages;
 
@@ -38,8 +38,26 @@ test('seer can inspect and see the result', async ({ browser }) => {
 
     const vision = seer.getByRole('dialog', { name: `${names[0]} Werewolf` });
     await expect(vision).toBeVisible({ timeout: 10000 });
-    await expect(seer.locator('.seer-result-btn')).toBeFocused();
+    const confirm = seer.getByRole('button', { name: 'Got it!' });
+    await expect(confirm).toBeFocused();
     await expect(seer.locator('.werewolves-root')).toHaveAttribute('inert', '');
+
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+      { width: 320, height: 200 },
+    ]) {
+      await seer.setViewportSize(viewport);
+      await seer.evaluate(() => document.fonts.ready);
+      const panel = vision.locator('.seer-result-panel');
+      expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+      await confirm.click({ trial: true });
+    }
+
+    await seer.keyboard.press('Tab');
+    await expect(confirm).toBeFocused();
+    await seer.keyboard.press('Shift+Tab');
+    await expect(confirm).toBeFocused();
     await seer.keyboard.press('Enter');
 
     await seer.locator('#seer-form').waitFor({ state: 'detached', timeout: 10000 });
