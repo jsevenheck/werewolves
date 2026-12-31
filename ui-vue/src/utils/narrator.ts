@@ -124,6 +124,15 @@ function computeNarrationKey(room: RoomView): NarrationKey {
   return room.phase;
 }
 
+function getDefaultStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    // Accessing the property itself can throw when browser storage is blocked.
+    return null;
+  }
+}
+
 class Narrator {
   private enabled = false;
   private unlocked = false;
@@ -154,7 +163,7 @@ class Narrator {
 
   constructor(options: NarratorOptions = {}) {
     this.assetsBasePath = options.assetsBasePath;
-    this.storage = options.storage ?? (typeof localStorage === 'undefined' ? null : localStorage);
+    this.storage = options.storage === undefined ? getDefaultStorage() : options.storage;
     this.enabled = options.initialEnabled ?? false;
     this.unlocked = options.initialUnlocked ?? false;
     this.playClip = options.playClip
@@ -167,8 +176,11 @@ class Narrator {
 
   initFromStorage() {
     if (!this.storage) return;
-    const raw = this.storage.getItem(STORAGE_KEY);
-    this.enabled = raw === 'true';
+    try {
+      this.enabled = this.storage.getItem(STORAGE_KEY) === 'true';
+    } catch {
+      // Keep the in-memory preference when storage cannot be read.
+    }
   }
 
   isEnabled() {
@@ -182,8 +194,10 @@ class Narrator {
   setEnabled(next: boolean) {
     const wasEnabled = this.enabled;
     this.enabled = next;
-    if (this.storage) {
-      this.storage.setItem(STORAGE_KEY, String(next));
+    try {
+      this.storage?.setItem(STORAGE_KEY, String(next));
+    } catch {
+      // Saving the preference must not prevent starting or stopping playback.
     }
     if (!next) {
       this.lastAnnouncedKey = null;

@@ -18,6 +18,7 @@ const store = useGameStore();
 const { t, localizeError } = useGameI18n();
 
 const createName = ref('');
+const creatingRoom = ref(false);
 const joinName = ref('');
 const joinCode = ref('');
 
@@ -52,14 +53,21 @@ function attemptResume(saved: StoredSession) {
   });
 }
 
-function createRoom() {
+async function createRoom() {
   const name = createName.value.trim();
-  if (!name) return;
-  props.socket.emit('createRoom', { name }, (payload) => {
-    if (!payload || 'error' in payload) {
-      if (payload?.error) {
-        notify(localizeError(payload));
-      }
+  if (!name || creatingRoom.value) return;
+  creatingRoom.value = true;
+  const payload = await props.socket
+    .timeout(5000)
+    .emitWithAck('createRoom', { name })
+    .catch(() => null);
+  try {
+    if (!payload) {
+      notify(t('landing.createLobbyTimedOut'));
+      return;
+    }
+    if ('error' in payload) {
+      notify(localizeError(payload));
       return;
     }
     if (!payload.roomCode || !payload.playerId || !payload.resumeToken) return;
@@ -69,7 +77,9 @@ function createRoom() {
       name,
       resumeToken: payload.resumeToken,
     });
-  });
+  } finally {
+    creatingRoom.value = false;
+  }
 }
 
 function joinRoom() {
@@ -125,7 +135,7 @@ onMounted(() => {
             :placeholder="t('landing.namePlaceholder')"
           />
         </label>
-        <button type="submit">{{ t('landing.createLobby') }}</button>
+        <button type="submit" :disabled="creatingRoom">{{ t('landing.createLobby') }}</button>
       </form>
     </section>
     <section class="panel">

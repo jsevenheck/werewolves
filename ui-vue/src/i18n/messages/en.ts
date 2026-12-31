@@ -67,6 +67,7 @@ export const en = {
     yourName: 'Your name',
     namePlaceholder: 'e.g. Alex',
     createLobby: 'Create Lobby',
+    createLobbyTimedOut: 'The server did not respond. Please try again.',
     joinTitle: 'Join a Lobby',
     roomCode: 'Room code',
     joinGame: 'Join Game',

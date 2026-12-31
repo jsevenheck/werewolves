@@ -363,6 +363,12 @@ function setupSocketHandlers(
   socket.on('createRoom', ({ name }, cb) => {
     const cleanName = sanitizeName(name);
     if (!cleanName) return cb?.(errorResponse('Name required', 'server.errors.nameRequired'));
+    const ref = getSocketIndex(socket.id);
+    const existing = ref && getRoom(ref.roomCode);
+    const host = existing?.hostId ? existing.players[existing.hostId] : undefined;
+    if (existing?.phase === 'lobby' && host?.socketId === socket.id && host.name === cleanName) {
+      return cb?.({ roomCode: existing.code, playerId: host.id, resumeToken: host.resumeToken });
+    }
     detachSocketFromRoom(io, socket.id, 'left the room');
     const { room, player } = createRoom(cleanName, socket.id, createPlayer);
     setSocketIndex(socket.id, room.code, player.id);

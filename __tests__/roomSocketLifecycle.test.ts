@@ -74,6 +74,17 @@ async function createLobby(host: PlayerSocket, name: string) {
   };
 }
 
+test('a double-submit creates one lobby and returns the same host session', async () => {
+  const host = await openPlayer();
+  const [first, repeated] = await Promise.all([
+    host.timeout(2_000).emitWithAck('createRoom', { name: 'Host' }),
+    host.timeout(2_000).emitWithAck('createRoom', { name: ' Host ' }),
+  ]);
+  if ('error' in first || !first.roomCode) throw new Error('Expected the first create to succeed');
+  expect(repeated).toEqual(first);
+  expect([...getAllRooms().keys()]).toEqual([first.roomCode]);
+});
+
 test('a double-submit joins exactly once and keeps the guest able to leave', async () => {
   const [host, guest] = await Promise.all([openPlayer(), openPlayer()]);
   const { roomCode } = await createLobby(host, 'Host');

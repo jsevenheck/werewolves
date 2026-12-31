@@ -445,6 +445,27 @@ describe('narrator persistence', () => {
     MockHowl.reset();
   });
 
+  test('keeps preferences in memory when the storage methods throw', () => {
+    const denied = () => {
+      throw new DOMException('Storage is disabled', 'SecurityError');
+    };
+    const storage: Storage = {
+      getItem: denied,
+      setItem: denied,
+      clear: denied,
+      key: denied,
+      removeItem: denied,
+      length: 0,
+    };
+    const narrator = createNarrator({ storage, initialEnabled: true });
+    narrator.initFromStorage();
+    expect(narrator.isEnabled()).toBe(true);
+    narrator.setEnabled(false);
+    expect(narrator.isEnabled()).toBe(false);
+    narrator.setEnabled(true);
+    expect(narrator.isEnabled()).toBe(true);
+  });
+
   test('initFromStorage loads enabled state', () => {
     const storage: Storage = {
       getItem: vi.fn(() => 'true'),
