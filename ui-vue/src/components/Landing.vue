@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useGameStore } from '../stores/game';
 import { useGameI18n } from '../composables/useGameI18n';
@@ -19,8 +19,16 @@ const { t, localizeError } = useGameI18n();
 
 const createName = ref('');
 const creatingRoom = ref(false);
+const createRoomSlow = ref(false);
 const joinName = ref('');
 const joinCode = ref('');
+let landingActive = true;
+let createTimer: number | undefined;
+
+onBeforeUnmount(() => {
+  landingActive = false;
+  window.clearTimeout(createTimer);
+});
 
 const { storedSession: savedSession } = storeToRefs(store);
 
@@ -30,8 +38,8 @@ function enterRoom(params: {
   name: string;
   resumeToken: string;
 }) {
-  store.setPlayer(params.playerId, params.name, params.resumeToken);
   store.roomCode = params.roomCode;
+  store.setPlayer(params.playerId, params.name, params.resumeToken);
   props.socket.emit('requestState', { roomCode: params.roomCode, playerId: params.playerId });
 }
 
@@ -53,33 +61,45 @@ function attemptResume(saved: StoredSession) {
   });
 }
 
-async function createRoom() {
+function createRoom() {
   const name = createName.value.trim();
   if (!name || creatingRoom.value) return;
   creatingRoom.value = true;
-  const payload = await props.socket
-    .timeout(5000)
-    .emitWithAck('createRoom', { name })
-    .catch(() => null);
-  try {
-    if (!payload) {
-      notify(t('landing.createLobbyTimedOut'));
-      return;
+  createRoomSlow.value = false;
+  const timer = window.setTimeout(() => {
+    creatingRoom.value = false;
+    createRoomSlow.value = true;
+  }, 5000);
+  createTimer = timer;
+
+  // The room snapshot can arrive first and unmount Landing. Keep accepting the
+  // acknowledgement: it is the only message carrying the host's resume token.
+  props.socket.emit('createRoom', { name }, (payload) => {
+    window.clearTimeout(timer);
+    const currentAttempt = landingActive && createTimer === timer;
+    if (currentAttempt) {
+      creatingRoom.value = false;
+      createRoomSlow.value = false;
     }
-    if ('error' in payload) {
-      notify(localizeError(payload));
+    if (!payload || 'error' in payload) {
+      if (currentAttempt && payload?.error) notify(localizeError(payload));
       return;
     }
     if (!payload.roomCode || !payload.playerId || !payload.resumeToken) return;
+    if (store.roomCode) {
+      // Ignore a late reply if the player already entered a different room.
+      if (store.roomCode !== payload.roomCode || store.playerId !== payload.playerId) return;
+    } else if (!currentAttempt) {
+      // Landing was replaced (and possibly shown again), or a newer create was sent.
+      return;
+    }
     enterRoom({
       roomCode: payload.roomCode,
       playerId: payload.playerId,
       name,
       resumeToken: payload.resumeToken,
     });
-  } finally {
-    creatingRoom.value = false;
-  }
+  });
 }
 
 function joinRoom() {
@@ -136,6 +156,7 @@ onMounted(() => {
           />
         </label>
         <button type="submit" :disabled="creatingRoom">{{ t('landing.createLobby') }}</button>
+        <p v-if="createRoomSlow" role="status">{{ t('landing.createLobbySlow') }}</p>
       </form>
     </section>
     <section class="panel">
