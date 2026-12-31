@@ -18,6 +18,7 @@ const store = useGameStore();
 const { t, localizeError } = useGameI18n();
 
 const createName = ref('');
+const pendingCreateName = ref<string | null>(null);
 const creatingRoom = ref(false);
 const createRoomSlow = ref(false);
 const joinName = ref('');
@@ -62,8 +63,11 @@ function attemptResume(saved: StoredSession) {
 }
 
 function createRoom() {
-  const name = createName.value.trim();
+  // The server deduplicates retries by socket and name. A retry must reuse
+  // the original name even if the form value changed while we were waiting.
+  const name = pendingCreateName.value ?? createName.value.trim();
   if (!name || creatingRoom.value) return;
+  pendingCreateName.value = name;
   creatingRoom.value = true;
   createRoomSlow.value = false;
   const timer = window.setTimeout(() => {
@@ -80,6 +84,7 @@ function createRoom() {
     if (currentAttempt) {
       creatingRoom.value = false;
       createRoomSlow.value = false;
+      pendingCreateName.value = null;
     }
     if (!payload || 'error' in payload) {
       if (currentAttempt && payload?.error) notify(localizeError(payload));
@@ -149,6 +154,7 @@ onMounted(() => {
           <span>{{ t('landing.yourName') }}</span>
           <input
             v-model="createName"
+            :disabled="pendingCreateName !== null"
             name="name"
             required
             :maxlength="MAX_PLAYER_NAME_LENGTH"

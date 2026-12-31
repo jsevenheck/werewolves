@@ -1,5 +1,68 @@
 import { expect, test } from '@playwright/test';
 
+test('slow lobby creation retries with the original name and preserves the session', async ({
+  page,
+}) => {
+  const requestedNames: string[] = [];
+  const held: (() => void)[] = [];
+  let holding = true;
+  await page.routeWebSocket('**/socket.io/**', (client) => {
+    const server = client.connectToServer();
+    const createIds = new Set<string>();
+    client.onMessage((frame) => {
+      const create =
+        typeof frame === 'string' && frame.match(/^42\/g\/werewolves,(\d+)\["createRoom",(.*)\]$/);
+      if (create) {
+        createIds.add(create[1]);
+        requestedNames.push(JSON.parse(create[2]).name);
+      }
+      server.send(frame);
+    });
+    server.onMessage((frame) => {
+      if (
+        holding &&
+        typeof frame === 'string' &&
+        (frame.startsWith('42/g/werewolves,["roomUpdate",') ||
+          createIds.has(frame.match(/^43\/g\/werewolves,(\d+)\[/)?.[1] ?? ''))
+      ) {
+        held.push(() => client.send(frame));
+      } else {
+        client.send(frame);
+      }
+    });
+  });
+  await page.goto('/');
+  const name = page.locator('#create-form').getByRole('textbox', { name: 'Your name' });
+  const create = page.getByRole('button', { name: 'Create Lobby' });
+  await name.fill('Host');
+  await create.click();
+  await expect(page.getByRole('status')).toContainText('You can try again', { timeout: 8000 });
+  await expect(create).toBeEnabled();
+  await expect(name).toBeDisabled();
+  // Even an autofill or script changing the field cannot change the retry payload.
+  await name.evaluate((input: HTMLInputElement) => {
+    input.value = 'Changed Host';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await create.click();
+  await expect.poll(() => requestedNames).toEqual(['Host', 'Host']);
+  await expect.poll(() => held.length).toBe(3); // Two acknowledgements, one lobby snapshot.
+  holding = false;
+  held.forEach((send) => send());
+
+  const room = page.locator('[data-room-code]');
+  await expect(room).toBeVisible();
+  const code = (await room.getAttribute('data-room-code')) ?? '';
+  expect(code).toMatch(/^[A-Z0-9]{4}$/);
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('werewolves.session') ?? 'null'))
+    )
+    .toMatchObject({ roomCode: code, name: 'Host', resumeToken: expect.any(String) });
+  await page.reload();
+  await expect(room).toHaveAttribute('data-room-code', code);
+});
+
 for (const leaveBeforeAck of [false, true]) {
   test(`delayed create acknowledgement ${leaveBeforeAck ? 'does not restore a room the host left' : 'preserves the host session across reload'}`, async ({
     page,
