@@ -35,8 +35,15 @@ test.describe('admin token flow', () => {
     // 2. Open the admin page in a new isolated context.
     const adminContext = await browser.newContext();
     const adminPage = await adminContext.newPage();
+    const invalidLifecycleCalls: string[] = [];
+    adminPage.on('console', (message) => {
+      if (message.text().includes('there is no active component instance')) {
+        invalidLifecycleCalls.push(message.text());
+      }
+    });
     await adminPage.goto('/?admin=1');
     await loginAsAdmin(adminPage);
+    expect(invalidLifecycleCalls).toEqual([]);
 
     // 3. Fetch the current room list and verify our room shows up.
     await adminPage.click('[data-testid="admin-refresh"]');

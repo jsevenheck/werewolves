@@ -4,10 +4,13 @@
  */
 import { setupSocketHandlers } from '../server/src/handlers/socketHandlers';
 import { createRoom, deleteRoom } from '../server/src/models/room';
-import { createPlayer, setSocketIndex } from '../server/src/models/player';
+import { createPlayer, deleteSocketIndex, setSocketIndex } from '../server/src/models/player';
 import { resolveDayKill } from '../server/src/managers/voteManager';
 import { schedulePhaseTransition, startRoleRevealTimer } from '../server/src/managers/phaseManager';
 import type { Player, Role, Room } from '../core/src/types';
+
+// Some flows move between rooms and need distinct codes and player IDs.
+vi.unmock('nanoid');
 
 type Handler = (...args: any[]) => void;
 
@@ -251,19 +254,27 @@ describe('handler flows with real managers', () => {
     expect(room.phaseStep).not.toBe('seer');
   });
 
-  test('a Seer who opens a new room does not leave her result step hanging', () => {
+  test('a Seer who joins another room does not leave her result step hanging', () => {
+    vi.useFakeTimers();
     const game = night({ s: 'seer', w: 'werewolf', a: 'villager', b: 'villager' }, 'seer');
     room = game.room;
     room.seerAwaitingDismiss = true;
     room.seerActed = true;
 
-    // Joining another room with the same socket detaches it first (as createRoom
-    // does; nanoid is mocked in tests, so a second room cannot be created here).
-    game.handlersFor('s').joinRoom({ name: 'New', code: 'OTHER' }, vi.fn());
+    const { room: destination } = createRoom('New Host', 'socket-other-host', createPlayer);
+    try {
+      expect(destination.code).not.toBe(room.code);
+      const joined = vi.fn();
+      game.handlersFor('s').joinRoom({ name: 'New', code: destination.code }, joined);
 
-    expect(room.players.s.connected).toBe(false);
-    expect(room.seerAwaitingDismiss).toBe(false);
-    expect(room.phaseStep).not.toBe('seer');
+      expect(joined).toHaveBeenCalledWith(expect.objectContaining({ roomCode: destination.code }));
+      expect(room.players.s.connected).toBe(false);
+      expect(room.seerAwaitingDismiss).toBe(false);
+      expect(room.phaseStep).not.toBe('seer');
+    } finally {
+      deleteSocketIndex('socket-s');
+      deleteRoom(destination.code);
+    }
   });
 
   test.each(['timer', 'hostSkip'] as const)(

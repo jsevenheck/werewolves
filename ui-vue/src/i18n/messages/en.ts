@@ -67,6 +67,7 @@ export const en = {
     yourName: 'Your name',
     namePlaceholder: 'e.g. Alex',
     createLobby: 'Create Lobby',
+    createLobbySlow: 'The server is taking longer than usual. You can try again.',
     joinTitle: 'Join a Lobby',
     roomCode: 'Room code',
     joinGame: 'Join Game',

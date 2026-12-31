@@ -361,9 +361,15 @@ function setupSocketHandlers(
   socket: Socket<ClientToServerEvents, ServerToClientEvents>
 ) {
   socket.on('createRoom', ({ name }, cb) => {
-    detachSocketFromRoom(io, socket.id, 'left the room');
     const cleanName = sanitizeName(name);
     if (!cleanName) return cb?.(errorResponse('Name required', 'server.errors.nameRequired'));
+    const ref = getSocketIndex(socket.id);
+    const existing = ref && getRoom(ref.roomCode);
+    const host = existing?.hostId ? existing.players[existing.hostId] : undefined;
+    if (existing?.phase === 'lobby' && host?.socketId === socket.id && host.name === cleanName) {
+      return cb?.({ roomCode: existing.code, playerId: host.id, resumeToken: host.resumeToken });
+    }
+    detachSocketFromRoom(io, socket.id, 'left the room');
     const { room, player } = createRoom(cleanName, socket.id, createPlayer);
     setSocketIndex(socket.id, room.code, player.id);
     cb?.({ roomCode: room.code, playerId: player.id, resumeToken: player.resumeToken });
@@ -371,7 +377,6 @@ function setupSocketHandlers(
   });
 
   socket.on('joinRoom', ({ name, code }, cb) => {
-    detachSocketFromRoom(io, socket.id, 'left the room');
     const cleanName = sanitizeName(name);
     if (!cleanName) return cb?.(errorResponse('Name required', 'server.errors.nameRequired'));
     const room = getRoom(code?.toUpperCase());
@@ -379,11 +384,19 @@ function setupSocketHandlers(
     if (room.phase !== 'lobby') {
       return cb?.(errorResponse('Game already started', 'server.errors.gameAlreadyStarted'));
     }
-    // Check for duplicate names
-    const nameExists = Object.values(room.players).some((p) => p.name === cleanName);
-    if (nameExists) {
+    const sameName = Object.values(room.players).find((p) => p.name === cleanName);
+    if (sameName?.socketId === socket.id) {
+      // The form can be submitted again before the first join's snapshot arrives.
+      return cb?.({
+        roomCode: room.code,
+        playerId: sameName.id,
+        resumeToken: sameName.resumeToken,
+      });
+    }
+    if (sameName) {
       return cb?.(errorResponse('Name already taken', 'server.errors.nameAlreadyTaken'));
     }
+    detachSocketFromRoom(io, socket.id, 'left the room');
     const player = createPlayer(cleanName, socket.id, false);
     room.players[player.id] = player;
     setSocketIndex(socket.id, room.code, player.id);
@@ -393,10 +406,6 @@ function setupSocketHandlers(
   });
 
   socket.on('resumePlayer', ({ roomCode, playerId, resumeToken }, cb) => {
-    const existingRef = getSocketIndex(socket.id);
-    if (existingRef && (existingRef.roomCode !== roomCode || existingRef.playerId !== playerId)) {
-      detachSocketFromRoom(io, socket.id, 'left the room');
-    }
     const room = getRoom(roomCode);
     if (!room) return cb?.(errorResponse('Room not found', 'server.errors.roomNotFound'));
     const player = room.players[playerId];
@@ -406,6 +415,10 @@ function setupSocketHandlers(
     }
     if (!resumeToken || resumeToken !== player.resumeToken) {
       return cb?.(errorResponse('Invalid session', 'server.errors.invalidSession'));
+    }
+    const existingRef = getSocketIndex(socket.id);
+    if (existingRef && (existingRef.roomCode !== roomCode || existingRef.playerId !== playerId)) {
+      detachSocketFromRoom(io, socket.id, 'left the room');
     }
     // Only a validated resume may cancel the player's disconnect grace timer.
     cancelPendingDisconnect(playerId);

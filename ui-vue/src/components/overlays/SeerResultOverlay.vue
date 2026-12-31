@@ -86,6 +86,7 @@ function dismiss() {
 
 .seer-result-panel {
   max-width: 380px;
+  max-height: 100%;
   width: 100%;
   background: rgba(15, 23, 42, 0.92);
   border: 1px solid rgba(148, 163, 184, 0.2);
@@ -94,7 +95,9 @@ function dismiss() {
   box-shadow: 0 10px 35px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(8px);
   text-align: center;
-  position: relative;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
 }
 
 .seer-result-greeting {

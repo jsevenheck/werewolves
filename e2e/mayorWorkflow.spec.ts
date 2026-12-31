@@ -7,7 +7,6 @@ import {
   advanceToDay,
   getMayorName,
   completeMayorElection,
-  submitMayorSelection,
   voteAllForTarget,
   getAliveNames,
   waitForDayOnAllPages,
@@ -338,28 +337,26 @@ test('dying mayor selects successor', async ({ browser }) => {
     const playerData = pages.map((page, idx) => ({ page, name: names[idx] }));
     await voteAllForTarget(playerData, mayorName);
 
-    // Wait for vote to resolve and mayor overlay to appear
-    await host.waitForTimeout(2000);
+    const mayorOverlay = mayorPage.getByRole('dialog', { name: 'Select New Mayor' });
+    const target = mayorOverlay.getByRole('combobox');
+    const appoint = mayorOverlay.getByRole('button');
+    await expect(mayorOverlay).toBeVisible({ timeout: 10000 });
+    await expect(target).toBeFocused();
+    await expect(appoint).toBeDisabled();
+    await mayorPage.keyboard.press('Shift+Tab');
+    await expect(target).toBeFocused();
 
-    // The dying mayor should see the mayor selection overlay
-    const mayorOverlay = mayorPage.locator('#mayor-overlay');
-    const overlayVisible = await mayorOverlay
-      .waitFor({ state: 'attached', timeout: 10000 })
-      .then(() => true)
-      .catch(() => false);
-
-    expect(overlayVisible).toBe(true);
-
-    // Mayor selects a successor
-    const successorName = names.find((n) => n !== mayorName);
-    await submitMayorSelection(mayorPage, successorName);
-
-    // Verify the new mayor is set
-    await host.waitForTimeout(1000);
-
-    // Check logs for appointment message
-    const logsPanel = await host.locator('#logs-panel').textContent();
-    expect(logsPanel).toContain('as the new Mayor');
+    await mayorPage.setViewportSize({ width: 568, height: 245 });
+    await target.selectOption({ index: 1 });
+    await appoint.click({ trial: true });
+    await mayorPage.keyboard.press('Tab');
+    await expect(appoint).toBeFocused();
+    await mayorPage.keyboard.press('Tab');
+    await expect(target).toBeFocused();
+    await mayorPage.keyboard.press('Tab');
+    await mayorPage.keyboard.press('Enter');
+    await expect(mayorOverlay).toBeHidden();
+    await expect(host.locator('#logs-panel')).toContainText('as the new Mayor');
 
     // Proceed to night after mayor succession
     await proceedToNightIfAvailable(host);

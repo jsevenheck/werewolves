@@ -40,16 +40,21 @@ function formatSeconds(seconds: number) {
 const targets = computed(() => {
   return (room.value?.players || []).filter((p) => p.alive);
 });
-useLiveSelection(selectedTarget, targets);
+useLiveSelection(selectedTarget, targets, {
+  onDrop: () => {
+    // If the focused submit button becomes disabled, keep focus on the remaining control.
+    if (targetSelect.value?.form?.contains(document.activeElement)) targetSelect.value.focus();
+  },
+});
 
 function submitShot() {
   if (!selectedTarget.value || !playerId.value) return;
+  // Only close when the server clears the prompt. The target can leave before the shot arrives.
   props.socket.emit('hunterShoot', {
     roomCode: roomCode.value,
     playerId: playerId.value,
     targetId: selectedTarget.value,
   });
-  store.hunterPrompt = false;
 }
 
 onMounted(() => {

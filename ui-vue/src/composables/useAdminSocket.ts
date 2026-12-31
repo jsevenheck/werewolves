@@ -1,5 +1,6 @@
 /**
- * Admin socket composable.
+ * Admin socket factory. The caller owns cleanup because a socket may be
+ * created after component setup, when the user submits the token.
  *
  * Mirrors `useSocket.ts` but tags the Socket.IO handshake with the
  * `adminToken` field. The server's namespace middleware
@@ -20,27 +21,20 @@
  * the player socket on the same App instance.
  */
 import { io } from 'socket.io-client';
-import { onBeforeUnmount } from 'vue';
 import type { ClientToServerEvents, ServerToClientEvents } from '@shared/events';
 import type { Socket } from 'socket.io-client';
 
 export type AdminSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
-export function useAdminSocket(config: {
+export function createAdminSocket(config: {
   url?: string;
   path?: string;
   adminToken: string;
 }): AdminSocket {
-  const socket: AdminSocket = io(config.url || '', {
+  return io(config.url || '', {
     path: config.path || '/socket.io',
     transports: ['websocket', 'polling'],
     reconnection: false,
     auth: { adminToken: config.adminToken },
   });
-
-  onBeforeUnmount(() => {
-    socket.disconnect();
-  });
-
-  return socket;
 }

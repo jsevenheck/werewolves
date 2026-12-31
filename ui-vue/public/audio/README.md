@@ -38,6 +38,8 @@ The narrator probes custom override paths in this order:
 6. Bundled English clip as final fallback
 
 Where `locale` is `'en'` or `'de'`, matching the active UI language.
+If the selected override passes the availability check but cannot be loaded or decoded,
+the narrator retries the same bundled cue in the active locale, then in English.
 
 **Examples for `assetsBasePath: '/audio'`:**
 

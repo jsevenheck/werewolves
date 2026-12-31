@@ -7,17 +7,11 @@
  * secondary socket tagged with `auth.adminToken` and use it for the
  * elevated emit.
  *
- * Why not reuse `useAdminSocket`? That composable calls Vue's
- * `onBeforeUnmount`, which would warn/fail when invoked outside a component
- * setup context. Here we manage the socket's lifecycle explicitly via
- * `dispose()`.
+ * This composable owns the secondary socket's lifecycle via `dispose()`.
  */
 import { ref, onBeforeUnmount } from 'vue';
-import { io, type Socket } from 'socket.io-client';
-import type { ClientToServerEvents, ServerToClientEvents } from '@shared/events';
+import { createAdminSocket, type AdminSocket } from './useAdminSocket';
 import type { OkResponse, ErrorResponse } from '@shared/events';
-
-export type AdminSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 const ADMIN_TOKEN_STORAGE_KEY = 'werewolves_admin_token';
 
@@ -66,17 +60,7 @@ export function useHostAdminKick() {
     }
 
     connectPromise = new Promise<AdminSocket>((resolve, reject) => {
-      // Bypass `useAdminSocket` so we can manage the lifecycle ourselves —
-      // `useAdminSocket` registers a Vue `onBeforeUnmount` that would not
-      // exist outside a component setup context. The double cast
-      // (`as unknown as AdminSocket`) is required because `io()` returns a
-      // wider `readonly` type than our `AdminSocket` alias.
-      const next = io('/g/werewolves', {
-        path: '/socket.io',
-        transports: ['websocket', 'polling'],
-        reconnection: false,
-        auth: { adminToken: token },
-      }) as unknown as AdminSocket;
+      const next = createAdminSocket({ url: '/g/werewolves', adminToken: token });
 
       const onConnect = () => {
         next.off('connect_error', onConnectError);

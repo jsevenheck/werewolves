@@ -37,8 +37,9 @@ type NarratorOptions = {
 
 const STORAGE_KEY = 'werewolves_narrator_enabled';
 const DEFAULT_VOLUME = 1;
+// Nonempty PCM silence also decodes through Web Audio (unlike a WAV with no samples).
 const FALLBACK_AUDIO_URL =
-  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=';
+  'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';
 const USER_MESSAGE_COOLDOWN_MS = 4000;
 const ACTIVE_NARRATION_KEYS = [
   'day',
@@ -123,6 +124,15 @@ function computeNarrationKey(room: RoomView): NarrationKey {
   return room.phase;
 }
 
+function getDefaultStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    // Accessing the property itself can throw when browser storage is blocked.
+    return null;
+  }
+}
+
 class Narrator {
   private enabled = false;
   private unlocked = false;
@@ -153,7 +163,7 @@ class Narrator {
 
   constructor(options: NarratorOptions = {}) {
     this.assetsBasePath = options.assetsBasePath;
-    this.storage = options.storage ?? (typeof localStorage === 'undefined' ? null : localStorage);
+    this.storage = options.storage === undefined ? getDefaultStorage() : options.storage;
     this.enabled = options.initialEnabled ?? false;
     this.unlocked = options.initialUnlocked ?? false;
     this.playClip = options.playClip
@@ -166,8 +176,11 @@ class Narrator {
 
   initFromStorage() {
     if (!this.storage) return;
-    const raw = this.storage.getItem(STORAGE_KEY);
-    this.enabled = raw === 'true';
+    try {
+      this.enabled = this.storage.getItem(STORAGE_KEY) === 'true';
+    } catch {
+      // Keep the in-memory preference when storage cannot be read.
+    }
   }
 
   isEnabled() {
@@ -181,8 +194,10 @@ class Narrator {
   setEnabled(next: boolean) {
     const wasEnabled = this.enabled;
     this.enabled = next;
-    if (this.storage) {
-      this.storage.setItem(STORAGE_KEY, String(next));
+    try {
+      this.storage?.setItem(STORAGE_KEY, String(next));
+    } catch {
+      // Saving the preference must not prevent starting or stopping playback.
     }
     if (!next) {
       this.lastAnnouncedKey = null;
@@ -486,6 +501,7 @@ class Narrator {
 
   private async getHowl(key: string, playbackRequestId: number) {
     const cacheGeneration = this.cacheGeneration;
+    const locale = this.getLocale();
     const audioKey = await this.selectVariant(key);
     const existing = this.howls.get(audioKey);
     if (existing) return existing;
@@ -495,7 +511,7 @@ class Narrator {
     const audioPath = await this.resolveAudioPath(audioKey);
 
     const promise = new Promise<Howl>((resolve) => {
-      let attemptedFallback = false;
+      const tried = new Set([audioPath || FALLBACK_AUDIO_URL]);
       let resolved = false;
       const requestToken = this.disableToken;
       const shouldCache = () =>
@@ -511,6 +527,7 @@ class Narrator {
           // valid, fully-served MP3 files. Howler's own AudioContext unlock fires
           // on the document click event, so the context is running by the time
           // play() is called here.
+          preload: false,
           volume: DEFAULT_VOLUME,
           onloaderror: (_id: number, err: unknown) =>
             console.error('[Werewolves Audio] Load Error:', src, err),
@@ -539,42 +556,38 @@ class Narrator {
         resolve(howl);
       };
       const swapToFallback = (playAfterSwap: boolean) => {
-        if (attemptedFallback || !FALLBACK_AUDIO_URL) return;
-        attemptedFallback = true;
-        const fallbackHowl = createHowl(FALLBACK_AUDIO_URL);
+        // A successful override HEAD does not mean the bytes can be fetched or decoded.
+        // Try the same bundled cue before treating it as unavailable.
+        const candidates = playAfterSwap
+          ? [FALLBACK_AUDIO_URL]
+          : [getBundledAudioUrl(key, locale), getBundledAudioUrl(key, 'en'), FALLBACK_AUDIO_URL];
+        const src = candidates.find((candidate) => candidate && !tried.has(candidate));
+        if (!src || !shouldCache()) {
+          finalize(activeHowl);
+          return;
+        }
+        tried.add(src);
+        const fallbackHowl = createHowl(src);
         cleanup(activeHowl);
         activeHowl.unload();
         activeHowl = fallbackHowl;
         attachListeners(fallbackHowl);
-        if (!shouldCache()) {
-          finalize(fallbackHowl);
-          return;
-        }
+        fallbackHowl.load();
         if (playAfterSwap) {
           if (this.enabled && this.unlocked && playbackRequestId === this.playbackRequestId) {
             void this.safePlay(fallbackHowl, key);
           }
           finalize(fallbackHowl);
-          return;
         }
-        fallbackHowl.load();
       };
       const attachListeners = (targetHowl: Howl) => {
         targetHowl.once('load', () => {
           finalize(targetHowl);
         });
         targetHowl.once('loaderror', () => {
-          if (attemptedFallback) {
-            finalize(targetHowl);
-            return;
-          }
           swapToFallback(false);
         });
         targetHowl.once('playerror', () => {
-          if (attemptedFallback || !FALLBACK_AUDIO_URL) {
-            finalize(targetHowl);
-            return;
-          }
           swapToFallback(true);
         });
       };

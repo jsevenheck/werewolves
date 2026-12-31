@@ -38,7 +38,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAdminStore } from '../stores/admin';
 import { useGameI18n } from '../composables/useGameI18n';
-import { useAdminSocket, type AdminSocket } from '../composables/useAdminSocket';
+import { createAdminSocket, type AdminSocket } from '../composables/useAdminSocket';
 import LanguageSwitcher from './settings/LanguageSwitcher.vue';
 import { notify } from '../utils/helpers';
 import type { Phase, RoomSummary, RoomView } from '@shared/types';
@@ -154,7 +154,7 @@ function openSocket() {
     socket.disconnect();
     socket = null;
   }
-  const next = useAdminSocket({
+  const next = createAdminSocket({
     url: '/g/werewolves',
     adminToken: store.token,
   });

@@ -73,8 +73,12 @@ export const useGameStore = defineStore('werewolves-game', {
         name: this.playerName,
         resumeToken: this.resumeToken,
       };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       this.storedSession = payload;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch {
+        // Storage can be blocked or full. Keep the session usable in this tab.
+      }
     },
 
     loadSession(): StoredSession | null {
@@ -82,8 +86,12 @@ export const useGameStore = defineStore('werewolves-game', {
     },
 
     clearSession() {
-      localStorage.removeItem(STORAGE_KEY);
       this.storedSession = null;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Storage access must not interrupt room teardown or reconnect.
+      }
     },
 
     resetState() {

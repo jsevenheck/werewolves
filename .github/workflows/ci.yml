@@ -53,6 +53,11 @@ jobs:
       - name: E2E tests
         run: pnpm run test:e2e
 
+      - name: Production browser smoke tests
+        run: pnpm run test:e2e
+        env:
+          E2E_PRODUCTION: '1'
+
   # Build the production image once, after tests pass, and push it to GHCR
   # tagged with the commit SHA. The deploy workflow then pins this exact tag,
   # so every deploy pulls a fresh, immutable image instead of relying on the
